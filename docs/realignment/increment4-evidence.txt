@@ -1,0 +1,82 @@
+﻿TAGAD Increment 4 — 2026-10-30 Asia/Shanghai
+Implementation/test HEAD: 84aa25dda73454eba341b02ed0d107d62fc7a4cd
+All database output below is from disposable local PostgreSQL, with synthetic fixtures.
+
+Final qualification selected output:
+REPLAY 20260824000001_sprint1_foundation.sql sha256=11c85bb5d73ef1f7ecc34383df6a93ab71b8ddf019357a4a87834b432cf93420
+REPLAY 20260824000002_canonical_domain_model.sql sha256=68db1aa83da7149b31d87a9874132e13780d0932583bb3a44cd79c944a36109f
+REPLAY 20260831000001_add_super_admin_role.sql sha256=2d3a7e3ed6bca61034f2fd43f418d7da6eeded207548c43d3ec01bfae1b51fc7
+REPLAY 20260831000002_statistical_domain.sql sha256=50584dd462ef2e71579c4a5112e7d3ce46c806b122288f254eae884346a2fcf8
+REPLAY 20260831000003_table_dimension_bindings.sql sha256=c9b3156ecb3080637aeaa4bc2d7c64cb37ef60db3a0310dfe9f1688f9efd3df5
+REPLAY 20260914141827_deny_tagad_data_api_access.sql sha256=30faa8b4aea2f6f0f88d7c726624d43f89684f90b0b94ded24b7a689b10165b5
+REPLAY 20260914230700_barangay_geography.sql sha256=ec36e6cb1a8499964d1d5c0be36923f9575464dbaf3197078ff1de2a5cab377d
+REPLAY 20260916041906_feedback_review.sql sha256=652e0b9206c547a2bd0b00e20464504e291eff8dfabaf96245a00d4c7ea6b4be
+REPLAY 20261017000001_revoked_tokens.sql sha256=6c9fbf0dd115f2e3158aa2f3a595e7559d5c22c1622b1c395f28f5480d3f4411
+Upgrade preservation PASS: all pre-existing tables unchanged.
+REPLAY 20261017000002_provisional_gad_entries.sql sha256=71b55ae3538761ae34cf958742f09fb1c9211478b498a55c4aa82a09c106cbd1
+Data API isolation PASS: RLS enabled and anon/authenticated lack table DML privileges.
+Schema drift baseline PASS: exact match to reviewed SQL/Prisma differences.
+RECOVERY PASS public barangay labels survive privacy middleware without person-name fields
+RECOVERY PASS beneficiary create/readback and audit
+RECOVERY PASS program create/readback and decimal integrity
+RECOVERY PASS legacy GAD item create/readback
+RECOVERY PASS canonical accomplishment preserves plan item relation
+RECOVERY PASS canonical plan preserves nested items and budget
+RECOVERY PASS user create/readback and duplicate conflict
+RECOVERY PASS unknown barangay name rejected without reassignment
+RECOVERY PASS unknown office name rejected without reassignment
+RECOVERY PASS beneficiary supplied unknown office rejected without losing ownership
+RECOVERY PASS foreign key error is actionable and private
+RECOVERY PASS legacy malformed program rejected by validation
+RECOVERY PASS authentication, viewer denial and office boundary
+RECOVERY PASS audit failure rolls back beneficiary and nested plan inserts
+BROWSER PASS program form save and table refresh
+BROWSER registry form opened
+BROWSER PASS beneficiary save/reload/search; dashboard count delta, barangay table and year filters
+RECOVERY PASS Edge program/beneficiary forms persist and dashboard filters reconcile
+{"timestamp":"2026-10-30T15:21:23.513Z","level":"WARN","event":"REVOCATION_DB_READ_FAILED"}
+RECOVERY PASS missing revocation migration blocks writes with 503 and recovers after restoration
+RECOVERY RESULTS 16 passed, 0 failed
+CBMS PostgreSQL qualification PASS: 74 legacy -> 69 exact source rows; custom retained; idempotent; linked data protected.
+  FINAL VERDICT: ISSUE #16 — QUALIFIED / PASS
+Matrix PostgreSQL/HTTP PASS: one indicator, two dimension coordinates, per-column period, and invalid-number atomic rejection.
+Import layout PostgreSQL/HTTP PASS: discover, preview source record number, execute and persisted value.
+Feedback PostgreSQL/HTTP PASS: persisted private message, admin review, audited detail access, and stale-update conflict.
+GAD PostgreSQL/HTTP PASS: legacy-route bypass denied, budget enforced, override reason persisted, audit failure rolls back status.
+Audit PostgreSQL PASS: 21 failure cases leave every public table unchanged; successful mutations persist audits.
+Search PostgreSQL/HTTP PASS: 1001 observations, foreign-office isolation, published-only viewer data, suppression exclusion, literal query input, separate units and full-data summaries.
+Revocation PostgreSQL PASS: another running process, fresh process restart, concurrent single-use refresh consumption, and bearer-only session logout.
+Preservation fixture PASS: linked synthetic graph and all Prisma model columns readable.
+Local synthetic backup/restore PASS: all 38 public/auth tables match by count and row-content fingerprint; columns, constraints, indexes, policies, RLS, ACLs and triggers match; restore plus verification 9920ms.
+server stopped
+
+Backend unit summary:
+# tests 280
+# suites 70
+# pass 280
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+
+Frontend unit summary:
+# tests 19
+# suites 0
+# pass 19
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+
+Mock-based browser summary:
+  53 passed (3.6m)
+
+Full local log SHA256 fingerprints (logs are ignored, not committed):
+backend/qualification-increment4-before.log B0C1C61EA4D5E7043E4B3C3C1D48A7C9A843264D44591C1DE5FEDC0B6B81C324
+backend/qualification-increment4-final.log 4E1E3E3EE1E3089652787C46438CDDA23020F38E3E4E816A881748CEA51D68F2
+backend/qualification-increment4-verified.log 3CAA74849329AA5DFB18BC6C6BABCC1B5749A613DF9EE68D165F528D091D02D6
+backend/qualification-increment4-complete.log 2916445A4E7C3B0F415E9DBB97A36D274BCA23BE24E79111899FCEB5F89EE867
+backend/increment4-unit-final.log 8C671C70A7FDD5FCB78076BDB4BA238FFBE1E7B71A2D2620AB5F5926370CCAA0
+frontend/increment4-unit-final.log 6EE75BC67F90E75A3A28D7FE1B43C1EC1BF91BA7BE7EA3709E08332C75D5F2C0
+frontend/increment4-browser.log 05811F1B752A3CEEBF6D6C390EEE10D27ED13355982DB2E222FC27B6018AE83B
+frontend/increment4-build-final.log 39AD94E1DC330FFBF971BF3FB4EC75574964293C8B6EFEB9E440A99CCC21134D
