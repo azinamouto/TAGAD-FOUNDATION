@@ -78,7 +78,9 @@ export const getPublicOffices = async (req: Request, res: Response) => {
 export const getPublicBarangays = async (req: Request, res: Response) => {
   try {
     const barangays = await BarangayService.getBarangays();
-    return sendSuccess(res, barangays);
+    // Geographic labels must not use the generic person-name key stripped by
+    // the public PII middleware. Expose only the reference fields clients need.
+    return sendSuccess(res, barangays.map(b => ({ id: b.id, code: b.code, barangayName: b.name })));
   } catch (error: any) {
     return sendError(res, error, error.statusCode || 500);
   }

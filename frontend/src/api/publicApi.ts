@@ -75,8 +75,8 @@ export const publicApi = {
    * Fetch list of 25 barangays for filtering
    */
   async getBarangays(): Promise<PublicBarangay[]> {
-    const res = await api.get<ApiResponse<PublicBarangay[]>>('/public/barangays');
-    return res.data.data;
+    const res = await api.get<ApiResponse<(PublicBarangay & { barangayName?: string })[]>>('/public/barangays');
+    return res.data.data.map(row => ({ ...row, name: row.barangayName ?? row.name }));
   },
 
   /**

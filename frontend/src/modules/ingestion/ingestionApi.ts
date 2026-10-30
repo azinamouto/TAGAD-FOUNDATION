@@ -86,7 +86,7 @@ export const ingestionApi = {
     } catch {
       try {
         const publicRes = await api.get('/public/barangays');
-        return (publicRes.data?.data || []) as ReferenceBarangay[];
+        return (publicRes.data?.data || []).map((row: ReferenceBarangay & { barangayName?: string }) => ({ ...row, name: row.barangayName ?? row.name }));
       } catch {
         return [];
       }
