@@ -104,6 +104,7 @@ try {
   if (process.env.WP03_REPLAY_ONLY === '1') process.exitCode = 0;
   else {
   if (process.env.WP03_BACKUP_ONLY !== '1') {
+  run(process.execPath, ['--import', 'tsx', 'scripts/qualify-insertion-recovery.ts']);
   run(process.execPath, ['--import', 'tsx', 'scripts/qualify-cbms-catalog.ts']);
   run(process.execPath, ['--import', 'tsx', 'scripts/e2e-qualification-issue16.ts']);
   run(process.execPath, ['--import', 'tsx', 'scripts/qualify-import-layout.ts']);
