@@ -56,7 +56,7 @@ const Dashboard: React.FC = () => {
   return (
     <div className="analytics-dashboard">
       <BarangayStatistics dashboard />
-      <section aria-label="Separate beneficiary registry and program statistics" className="space-y-6">
+      <section aria-label="Separate beneficiary registry and program statistics" className="min-w-0 space-y-6">
       <section className="dashboard-intro">
         <div><p className="dashboard-eyebrow">GENDER AND DEVELOPMENT</p><h2 className="text-2xl font-semibold">Beneficiary registry and programs</h2><p className="text-muted-foreground">Separate operational records; these are not canonical GAD-SDD counts.</p></div>
         <div className="period-control"><label htmlFor="dash-year">Reporting year</label><select id="dash-year" value={year} onChange={event => setYear(Number(event.target.value))}>{years.map(value => <option key={value}>{value}</option>)}</select></div>

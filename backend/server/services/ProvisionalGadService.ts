@@ -207,7 +207,7 @@ export class ProvisionalGadService {
     }, { isolationLevel: 'Serializable', timeout: 30000 });
   }
   async statistics(actorId: string, seriesId: string, period: string) {
-    if (!/^\d{4}(?:-(?:Q[1-4]|0[1-9]|1[0-2]))?$/.test(period)) throw new ValidationError('Select one valid reporting period.');
+    if (typeof period !== 'string' || period.trim() !== period || !/^\d{4}(?:-(?:Q[1-4]|0[1-9]|1[0-2]))?$/.test(period)) throw new ValidationError('Select one valid reporting period.');
     const actor = await this.actor(this.db, actorId);
     const series = await this.series(this.db, seriesId, actor);
     const references = await this.references(this.db, actor);

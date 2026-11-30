@@ -35,4 +35,5 @@ test('canonical coverage keeps recorded zero, missing and inactive references di
   assert.equal(stats.rows.find(r => r.code === 'M')?.total, null);
   assert.deepEqual(await service.periods('user', seriesId), ['2026']);
   await assert.rejects(service.statistics('user', seriesId, '2026,2025'), /one valid/);
+  await assert.rejects(service.statistics('user', seriesId, '2026\n'), /one valid/);
 });

@@ -5,6 +5,9 @@ import ExcelJS from 'exceljs';
 import prisma, { setDatabaseConnected } from '../server/lib/prisma';
 import { ProvisionalGadService, parseEntryFile, COLUMNS, provisionalError } from '../server/services/ProvisionalGadService';
 import routes from '../server/routes/provisionalGad';
+import authRoutes from '../server/routes/auth';
+import dashboardRoutes from '../server/routes/dashboard';
+import { parseCsv } from '../server/lib/csvParser';
 import { signAccessToken } from '../server/lib/jwt';
 
 if (process.env.GAD_ISOLATED_QUALIFICATION !== '1' || !/^postgresql:\/\/postgres@127\.0\.0\.1:\d+\/tagad_provisional_test$/.test(process.env.DATABASE_URL || '')) throw new Error('Only the disposable qualification runner may execute this script.');
@@ -25,7 +28,7 @@ async function save(rows: any[], seriesId = series.id) {
   assert.ok(preview.confirmationToken);
   return service.commit(actor.id, { seriesId, ...preview, confirmed: true });
 }
-const app = express(); app.use(express.json()); app.use('/api/provisional-gad', routes);
+const app = express(); app.use(express.json()); app.use('/api/provisional-gad', routes); app.use('/api/auth', authRoutes); app.use('/api/dashboard', dashboardRoutes);
 const server = app.listen(0, '127.0.0.1');
 await new Promise<void>(r => server.once('listening', r));
 const base = 'http://127.0.0.1:' + (server.address() as any).port;
@@ -170,6 +173,65 @@ try {
     assert.equal(stats.missing, 1);
     const foreignToken = signAccessToken({ id: outsider.id, email: outsider.email, role: outsider.role, officeId: otherOffice.id } as any);
     assert.equal((await fetch(base + '/api/provisional-gad/statistics?seriesId=' + series.id + '&period=2034', { headers: { Authorization: 'Bearer ' + foreignToken } })).status, 403);
+  });
+  await check('canonical CSV matches HTTP statistics for manual, CSV, XLSX and empty periods', async () => {
+    for (const period of ['2034', '2035', '2036', '2026-Q1', '2040']) {
+      const query = '?seriesId=' + series.id + '&period=' + period;
+      const headers = { Authorization: 'Bearer ' + token };
+      const stats = (await (await fetch(base + '/api/provisional-gad/statistics' + query, { headers })).json() as any).data;
+      const response = await fetch(base + '/api/provisional-gad/export' + query, { headers });
+      assert.equal(response.status, 200); assert.match(response.headers.get('content-disposition')!, /^attachment; filename="gad-provisional-[A-Z0-9_-]+-[0-9Q-]+\.csv"$/);
+      assert.equal(response.headers.get('cache-control'), 'no-store');
+      const csv = parseCsv(await response.text()).rawRecords;
+      const data = csv.filter(r => r.record_type === 'barangay');
+      assert.equal(data.length, stats.rows.length);
+      for (const row of stats.rows) {
+        const exported = data.find(r => r.barangay_code === row.code)!;
+        for (const key of ['male', 'female', 'total']) assert.equal(exported[key], row[key] == null ? '' : String(row[key]));
+      }
+      const total = csv.find(r => r.record_type === 'summary')!;
+      for (const key of ['male', 'female', 'total']) assert.equal(total[key], stats.totals == null ? '' : String(stats.totals[key]));
+      assert.equal(Number(total.missing_eligible_barangays), stats.missing);
+    }
+    assert.equal(await prisma.auditLog.count({ where: { action: 'PROVISIONAL_GAD_EXPORT', userId: actor.id } }), 5);
+  });
+  await check('CSV scope, exact selection, formula protection and audit failure deny disclosure', async () => {
+    const endpoint = base + '/api/provisional-gad/export?seriesId=' + series.id + '&period=2034';
+    const headers = { Authorization: 'Bearer ' + token };
+    assert.equal((await fetch(endpoint)).status, 401);
+    const foreignToken = signAccessToken({ id: outsider.id, email: outsider.email, role: outsider.role, officeId: otherOffice.id } as any);
+    assert.equal((await fetch(endpoint, { headers: { Authorization: 'Bearer ' + foreignToken } })).status, 403);
+    assert.equal((await fetch(endpoint + '&period=2035', { headers })).status, 422);
+    assert.equal((await fetch(endpoint + '&seriesId=' + series.id, { headers })).status, 422);
+    assert.equal((await fetch(endpoint + '&format=xlsx', { headers })).status, 422);
+    await prisma.user.update({ where: { id: actor.id }, data: { barangayId: barangays[1].id } });
+    const scoped = parseCsv(await (await fetch(endpoint, { headers })).text()).rawRecords;
+    assert.equal(scoped.filter(r => r.record_type === 'barangay').length, 1);
+    assert.equal(scoped[0].barangay_code, 'SYNTH-2'); assert.equal(scoped[0].male, '');
+    const periods = await (await fetch(base + '/api/provisional-gad/periods?seriesId=' + series.id, { headers })).json() as any;
+    assert.deepEqual(periods.data, []);
+    await prisma.user.update({ where: { id: actor.id }, data: { barangayId: null } });
+    await save([{ ...row, period: '2041', source_reference: '=HYPERLINK("synthetic")' }]);
+    const formula = parseCsv(await (await fetch(endpoint.replace('2034', '2041'), { headers })).text()).rawRecords;
+    assert.equal(formula[0].source_reference, "'=HYPERLINK(\"synthetic\")");
+    await prisma.$executeRawUnsafe("CREATE FUNCTION synthetic_export_fail() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.action = 'PROVISIONAL_GAD_EXPORT' THEN RAISE EXCEPTION 'synthetic audit failure'; END IF; RETURN NEW; END $$");
+    await prisma.$executeRawUnsafe('CREATE TRIGGER synthetic_export_fail BEFORE INSERT ON tagad_audit_logs FOR EACH ROW EXECUTE FUNCTION synthetic_export_fail()');
+    const failed = await fetch(endpoint, { headers }); assert.equal(failed.status, 503); assert.match(failed.headers.get('content-type')!, /json/);
+    await prisma.$executeRawUnsafe('DROP TRIGGER synthetic_export_fail ON tagad_audit_logs');
+    await prisma.$executeRawUnsafe('DROP FUNCTION synthetic_export_fail()');
+    setDatabaseConnected(false);
+    assert.equal((await fetch(endpoint, { headers })).status, 503);
+    setDatabaseConnected(true);
+  });
+  if (process.env.GAD_BROWSER === '1') await check('real browser manual/CSV/XLSX saves refresh dashboard, chart, table and export', async () => {
+    const browserModule = new URL('../../frontend/scripts/qualify-canonical-gad-browser.mjs', import.meta.url).href;
+    const { qualifyCanonicalGadBrowser } = await import(browserModule);
+    await qualifyCanonicalGadBrowser(base, token, series.id);
+    for (const period of ['2042', '2043', '2044']) {
+      const entry = await prisma.provisionalGadEntry.findFirstOrThrow({ where: { seriesId: series.id, period } });
+      assert.equal(entry.male, 12); assert.equal(entry.female, 13);
+      assert.equal(await prisma.auditLog.count({ where: { entityId: entry.id, action: 'PROVISIONAL_GAD_ENTRY_CREATED' } }), 1);
+    }
   });
   await check('HTTP malformed uploads return validation errors', async () => {
     const data = new FormData(); data.append('seriesId', series.id); data.append('file', new Blob(['not a workbook']), 'bad.xlsx');

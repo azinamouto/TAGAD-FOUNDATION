@@ -42,6 +42,9 @@ for (const width of [320, 390, 768, 1024, 1440]) {
     const nav = page.getByRole('navigation', { name: 'GAD workspace' });
     await nav.getByRole('link', { name: 'Barangay and Sex Statistics', exact: true }).click();
     await expect(page).toHaveURL(/dashboard#barangay-statistics$/);
+    // History changes before React commits the location and closes the drawer.
+    // Wait for the committed active link before attempting to reopen it.
+    await expect(page.locator('.desktop-navigation [aria-current="page"]')).toHaveText('Barangay and Sex Statistics');
     if (width < 1024) {
       await expect(page.getByRole('dialog')).not.toBeVisible();
       await page.getByRole('button', { name: 'Open navigation' }).click();
@@ -61,12 +64,15 @@ for (const width of [320, 390, 768, 1024, 1440]) {
 test('outage can retry, reporting year survives failure, loading is announced', async ({ page }) => {
   await session(page);
   let fail = true;
+  let release: () => void;
+  const firstResponse = new Promise<void>(resolve => { release = resolve; });
   await page.route('**/api/dashboard/stats?*', async route => {
-    await new Promise(resolve => setTimeout(resolve, 250));
+    await firstResponse;
     await route.fulfill(fail ? { status: 503, json: {} } : { json: data });
   });
   await page.goto('/dashboard');
   await expect(page.getByRole('status', { name: 'Loading analytics' })).toBeVisible();
+  release!();
   await expect(page.getByRole('alert')).toContainText('Failed to load analytics');
   await page.getByLabel('Reporting year').selectOption('2025');
   await expect(page.getByRole('alert')).toContainText('Reporting year 2025');

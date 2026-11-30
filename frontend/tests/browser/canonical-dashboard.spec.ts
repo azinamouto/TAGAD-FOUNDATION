@@ -1,7 +1,8 @@
 import { test, expect } from '@playwright/test';
 
 test('canonical dashboard clears stale results, retries and keeps export selection exact', async ({ page }) => {
-  const series = { id: 'synthetic-series', code: 'SYNTH', name: 'Synthetic source', owningOfficeId: 'office', sourceReference: 'Synthetic only' };
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const series = { id: 'synthetic-series', code: 'SYNTH-SERIES', name: 'Synthetic aggregate count', owningOfficeId: 'office', sourceReference: 'Synthetic only' };
   await page.addInitScript(() => localStorage.setItem('tagad_token', 'synthetic-token'));
   await page.route('**/api/auth/me', r => r.fulfill({ json: { data: { id: 'fixture', role: 'VIEWER', fullName: 'Synthetic' } } }));
   await page.route('**/api/dashboard/stats?*', r => r.fulfill({ json: { summary: { totalBeneficiaries: 999, totalMale: 999, totalFemale: 0, totalPrograms: 0, totalBudgetAllocated: 0, totalBudgetUsed: 0 }, byBarangay: [], recentBeneficiaries: [] } }));
@@ -20,6 +21,9 @@ test('canonical dashboard clears stale results, retries and keeps export selecti
   await panel.getByLabel('Statistics reporting period').fill('2026');
   await expect(panel.getByLabel('Canonical summary')).toContainText('0');
   await expect(panel).not.toContainText('999');
+  await panel.locator('.recharts-bar-rectangle').last().hover();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   fail = true;
   await panel.getByLabel('Statistics reporting period').fill('2025');
   await expect(panel.getByRole('alert')).toContainText('Synthetic storage outage');
