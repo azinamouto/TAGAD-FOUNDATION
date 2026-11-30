@@ -7,6 +7,7 @@ const data = { summary, byBarangay: [{ barangay: 'Synthetic A', male: 3, female:
 const fullName = 'Synthetic Official With A Long Untruncated Display Name';
 async function session(page: Page) {
   await page.addInitScript(() => localStorage.setItem('tagad_token', 'fixture-token'));
+  await page.route('**/api/provisional-gad/context', route => route.fulfill({ json: { data: { series: [], references: [], canWrite: false } } }));
   await page.route('**/api/auth/me', route => route.fulfill({ json: { data: { id: 'fixture', role: 'ADMIN', fullName, email: 'fixture@example.test' } } }));
 }
 for (const width of [320, 390, 768, 1024, 1440]) {

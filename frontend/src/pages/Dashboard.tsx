@@ -1,4 +1,5 @@
-﻿import React, { useEffect, useState } from 'react';
+﻿import BarangayStatistics from './BarangayStatistics';
+import React, { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { AlertCircle, Info, RefreshCw } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
@@ -54,8 +55,10 @@ const Dashboard: React.FC = () => {
   const years = Array.from({ length: Math.max(2026, new Date().getFullYear()) - 2023 + 1 }, (_, i) => 2023 + i);
   return (
     <div className="analytics-dashboard">
+      <BarangayStatistics dashboard />
+      <section aria-label="Separate beneficiary registry and program statistics" className="space-y-6">
       <section className="dashboard-intro">
-        <div><p className="dashboard-eyebrow">GENDER AND DEVELOPMENT</p><h1>Dashboard</h1><p className="text-muted-foreground">Registry insights and program budgets for the Municipality of Talibon.</p></div>
+        <div><p className="dashboard-eyebrow">GENDER AND DEVELOPMENT</p><h2 className="text-2xl font-semibold">Beneficiary registry and programs</h2><p className="text-muted-foreground">Separate operational records; these are not canonical GAD-SDD counts.</p></div>
         <div className="period-control"><label htmlFor="dash-year">Reporting year</label><select id="dash-year" value={year} onChange={event => setYear(Number(event.target.value))}>{years.map(value => <option key={value}>{value}</option>)}</select></div>
       </section>
 
@@ -135,6 +138,7 @@ const Dashboard: React.FC = () => {
       <section className="analytics-panel source-metadata" aria-labelledby="source-heading">
         <h2 id="source-heading">Sources and reporting notes</h2>
         <dl><div><dt>Registry source & period</dt><dd>Current non-archived beneficiary registry · All years</dd></div><div><dt>Budget source & period</dt><dd>Program budget targets and reported accomplishments · {year}</dd></div><div><dt>Validation status</dt><dd>Not supplied by the analytics service. Registry counts are not official population statistics.</dd></div><div><dt>Last updated</dt><dd>Not supplied by the analytics service. Entry dates indicate encoding, not the last update.</dd></div></dl>
+      </section>
       </section>
     </div>
   );

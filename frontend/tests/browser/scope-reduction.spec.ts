@@ -3,6 +3,7 @@ import { test, expect, Page } from '@playwright/test';
 async function session(page: Page, role = 'ADMIN') {
   await page.addInitScript(() => localStorage.setItem('tagad_token', 'fixture-token'));
   await page.route(/^https?:\/\/[^/]+\/api\//, route => route.fulfill({ json: { data: [] } }));
+  await page.route('**/api/provisional-gad/context', route => route.fulfill({ json: { data: { series: [], references: [], canWrite: false } } }));
   await page.route('**/api/auth/me', route => route.fulfill({ json: { data: { id: 'fixture', role, fullName: 'Synthetic User', email: 'fixture@example.test' } } }));
   await page.route('**/api/dashboard/stats?*', route => route.fulfill({ json: {
     summary: { totalBeneficiaries: 0, totalMale: 0, totalFemale: 0, totalPrograms: 0, totalBudgetAllocated: 0, totalBudgetUsed: 0 },
