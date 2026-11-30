@@ -8,6 +8,7 @@ import prisma from '../lib/prisma';
 import { AppError, ConflictError, ForbiddenError, ValidationError } from '../lib/errors';
 import { parseCsv } from '../lib/csvParser';
 import { AuditService } from './AuditService';
+import { statisticsCsv } from '../lib/gadStatisticsCsv';
 
 export const COLUMNS = ['barangay_code', 'period', 'male', 'female', 'source_reference'];
 const MAX_ROWS = 1000;
@@ -206,23 +207,46 @@ export class ProvisionalGadService {
     }, { isolationLevel: 'Serializable', timeout: 30000 });
   }
   async statistics(actorId: string, seriesId: string, period: string) {
-    if (!rowSchema.shape.period.safeParse(period).success) throw new ValidationError('Select one valid reporting period.');
+    if (!/^\d{4}(?:-(?:Q[1-4]|0[1-9]|1[0-2]))?$/.test(period)) throw new ValidationError('Select one valid reporting period.');
     const actor = await this.actor(this.db, actorId);
     const series = await this.series(this.db, seriesId, actor);
     const references = await this.references(this.db, actor);
-    const entries = await this.db.provisionalGadEntry.findMany({ where: { seriesId, period, owningOfficeId: actor.officeId, ...(actor.barangayId ? { barangayId: actor.barangayId } : {}), ...(process.env.NODE_ENV === 'test' ? {} : { NOT: { barangay: { provisionalReference: { isSynthetic: true } } } }) }, include: { barangay: { select: { id: true, code: true, name: true, provisionalReference: { select: { isSynthetic: true } } } } } });
+    const entries = await this.db.provisionalGadEntry.findMany({ where: { ...this.entryScope(actor, seriesId), period }, include: { barangay: { select: { id: true, code: true, name: true, provisionalReference: { select: { isSynthetic: true } } } } } });
     const ids = new Set([...references.map(r => r.barangayId), ...entries.map(e => e.barangayId)]);
     const rows = [...ids].map(id => {
       const entry = entries.find(e => e.barangayId === id);
       const ref = references.find(r => r.barangayId === id);
-      return { barangayId: id, name: entry?.barangay.name ?? ref!.barangay.name, isSynthetic: entry?.barangay.provisionalReference?.isSynthetic ?? ref?.isSynthetic ?? false,
+      return { barangayId: id, code: entry?.barangay.code ?? ref!.barangay.code, name: entry?.barangay.name ?? ref!.barangay.name, isSynthetic: entry?.barangay.provisionalReference?.isSynthetic ?? ref?.isSynthetic ?? false,
         eligible: !!ref, male: entry?.male ?? null, female: entry?.female ?? null,
         total: entry ? entry.male + entry.female : null, sourceReference: entry?.sourceReference ?? null };
-    });
-    return { series, period, rows, totals: entries.length ? {
+    }).sort((a, b) => a.name.localeCompare(b.name) || a.barangayId.localeCompare(b.barangayId));
+    const missing = rows.filter(r => r.total === null).length;
+    return { series, period, rows, scope: { owningOfficeId: actor.officeId, barangayId: actor.barangayId },
+      coverage: { eligible: references.length, recorded: entries.length, missing, recordedEligible: rows.filter(r => r.eligible && r.total !== null).length, inactiveRecorded: rows.filter(r => !r.eligible && r.total !== null).length },
+      totals: entries.length ? {
       male: entries.reduce((s, e) => s + e.male, 0), female: entries.reduce((s, e) => s + e.female, 0),
       total: entries.reduce((s, e) => s + e.male + e.female, 0),
-    } : null, missing: rows.filter(r => r.total === null).length };
+    } : null, missing };
+  }
+  private entryScope(actor: Actor, seriesId: string): Prisma.ProvisionalGadEntryWhereInput {
+    return { seriesId, owningOfficeId: actor.officeId, ...(actor.barangayId ? { barangayId: actor.barangayId } : {}), ...(process.env.NODE_ENV === 'test' ? {} : { NOT: { barangay: { provisionalReference: { isSynthetic: true } } } }) };
+  }
+  async periods(actorId: string, seriesId: string) {
+    const actor = await this.actor(this.db, actorId);
+    await this.series(this.db, seriesId, actor);
+    const rows = await this.db.provisionalGadEntry.findMany({ where: this.entryScope(actor, seriesId), select: { period: true }, distinct: ['period'], orderBy: { period: 'desc' } });
+    return rows.map(row => row.period);
+  }
+  async exportCsv(actorId: string, seriesId: string, period: string, req?: Request) {
+    const stats = await this.statistics(actorId, seriesId, period);
+    const csv = statisticsCsv(stats);
+    await this.db.$transaction(tx => AuditService.logActionTx(tx, {
+      userId: actorId, action: 'PROVISIONAL_GAD_EXPORT', entityType: 'ProvisionalGadSeries', entityId: seriesId,
+      afterState: { period, scope: stats.scope, coverage: stats.coverage, rowCount: stats.rows.length, format: 'csv' }, req,
+    }));
+    // Only allowlisted characters enter the response header, even for legacy codes.
+    const code = stats.series.code.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 80) || 'series';
+    return { csv, filename: `gad-provisional-${code}-${period}.csv` };
   }
 }
 

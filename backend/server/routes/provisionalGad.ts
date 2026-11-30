@@ -16,6 +16,11 @@ router.use((_req, res, next) => {
   next();
 });
 router.use(requireAuth);
+router.use((_req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
+function selection(value: unknown): string {
+  if (typeof value !== 'string' || !value) throw new ValidationError('Select exactly one source series and reporting period.');
+  return value;
+}
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 2 * 1024 * 1024, files: 1, fields: 2, fieldSize: 1024 } }).single('file');
 router.get('/context', async (req: AuthenticatedRequest, res) => {
   try { sendSuccess(res, await provisionalGadService.context(req.user!.id)); }
@@ -50,7 +55,20 @@ router.post('/commit', async (req: AuthenticatedRequest, res) => {
   catch (error) { sendError(res, provisionalError(error)); }
 });
 router.get('/statistics', async (req: AuthenticatedRequest, res) => {
-  try { sendSuccess(res, await provisionalGadService.statistics(req.user!.id, String(req.query.seriesId ?? ''), String(req.query.period ?? ''))); }
+  try { sendSuccess(res, await provisionalGadService.statistics(req.user!.id, selection(req.query.seriesId), selection(req.query.period))); }
   catch (error) { sendError(res, provisionalError(error)); }
+});
+router.get('/periods', async (req: AuthenticatedRequest, res) => {
+  try { sendSuccess(res, await provisionalGadService.periods(req.user!.id, selection(req.query.seriesId))); }
+  catch (error) { sendError(res, provisionalError(error)); }
+});
+router.get('/export', async (req: AuthenticatedRequest, res) => {
+  try {
+    if (req.query.format !== undefined && req.query.format !== 'csv') throw new ValidationError('Only CSV export is supported.');
+    const result = await provisionalGadService.exportCsv(req.user!.id, selection(req.query.seriesId), selection(req.query.period), req);
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${result.filename}"`);
+    res.send(result.csv);
+  } catch (error) { sendError(res, provisionalError(error)); }
 });
 export default router;
