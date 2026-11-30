@@ -1,0 +1,108 @@
+R2.1 selected verification evidence ? 2026-12-01 Asia/Shanghai
+Baseline: bc6fe10a7e7718e9b04028264c87484b10497778
+All database qualification used disposable loopback PostgreSQL and synthetic entry/reference fixtures.
+Ordinary backend tests used an unreachable synthetic loopback DATABASE_URL.
+Raw logs are ignored local artifacts. Hashes below cover exact raw bytes.
+
+backend/r21-focused-final.log
+SHA256 f8548918b0040ca6b711337528b992fbe7d57ece90ef85e9b1f8e8e5e7d79077
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 7413.1209
+
+backend/r21-full-tests-bounded.log
+SHA256 662d14cf1f0d4200fb21ddd930279fee97d3d6f57e2e540a30aef712d6d68922
+# tests 282
+# suites 70
+# pass 282
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 367422.7732
+
+backend/r21-types-final.log
+SHA256 f9287b4540bb65466b31972e3cad7c286d60f8da248b3b71bef1fcdc90b04324
+
+backend/r21-build.log
+SHA256 64a11811f4e35a0c0fd704f4f1136e12078d8b87670212c3a9fe435ec6d75abc
+
+frontend/r21-unit.log
+SHA256 a6e6de5d9430ccdc7e4d8ae11e96f3f733bf3feb7e64e34043f8341f74123ad9
+# tests 19
+# suites 0
+# pass 19
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 28689.024
+
+frontend/r21-types-accepted.log
+SHA256 1fcab2c060e5a7a3f8985670efef8b0303f58c6a1dcfb3b1379f89f42cf8ff77
+
+frontend/r21-build-accepted.log
+SHA256 bf41cd82f5c59569d3f85ed690c7ca583ba0a3810e09dd342ceb8fa1c68131b3
+
+frontend/r21-browser-final.log
+SHA256 1b7c86702d4a85f9e3a5dca21fd0ad9e2c18f2a243bc30f071dfa4534e300a44
+3 failed
+51 passed (9.5m)
+
+frontend/r21-browser-recheck.log
+SHA256 706c8a97d1c8cb418b67a1f6707559236c70ca6c0f681f6fe1ffde9cdae77f63
+2 failed
+7 passed (2.0m)
+
+frontend/r21-browser-accepted.log
+SHA256 02c90b010d95bae76ecbee0417889484d14542fb00ba929deec3fce7fec5d529
+9 passed (1.4m)
+
+backend/r21-postgres-accepted.log
+SHA256 fab2583d3a15d2bda0fe477a3237261ccffbb57bc974a37603d07fcfa629c7e7
+PASS manual create persists counts, explicit owner, creator and atomic audit
+PASS totals, missing barangays and empty periods never fabricate zeros
+PASS CSV preview/commit preserves file provenance and source
+PASS XLSX preview/commit and row numbers
+PASS all invalid count types, empty values, overflow and invalid references rejected
+PASS persisted and within-file duplicates block all writes
+PASS concurrent submissions yield one record and one audit
+PASS confirmation binding rejects tampering, other actors and absent confirmation
+PASS viewer and cross-office write/read restrictions
+PASS ownership remains stable when creator changes office
+PASS audit failure rolls back the entire multi-row batch
+PASS database checks enforce counts and matching series ownership
+PASS synthetic roster is excluded outside isolated test mode
+PASS anonymous routes rejected and no public route exists
+PASS HTTP CSV and XLSX upload preview and confirmed atomic commit
+PASS distinct source series never combine and revoked references invalidate previews
+PASS HTTP manual preview/commit and duplicate response
+PASS canonical CSV matches HTTP statistics for manual, CSV, XLSX and empty periods
+PASS CSV scope, exact selection, formula protection and audit failure deny disclosure
+BROWSER PASS manual: save, automatic period refresh, dashboard, chart tooltip, table and CSV = 12/13/25
+BROWSER PASS csv: save, automatic period refresh, dashboard, chart tooltip, table and CSV = 12/13/25
+BROWSER PASS xlsx: save, automatic period refresh, dashboard, chart tooltip, table and CSV = 12/13/25
+BROWSER PASS reload, responsive 390/1280 layouts and no runtime errors
+PASS real browser manual/CSV/XLSX saves refresh dashboard, chart, table and export
+PASS HTTP malformed uploads return validation errors
+PASS Data API grants and RLS exclude every provisional table
+PASS database outage is explicit and never substitutes fixtures
+QUALIFICATION PASSED: 23 scenarios, disposable PostgreSQL, synthetic data only.
+
+Earlier interrupted/failed attempt log hashes (not counted as passes):
+backend/r21-full-tests.log SHA256 b33c1dfe3e8237f407fe7ae73e6b3df3c066b5b6d740866921d0aea7c2dd817f
+frontend/r21-browser.log SHA256 5fc7dc839ecefb9a251b59278614891059c6a470e5f5e492fc24b77d45f8e760
+backend/r21-postgres.log SHA256 53c209bb12e23a00f1645ad3d5e35f44aa9f0e59282f02a0fa8ab640345ae9ac
+backend/r21-postgres-final.log SHA256 75d7f6409769b71572bcb37411aa98ef5dc6e4cf55af53c7cff5b81e579904ca
+backend/r21-postgres-verified.log SHA256 66c4ccca48c03449d6fdcc8f3643f683347341941acb0b74e02937cddd8e1485
+backend/r21-postgres-complete.log SHA256 0fa02ab7df0e9dc956793f14b470c623f63c6a9348524a9856058e478d077cda
+backend/r21-postgres-layout.log SHA256 86942c5a348d8fbb56d5cc42e1828d18118b792bc98480686518809d4df07ecf
+
+Final screenshot artifacts (synthetic fixtures; ignored local test output):
+frontend/test-results/r21/dashboard-desktop.png SHA256 b69a608938248471e7954992d4660444b0a850a84f4f6866ce98892f624d7cf6
+frontend/test-results/r21/dashboard-mobile.png SHA256 f3a9541ed75534e5daa955d803e989e30b704d9b94c03f877a9c8647d5f69d7f
