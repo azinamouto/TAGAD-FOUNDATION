@@ -5,6 +5,7 @@ import { requireAuth, type AuthenticatedRequest } from '../middleware/authMiddle
 import { sendSuccess, sendError } from '../lib/response';
 import { isDatabaseConnected } from '../lib/prisma';
 import { ValidationError } from '../lib/errors';
+import { parseBarangaySelection } from '../lib/gadBarangaySelection';
 import { ProvisionalGadService, parseEntryFile, provisionalError, COLUMNS } from '../services/ProvisionalGadService';
 
 export const provisionalGadService = new ProvisionalGadService();
@@ -55,7 +56,7 @@ router.post('/commit', async (req: AuthenticatedRequest, res) => {
   catch (error) { sendError(res, provisionalError(error)); }
 });
 router.get('/statistics', async (req: AuthenticatedRequest, res) => {
-  try { sendSuccess(res, await provisionalGadService.statistics(req.user!.id, selection(req.query.seriesId), selection(req.query.period))); }
+  try { sendSuccess(res, await provisionalGadService.statistics(req.user!.id, selection(req.query.seriesId), selection(req.query.period), parseBarangaySelection(req.query.barangayIds))); }
   catch (error) { sendError(res, provisionalError(error)); }
 });
 router.get('/periods', async (req: AuthenticatedRequest, res) => {
@@ -65,7 +66,7 @@ router.get('/periods', async (req: AuthenticatedRequest, res) => {
 router.get('/export', async (req: AuthenticatedRequest, res) => {
   try {
     if (req.query.format !== undefined && req.query.format !== 'csv') throw new ValidationError('Only CSV export is supported.');
-    const result = await provisionalGadService.exportCsv(req.user!.id, selection(req.query.seriesId), selection(req.query.period), req);
+    const result = await provisionalGadService.exportCsv(req.user!.id, selection(req.query.seriesId), selection(req.query.period), req, parseBarangaySelection(req.query.barangayIds));
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     res.setHeader('Content-Disposition', `attachment; filename="${result.filename}"`);
     res.send(result.csv);

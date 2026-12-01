@@ -9,6 +9,7 @@ import { AppError, ConflictError, ForbiddenError, ValidationError } from '../lib
 import { parseCsv } from '../lib/csvParser';
 import { AuditService } from './AuditService';
 import { statisticsCsv } from '../lib/gadStatisticsCsv';
+import { validateBarangayIds } from '../lib/gadBarangaySelection';
 
 export const COLUMNS = ['barangay_code', 'period', 'male', 'female', 'source_reference'];
 const MAX_ROWS = 1000;
@@ -206,12 +207,25 @@ export class ProvisionalGadService {
       return { inserted: results.length, batchId };
     }, { isolationLevel: 'Serializable', timeout: 30000 });
   }
-  async statistics(actorId: string, seriesId: string, period: string) {
+  async statistics(actorId: string, seriesId: string, period: string, barangayIds?: string[]) {
     if (typeof period !== 'string' || period.trim() !== period || !/^\d{4}(?:-(?:Q[1-4]|0[1-9]|1[0-2]))?$/.test(period)) throw new ValidationError('Select one valid reporting period.');
     const actor = await this.actor(this.db, actorId);
     const series = await this.series(this.db, seriesId, actor);
-    const references = await this.references(this.db, actor);
-    const entries = await this.db.provisionalGadEntry.findMany({ where: { ...this.entryScope(actor, seriesId), period }, include: { barangay: { select: { id: true, code: true, name: true, provisionalReference: { select: { isSynthetic: true } } } } } });
+    const selection = validateBarangayIds(barangayIds);
+    const authorizedReferences = await this.references(this.db, actor);
+    // Discover only authorized identities, including retained historical records.
+    // Validate every requested ID before querying counts; never widen entryScope.
+    const historical = await this.db.provisionalGadEntry.findMany({
+      where: { ...this.entryScope(actor, seriesId), period },
+      select: { barangayId: true, barangay: { select: { code: true, name: true } } },
+    });
+    const options = new Map(authorizedReferences.map(r => [r.barangayId, { barangayId: r.barangayId, ...r.barangay, eligible: true }]));
+    for (const row of historical) if (!options.has(row.barangayId)) options.set(row.barangayId, { barangayId: row.barangayId, id: row.barangayId, ...row.barangay, eligible: false });
+    if (selection?.some(id => !options.has(id))) throw new ForbiddenError('One or more selected barangays are unavailable in your authorized source and period.');
+    const references = authorizedReferences.filter(r => selection === undefined || selection.includes(r.barangayId));
+    const entries = await this.db.provisionalGadEntry.findMany({ where: { ...this.entryScope(actor, seriesId), period,
+      ...(selection === undefined ? {} : { AND: [{ barangayId: { in: selection } }] }),
+    }, include: { barangay: { select: { id: true, code: true, name: true, provisionalReference: { select: { isSynthetic: true } } } } } });
     const ids = new Set([...references.map(r => r.barangayId), ...entries.map(e => e.barangayId)]);
     const rows = [...ids].map(id => {
       const entry = entries.find(e => e.barangayId === id);
@@ -221,7 +235,9 @@ export class ProvisionalGadService {
         total: entry ? entry.male + entry.female : null, sourceReference: entry?.sourceReference ?? null };
     }).sort((a, b) => a.name.localeCompare(b.name) || a.barangayId.localeCompare(b.barangayId));
     const missing = rows.filter(r => r.total === null).length;
-    return { series, period, rows, scope: { owningOfficeId: actor.officeId, barangayId: actor.barangayId },
+    return { series, period, rows, selection: { barangayIds: selection ?? null },
+      availableBarangays: [...options.values()].map(({ barangayId, code, name, eligible }) => ({ barangayId, code, name, eligible })).sort((a, b) => a.name.localeCompare(b.name) || a.barangayId.localeCompare(b.barangayId)),
+      scope: { owningOfficeId: actor.officeId, barangayId: actor.barangayId },
       coverage: { eligible: references.length, recorded: entries.length, missing, recordedEligible: rows.filter(r => r.eligible && r.total !== null).length, inactiveRecorded: rows.filter(r => !r.eligible && r.total !== null).length },
       totals: entries.length ? {
       male: entries.reduce((s, e) => s + e.male, 0), female: entries.reduce((s, e) => s + e.female, 0),
@@ -237,12 +253,12 @@ export class ProvisionalGadService {
     const rows = await this.db.provisionalGadEntry.findMany({ where: this.entryScope(actor, seriesId), select: { period: true }, distinct: ['period'], orderBy: { period: 'desc' } });
     return rows.map(row => row.period);
   }
-  async exportCsv(actorId: string, seriesId: string, period: string, req?: Request) {
-    const stats = await this.statistics(actorId, seriesId, period);
+  async exportCsv(actorId: string, seriesId: string, period: string, req?: Request, barangayIds?: string[]) {
+    const stats = await this.statistics(actorId, seriesId, period, barangayIds);
     const csv = statisticsCsv(stats);
     await this.db.$transaction(tx => AuditService.logActionTx(tx, {
       userId: actorId, action: 'PROVISIONAL_GAD_EXPORT', entityType: 'ProvisionalGadSeries', entityId: seriesId,
-      afterState: { period, scope: stats.scope, coverage: stats.coverage, rowCount: stats.rows.length, format: 'csv' }, req,
+      afterState: { period, scope: stats.scope, selection: stats.selection, coverage: stats.coverage, rowCount: stats.rows.length, format: 'csv' }, req,
     }));
     // Only allowlisted characters enter the response header, even for legacy codes.
     const code = stats.series.code.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 80) || 'series';
