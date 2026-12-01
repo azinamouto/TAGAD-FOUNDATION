@@ -161,6 +161,7 @@ export default function BarangayStatistics({ dashboard = false }: { dashboard?: 
         {available?.key === datasetKey && <BarangaySelection key={datasetKey} options={available.options} value={barangayIds} disabled={busy} onChange={setBarangayIds} />}
         <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-semibold">{dashboard ? 'Canonical GAD-SDD counts' : 'Persisted barangay statistics'}</h2>
         <div className="flex flex-wrap gap-3">
+          <Link className="analytics-text-link" to="/barangay-statistics/records">Record management</Link>
           {dashboard && <Link className="analytics-text-link" to="/barangay-statistics">Enter or import counts</Link>}
           <Button variant="outline" disabled={!stats || statsLoading || busy} onClick={() => run(async () => {
             try {

@@ -8,6 +8,7 @@ import { workspacePath } from './Sidebar';
 
 const titles: Record<string, string> = {
   '/dashboard': 'Dashboard', '/barangay-statistics': 'Provisional Barangay Counts',
+  '/barangay-statistics/records': 'Record Management',
   '/data-encoding': 'Beneficiary Registry', '/programs': 'Programs and Services',
   '/accomplishments': 'Accomplishments', '/gad-plan': 'GAD Plans and Budgets',
   '/reports': 'Working Reports', '/users': 'User Management',

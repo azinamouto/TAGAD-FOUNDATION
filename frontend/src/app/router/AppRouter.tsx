@@ -23,6 +23,7 @@ const GADPlan = lazy(() => import('../../pages/GADPlan'));
 const Accomplishments = lazy(() => import('../../pages/Accomplishments'));
 const DataEncoding = lazy(() => import('../../pages/DataEncoding'));
 const BarangayStatistics = lazy(() => import('../../pages/BarangayStatistics'));
+const GadRecordManagement = lazy(() => import('../../pages/GadRecordManagement'));
 const Reports = lazy(() => import('../../pages/Reports'));
 const UserManagement = lazy(() => import('../../pages/UserManagement'));
 
@@ -63,6 +64,7 @@ export const AppRouter: React.FC = () => {
             <Route path="/accomplishments" element={<Accomplishments />} />
             <Route path="/data-encoding" element={<DataEncoding />} />
             <Route path="/barangay-statistics" element={<BarangayStatistics />} />
+            <Route path="/barangay-statistics/records" element={<GadRecordManagement />} />
             <Route path="/beneficiaries" element={<DataEncoding />} />
             <Route path="/reports" element={<Reports />} />
             <Route
