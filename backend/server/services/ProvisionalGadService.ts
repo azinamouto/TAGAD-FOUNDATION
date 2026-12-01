@@ -10,6 +10,7 @@ import { parseCsv } from '../lib/csvParser';
 import { AuditService } from './AuditService';
 import { statisticsCsv } from '../lib/gadStatisticsCsv';
 import { validateBarangayIds } from '../lib/gadBarangaySelection';
+import { managementFilters, entryOrigin } from '../lib/gadManagement';
 
 export const COLUMNS = ['barangay_code', 'period', 'male', 'female', 'source_reference'];
 const MAX_ROWS = 1000;
@@ -46,8 +47,10 @@ export function validateEntryRows(input: unknown): RowResult[] {
     const key = JSON.stringify([r.row.barangay_code, r.row.period]);
     const previous = seen.get(key);
     if (previous !== undefined) {
-      r.errors.push('Duplicate barangay and period in this input.');
-      results[previous].errors.push('Duplicate barangay and period in this input.');
+      const same = r.row.male === results[previous].row!.male && r.row.female === results[previous].row!.female && r.row.source_reference === results[previous].row!.source_reference;
+      const message = same ? 'Duplicate barangay and period in this input. Keep one row for this coordinate.' : 'Conflicting values for the same barangay and period in this input. Reconcile counts and source reference before previewing again.';
+      r.errors.push(message);
+      results[previous].errors.push(message);
     } else seen.set(key, i);
   }
   return results;
@@ -83,6 +86,8 @@ export async function parseEntryFile(file: { originalname: string; buffer: Buffe
     throw new ValidationError('Columns must match the template, in order: ' + COLUMNS.join(', '));
   }
   if (!rows.length || rows.length > MAX_ROWS) throw new ValidationError('Provide 1–1000 data rows.');
+  const incomplete = rows.findIndex(values => values.length !== COLUMNS.length);
+  if (incomplete !== -1) throw new ValidationError(`Row ${rowNumbers[incomplete]} must contain exactly five columns. Check missing values and quote commas inside source references.`);
   return { rows: rows.map(values => Object.fromEntries(COLUMNS.map((c, i) => [c, values[i] ?? '']))), rowNumbers };
 }
 
@@ -162,8 +167,8 @@ export class ProvisionalGadService {
     const results = validateEntryRows(input);
     const references = await this.references(db, actor);
     const existing = await db.provisionalGadEntry.findMany({
-      where: { seriesId, OR: results.filter(r => r.row).map(r => ({ period: r.row!.period, barangay: { code: r.row!.barangay_code } })) },
-      select: { barangayId: true, period: true },
+      where: { ...this.entryScope(actor, seriesId), OR: results.filter(r => r.row).map(r => ({ period: r.row!.period, barangay: { code: r.row!.barangay_code } })) },
+      select: { id: true, barangayId: true, period: true, male: true, female: true, sourceReference: true },
     });
     for (const result of results) {
       if (!result.row) continue;
@@ -171,7 +176,11 @@ export class ProvisionalGadService {
       if (!ref) result.errors.push('Barangay has no active roster evidence in your authorized scope.');
       else {
         result.barangayId = ref.barangayId;
-        if (existing.some(e => e.barangayId === ref.barangayId && e.period === result.row!.period)) result.errors.push('A persisted entry already exists. Overwriting is not allowed.');
+        const persisted = existing.find(e => e.barangayId === ref.barangayId && e.period === result.row!.period);
+        if (persisted) {
+          const same = persisted.male === result.row.male && persisted.female === result.row.female && persisted.sourceReference === result.row.source_reference;
+          result.errors.push(`${same ? 'Duplicate persisted entry' : 'Conflicting persisted values'} for ${result.row.barangay_code}, ${result.row.period} (record ${persisted.id}). Overwriting is not allowed. Review Record management; remove this row from the upload or seek an authorized correction once policy is approved.`);
+        }
       }
     }
     return results;
@@ -246,6 +255,64 @@ export class ProvisionalGadService {
   }
   private entryScope(actor: Actor, seriesId: string): Prisma.ProvisionalGadEntryWhereInput {
     return { seriesId, owningOfficeId: actor.officeId, ...(actor.barangayId ? { barangayId: actor.barangayId } : {}), ...(process.env.NODE_ENV === 'test' ? {} : { NOT: { barangay: { provisionalReference: { isSynthetic: true } } } }) };
+  }
+  private async managementScope(db: Db, actor: Actor, input: unknown) {
+    const filter = managementFilters(input);
+    const series = await this.series(db, filter.seriesId, actor);
+    if (filter.barangayId && actor.barangayId && filter.barangayId !== actor.barangayId) throw new ForbiddenError('Barangay is unavailable in your authorized scope.');
+    const references = await this.references(db, actor);
+    const historical = await db.provisionalGadEntry.findMany({ where: this.entryScope(actor, filter.seriesId), distinct: ['barangayId'], select: { barangay: { select: { id: true, code: true, name: true } } } });
+    const options = new Map(references.map(ref => [ref.barangayId, ref.barangay]));
+    for (const row of historical) options.set(row.barangay.id, row.barangay);
+    if (filter.barangayId && !options.has(filter.barangayId)) throw new ForbiddenError('Barangay is unavailable in your authorized scope.');
+    const availableBarangays = [...options.values()].sort((a, b) => a.name.localeCompare(b.name));
+    const origin: Prisma.ProvisionalGadEntryWhereInput = filter.origin === 'manual' ? { sourceFileName: null }
+      : filter.origin === 'csv' || filter.origin === 'xlsx' ? { sourceFileName: { endsWith: '.' + filter.origin, mode: 'insensitive' } }
+      : filter.origin === 'other' ? { sourceFileName: { not: null }, NOT: [{ sourceFileName: { endsWith: '.csv', mode: 'insensitive' } }, { sourceFileName: { endsWith: '.xlsx', mode: 'insensitive' } }] } : {};
+    const where: Prisma.ProvisionalGadEntryWhereInput = { ...this.entryScope(actor, filter.seriesId),
+      ...(filter.period ? { period: filter.period } : {}), ...(filter.batchId ? { batchId: filter.batchId } : {}),
+      AND: [origin, ...(filter.barangayId ? [{ barangayId: filter.barangayId }] : [])],
+    };
+    return { filter, series, where, availableBarangays };
+  }
+  async records(actorId: string, input: unknown) {
+    return this.db.$transaction(async tx => {
+      const actor = await this.actor(tx, actorId);
+      const { filter, series, where, availableBarangays } = await this.managementScope(tx, actor, input);
+      const total = await tx.provisionalGadEntry.count({ where });
+      const rows = await tx.provisionalGadEntry.findMany({ where, skip: (filter.page - 1) * filter.limit, take: filter.limit,
+        orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+        include: { barangay: { select: { id: true, code: true, name: true } } },
+      });
+      // Fetch only creation metadata for already-authorized page identities. Never return raw audit snapshots, IPs or user agents.
+      const audits = rows.length ? await tx.auditLog.findMany({
+        where: { entityType: 'ProvisionalGadEntry', action: 'PROVISIONAL_GAD_ENTRY_CREATED', entityId: { in: rows.map(row => row.id) } },
+        select: { id: true, entityId: true, userId: true, createdAt: true }, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      }) : [];
+      return { series, availableBarangays, rows: rows.map(row => ({ ...row, origin: entryOrigin(row.sourceFileName), creationAudit: audits.find(a => a.entityId === row.id) ?? null })),
+        pagination: { page: filter.page, limit: filter.limit, total, totalPages: Math.ceil(total / filter.limit) }, correctionsEnabled: false };
+    }, { isolationLevel: 'RepeatableRead' });
+  }
+  async importHistory(actorId: string, input: unknown) {
+    return this.db.$transaction(async tx => {
+      const actor = await this.actor(tx, actorId);
+      const { filter, series, where, availableBarangays } = await this.managementScope(tx, actor, input);
+      // This is a scoped projection of persisted entries, not a fabricated import-job ledger.
+      const scoped = { ...where, sourceFileName: { not: null } };
+      const groups = await tx.provisionalGadEntry.groupBy({ by: ['batchId'], where: scoped,
+        _count: { _all: true }, _min: { createdAt: true }, _max: { createdAt: true },
+        orderBy: [{ _max: { createdAt: 'desc' } }, { batchId: 'asc' }], skip: (filter.page - 1) * filter.limit, take: filter.limit,
+      });
+      const counts = await tx.provisionalGadEntry.groupBy({ by: ['batchId'], where: scoped });
+      const rows = await Promise.all(groups.map(async group => {
+        const provenance = await tx.provisionalGadEntry.findMany({ where: { ...scoped, batchId: group.batchId },
+          distinct: ['sourceFileName', 'creatorId'], select: { sourceFileName: true, creatorId: true },
+        });
+        return { batchId: group.batchId, status: 'Persisted' as const, visibleRecords: group._count._all,
+          firstCreatedAt: group._min.createdAt, lastCreatedAt: group._max.createdAt, provenance };
+      }));
+      return { series, availableBarangays, rows, pagination: { page: filter.page, limit: filter.limit, total: counts.length, totalPages: Math.ceil(counts.length / filter.limit) } };
+    }, { isolationLevel: 'RepeatableRead' });
   }
   async periods(actorId: string, seriesId: string) {
     const actor = await this.actor(this.db, actorId);

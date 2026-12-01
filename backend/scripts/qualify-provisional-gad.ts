@@ -9,6 +9,7 @@ import authRoutes from '../server/routes/auth';
 import dashboardRoutes from '../server/routes/dashboard';
 import { parseCsv } from '../server/lib/csvParser';
 import { signAccessToken } from '../server/lib/jwt';
+import { qualifyGadManagement } from './qualify-gad-management';
 
 if (process.env.GAD_ISOLATED_QUALIFICATION !== '1' || !/^postgresql:\/\/postgres@127\.0\.0\.1:\d+\/tagad_provisional_test$/.test(process.env.DATABASE_URL || '')) throw new Error('Only the disposable qualification runner may execute this script.');
 const service = new ProvisionalGadService();
@@ -298,6 +299,7 @@ try {
     // Restore the original two-reference roster for the existing intake browser checks.
     await prisma.provisionalGadReference.update({ where: { barangayId: barangays[2].id }, data: { isActive: false } });
   });
+  await qualifyGadManagement(prisma, service, base, token, actor.id, viewer.id, outsider.id, barangays, check);
   if (process.env.GAD_BROWSER === '1') await check('real browser manual/CSV/XLSX saves refresh dashboard, chart, table and export', async () => {
     const browserModule = new URL('../../frontend/scripts/qualify-canonical-gad-browser.mjs', import.meta.url).href;
     const { qualifyCanonicalGadBrowser } = await import(browserModule);

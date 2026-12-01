@@ -63,6 +63,14 @@ router.get('/periods', async (req: AuthenticatedRequest, res) => {
   try { sendSuccess(res, await provisionalGadService.periods(req.user!.id, selection(req.query.seriesId))); }
   catch (error) { sendError(res, provisionalError(error)); }
 });
+router.get('/records', async (req: AuthenticatedRequest, res) => {
+  try { sendSuccess(res, await provisionalGadService.records(req.user!.id, req.query)); }
+  catch (error) { sendError(res, provisionalError(error)); }
+});
+router.get('/imports', async (req: AuthenticatedRequest, res) => {
+  try { sendSuccess(res, await provisionalGadService.importHistory(req.user!.id, req.query)); }
+  catch (error) { sendError(res, provisionalError(error)); }
+});
 router.get('/export', async (req: AuthenticatedRequest, res) => {
   try {
     if (req.query.format !== undefined && req.query.format !== 'csv') throw new ValidationError('Only CSV export is supported.');
