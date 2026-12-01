@@ -4,6 +4,7 @@ import { managementFilters, entryOrigin } from '../server/lib/gadManagement';
 import { COLUMNS, parseEntryFile, validateEntryRows, ProvisionalGadService } from '../server/services/ProvisionalGadService';
 
 const seriesId = '10000000-0000-4000-8000-000000000001';
+const actorId = '10000000-0000-4000-8000-000000000002';
 test('management filters reject ambiguous, unbounded and malformed input', () => {
   assert.deepEqual(managementFilters({ seriesId }), { seriesId, page: 1, limit: 20 });
   for (const patch of [{ seriesId: [seriesId] }, { period: '2026\n' }, { period: '2026-Q5' }, { period: ['2026'] },
@@ -42,7 +43,7 @@ test('management reads require active office/account even for administrators', a
 test('paged record reads retain office/barangay scope and expose only authorized creation audit metadata', async () => {
   const entry = { id: 'entry', sourceFileName: null };
   const db: any = {
-    user: { findUnique: async () => ({ id: 'actor', isActive: true, role: 'VIEWER', officeId: 'office', office: { isActive: true }, barangayId: 'assigned' }) },
+    user: { findUnique: async () => ({ id: actorId, isActive: true, role: 'VIEWER', officeId: 'office', office: { isActive: true }, barangayId: 'assigned' }) },
     provisionalGadSeries: { findUnique: async () => ({ id: seriesId, owningOfficeId: 'office' }) },
     provisionalGadReference: { findMany: async () => [] },
     provisionalGadEntry: {
@@ -59,6 +60,6 @@ test('paged record reads retain office/barangay scope and expose only authorized
     } },
   };
   db.$transaction = (fn: any, options: any) => { assert.equal(options.isolationLevel, 'RepeatableRead'); return fn(db); };
-  const result = await new ProvisionalGadService(db).records('actor', { seriesId, page: '2', period: '2026', search: 'needle' });
+  const result = await new ProvisionalGadService(db).records(actorId, { seriesId, page: '2', period: '2026', search: 'needle' });
   assert.equal(result.correctionsEnabled, false); assert.equal(result.rows[0].creationAudit, null); assert.equal(result.pagination.totalPages, 2);
 });

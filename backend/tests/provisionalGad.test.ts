@@ -3,6 +3,11 @@ import assert from 'node:assert/strict';
 import ExcelJS from 'exceljs';
 import { COLUMNS, parseEntryFile, validateEntryRows, ProvisionalGadService } from '../server/services/ProvisionalGadService';
 
+test('demo identity receives the office-scope denial without querying a UUID column', async () => {
+  const service = new ProvisionalGadService({} as any);
+  await assert.rejects(service.context('usr-encoder-mpdc'), { statusCode: 403 });
+});
+
 const row = { barangay_code: 'SYNTH', period: '2026', male: '1', female: '2', source_reference: 'Synthetic fixture' };
 test('malformed confirmation signatures fail validation before database access', async () => {
   const service = new ProvisionalGadService({} as any);

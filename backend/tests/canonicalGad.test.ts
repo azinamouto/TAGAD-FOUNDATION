@@ -12,9 +12,10 @@ test('CSV quotes separators and neutralizes formula and control prefixes without
 });
 
 test('canonical coverage keeps recorded zero, missing and inactive references distinct', async () => {
+  const userId = '10000000-0000-4000-8000-000000000002';
   const seriesId = '10000000-0000-4000-8000-000000000001';
   const db = {
-    user: { findUnique: async () => ({ id: 'user', role: 'VIEWER', isActive: true, officeId: 'office', office: { isActive: true }, barangayId: 'assigned' }) },
+    user: { findUnique: async () => ({ id: userId, role: 'VIEWER', isActive: true, officeId: 'office', office: { isActive: true }, barangayId: 'assigned' }) },
     provisionalGadSeries: { findUnique: async () => ({ id: seriesId, owningOfficeId: 'office' }) },
     provisionalGadReference: { findMany: async ({ where }: any) => {
       assert.equal(where.barangayId, 'assigned');
@@ -28,12 +29,12 @@ test('canonical coverage keeps recorded zero, missing and inactive references di
     } },
   };
   const service = new ProvisionalGadService(db as any);
-  const stats = await service.statistics('user', seriesId, '2026');
+  const stats = await service.statistics(userId, seriesId, '2026');
   assert.deepEqual(stats.coverage, { eligible: 2, recorded: 2, missing: 1, recordedEligible: 1, inactiveRecorded: 1 });
   assert.deepEqual(stats.totals, { male: 2, female: 3, total: 5 });
   assert.equal(stats.rows.find(r => r.code === 'Z')?.total, 0);
   assert.equal(stats.rows.find(r => r.code === 'M')?.total, null);
-  assert.deepEqual(await service.periods('user', seriesId), ['2026']);
-  await assert.rejects(service.statistics('user', seriesId, '2026,2025'), /one valid/);
-  await assert.rejects(service.statistics('user', seriesId, '2026\n'), /one valid/);
+  assert.deepEqual(await service.periods(userId, seriesId), ['2026']);
+  await assert.rejects(service.statistics(userId, seriesId, '2026,2025'), /one valid/);
+  await assert.rejects(service.statistics(userId, seriesId, '2026\n'), /one valid/);
 });

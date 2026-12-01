@@ -127,7 +127,9 @@ function tokenPayload(actorId: string, seriesId: string, rows: unknown, sourceFi
 export class ProvisionalGadService {
   constructor(private db: PrismaClient = prisma) {}
   private async actor(db: Db, actorId: string, write = false): Promise<Actor> {
-    const user = await db.user.findUnique({ where: { id: actorId }, include: { office: true } });
+    const user = z.guid().safeParse(actorId).success
+      ? await db.user.findUnique({ where: { id: actorId }, include: { office: true } })
+      : null;
     if (!user?.isActive || !user.officeId || !user.office?.isActive) throw new ForbiddenError('An active account with an explicit active owning office is required.');
     if (!['SUPER_ADMIN', 'ADMIN', 'ENCODER', 'VIEWER'].includes(user.role) || (write && user.role === 'VIEWER')) throw new ForbiddenError('Your role cannot perform this action.');
     return { id: user.id, officeId: user.officeId, role: user.role, barangayId: user.barangayId };

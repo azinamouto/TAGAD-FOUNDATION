@@ -7,6 +7,7 @@ import { parseCsv } from '../server/lib/csvParser';
 
 const ids = [1, 2, 3, 4, 5].map(n => `10000000-0000-4000-8000-${String(n).padStart(12, '0')}`);
 const seriesId = ids[4];
+const actorId = '10000000-0000-4000-8000-000000000006';
 function fixture(assigned: string | null = null) {
   let countQueries = 0;
   const references = ids.slice(0, 3).map((id, i) => ({ barangayId: id, isSynthetic: true, barangay: { id, code: `B${i}`, name: `Barangay ${i}` } }));
@@ -16,7 +17,7 @@ function fixture(assigned: string | null = null) {
     { barangayId: ids[3], barangay: { id: ids[3], code: 'OLD', name: 'Inactive' }, male: 3, female: 4 },
   ];
   const db = {
-    user: { findUnique: async () => ({ id: 'actor', role: 'VIEWER', isActive: true, officeId: 'office', office: { isActive: true }, barangayId: assigned }) },
+    user: { findUnique: async () => ({ id: actorId, role: 'VIEWER', isActive: true, officeId: 'office', office: { isActive: true }, barangayId: assigned }) },
     provisionalGadSeries: { findUnique: async () => ({ id: seriesId, owningOfficeId: 'office', code: 'TEST', name: 'Synthetic', sourceReference: 'Test' }) },
     provisionalGadReference: { findMany: async () => references.filter(r => !assigned || r.barangayId === assigned) },
     provisionalGadEntry: { findMany: async ({ where, select }: any) => {
@@ -40,7 +41,7 @@ test('barangay query parsing distinguishes all and empty, rejects ambiguous, dup
 
 test('all, single, multiple and empty selections aggregate only selected rows and coverage', async () => {
   const { service } = fixture();
-  const all = await service.statistics('actor', seriesId, '2026');
+  const all = await service.statistics(actorId, seriesId, '2026');
   assert.deepEqual(all.totals, { male: 13, female: 16, total: 29 });
   assert.deepEqual(all.coverage, { eligible: 3, recorded: 3, missing: 1, recordedEligible: 2, inactiveRecorded: 1 });
   for (const [selection, expected, missing, recorded] of [
@@ -52,7 +53,7 @@ test('all, single, multiple and empty selections aggregate only selected rows an
     [[], null, 0, 0],
     [[ids[3]], { male: 3, female: 4, total: 7 }, 0, 1],
   ] as const) {
-    const stats = await service.statistics('actor', seriesId, '2026', [...selection]);
+    const stats = await service.statistics(actorId, seriesId, '2026', [...selection]);
     assert.deepEqual(stats.totals, expected);
     assert.equal(stats.missing, missing); assert.equal(stats.coverage.recorded, recorded);
     assert.deepEqual(stats.rows.map(r => r.barangayId).sort(), [...selection].sort());
@@ -66,18 +67,18 @@ test('all, single, multiple and empty selections aggregate only selected rows an
     assert.equal(csv.at(-1)!.total, expected === null ? '' : String(expected.total));
     assert.equal(csv.at(-1)!.missing_eligible_barangays, String(missing));
   }
-  const otherPeriod = await service.statistics('actor', seriesId, '2026-Q1', [ids[0]]);
+  const otherPeriod = await service.statistics(actorId, seriesId, '2026-Q1', [ids[0]]);
   assert.equal(otherPeriod.totals, null); assert.equal(otherPeriod.missing, 1);
 });
 
 test('unauthorized IDs fail before querying counts, including mixed and direct service inputs', async () => {
   const { service, countQueries } = fixture(ids[0]);
   for (const selection of [[ids[1]], [ids[0], ids[1]], [ids[4]]]) {
-    await assert.rejects(service.statistics('actor', seriesId, '2026', selection), /unavailable/);
+    await assert.rejects(service.statistics(actorId, seriesId, '2026', selection), /unavailable/);
   }
-  await assert.rejects(service.statistics('actor', seriesId, '2026', [ids[0], ids[0]]), /unique/);
+  await assert.rejects(service.statistics(actorId, seriesId, '2026', [ids[0], ids[0]]), /unique/);
   assert.equal(countQueries(), 0);
-  const all = await service.statistics('actor', seriesId, '2026');
+  const all = await service.statistics(actorId, seriesId, '2026');
   assert.deepEqual(all.availableBarangays.map(r => r.barangayId), [ids[0]]);
   assert.equal(all.totals?.total, 22);
 });
