@@ -223,6 +223,81 @@ try {
     assert.equal((await fetch(endpoint, { headers })).status, 503);
     setDatabaseConnected(true);
   });
+  await check('R2.2 real PostgreSQL selections and CSV preserve totals, coverage, zero, missing and source/period isolation', async () => {
+    await prisma.provisionalGadReference.create({ data: { barangayId: barangays[2].id, evidence: 'Synthetic clustering qualification', isSynthetic: true } });
+    await save([{ ...row, period: '2045', male: '5', female: '6' }, { ...row, barangay_code: barangays[1].code, period: '2045', male: '0', female: '0' }]);
+    const other = await service.createSeries(actor.id, { code: 'SYNTH-CLUSTER-OTHER', name: 'Different source', sourceReference: 'Synthetic isolation check' });
+    await save([{ ...row, period: '2045', male: '80', female: '90' }], other.id);
+    const headers = { Authorization: 'Bearer ' + token };
+    for (const [ids, expected, missing] of [
+      [undefined, 11, 1], [[barangays[0].id], 11, 0], [[barangays[0].id, barangays[2].id], 11, 1],
+      [[barangays[1].id], 0, 0], [[barangays[2].id], null, 1], [[], null, 0],
+    ] as const) {
+      const query = new URLSearchParams({ seriesId: series.id, period: '2045', ...(ids === undefined ? {} : { barangayIds: JSON.stringify(ids) }) });
+      const response = await fetch(base + '/api/provisional-gad/statistics?' + query, { headers });
+      assert.equal(response.status, 200);
+      const stats = (await response.json() as any).data;
+      assert.equal(stats.totals?.total ?? null, expected); assert.equal(stats.missing, missing);
+      assert.equal(stats.rows.length, ids?.length ?? 3);
+      assert.equal(stats.availableBarangays.length, 3);
+      const exported = await fetch(base + '/api/provisional-gad/export?' + query, { headers });
+      assert.equal(exported.status, 200);
+      const csv = parseCsv(await exported.text()).rawRecords;
+      assert.equal(csv.length, stats.rows.length + 1);
+      for (const r of stats.rows) {
+        const csvRow = csv.find(c => c.barangay_code === r.code)!;
+        for (const key of ['male', 'female', 'total']) assert.equal(csvRow[key], r[key] === null ? '' : String(r[key]));
+      }
+      assert.equal(csv.at(-1)!.total, expected === null ? '' : String(expected));
+      assert.equal(csv.at(-1)!.missing_eligible_barangays, String(missing));
+      assert.equal(csv.at(-1)!.eligible_barangays, String(stats.coverage.eligible));
+    }
+    assert.equal((await service.statistics(actor.id, other.id, '2045', [barangays[0].id])).totals?.total, 170);
+    assert.equal((await service.statistics(actor.id, series.id, '2045-Q1', [barangays[0].id])).totals, null);
+    assert.equal((await service.statistics(actor.id, series.id, '2045-01', [barangays[0].id])).totals, null);
+    await save([{ ...row, period: '2046', male: '7', female: '8' }, { ...row, barangay_code: barangays[1].code, period: '2046', male: '10', female: '20' }]);
+    const added = await service.statistics(actor.id, series.id, '2046', barangays.slice(0, 2).map(b => b.id));
+    assert.deepEqual(added.totals, { male: 17, female: 28, total: 45 });
+    assert.equal(added.coverage.eligible, 2); assert.equal(added.missing, 0);
+    const audits = await prisma.auditLog.findMany({ where: { action: 'PROVISIONAL_GAD_EXPORT', userId: actor.id } });
+    assert.ok(audits.some(a => JSON.stringify((a.afterState as any).selection?.barangayIds) === '[]'));
+    assert.ok(audits.some(a => JSON.stringify((a.afterState as any).selection?.barangayIds) === JSON.stringify([barangays[0].id, barangays[2].id])));
+    await prisma.provisionalGadReference.update({ where: { barangayId: barangays[0].id }, data: { isActive: false } });
+    const historical = await service.statistics(actor.id, series.id, '2045', [barangays[0].id]);
+    assert.equal(historical.totals?.total, 11); assert.equal(historical.coverage.inactiveRecorded, 1); assert.equal(historical.coverage.eligible, 0);
+    await assert.rejects(service.statistics(actor.id, series.id, '2045-Q1', [barangays[0].id]), /unavailable/);
+    await prisma.provisionalGadReference.update({ where: { barangayId: barangays[0].id }, data: { isActive: true } });
+  });
+  await check('R2.2 HTTP filters reject ambiguous IDs and mixed unauthorized selections without export audits', async () => {
+    const headers = { Authorization: 'Bearer ' + token };
+    const auditCount = await prisma.auditLog.count({ where: { action: 'PROVISIONAL_GAD_EXPORT' } });
+    const query = '?seriesId=' + series.id + '&period=2045';
+    for (const [suffix, status] of [
+      ['&barangayIds=null', 422], ['&barangayIds=[]&barangayIds=[]', 422],
+      ['&barangayIds=' + encodeURIComponent(JSON.stringify([barangays[0].id, barangays[0].id])), 422],
+      ['&barangayIds=' + encodeURIComponent(JSON.stringify([barangays[0].id, randomUUID()])), 403],
+    ] as const) for (const endpoint of ['statistics', 'export']) {
+      const response = await fetch(base + '/api/provisional-gad/' + endpoint + query + suffix, { headers });
+      assert.equal(response.status, status); assert.match(response.headers.get('content-type')!, /json/);
+    }
+    await prisma.user.update({ where: { id: viewer.id }, data: { barangayId: barangays[1].id } });
+    const viewerToken = signAccessToken({ id: viewer.id, email: viewer.email, role: viewer.role, officeId: office.id } as any);
+    for (const endpoint of ['statistics', 'export']) {
+      const response = await fetch(base + '/api/provisional-gad/' + endpoint + query + '&barangayIds=' + encodeURIComponent(JSON.stringify([barangays[1].id, barangays[0].id])), { headers: { Authorization: 'Bearer ' + viewerToken } });
+      assert.equal(response.status, 403);
+    }
+    const scoped = await service.statistics(viewer.id, series.id, '2045');
+    assert.deepEqual(scoped.availableBarangays.map(b => b.barangayId), [barangays[1].id]);
+    assert.equal(scoped.totals?.total, 0);
+    await assert.rejects(service.exportCsv(outsider.id, series.id, '2045', undefined, [barangays[0].id]), /owning office/);
+    process.env.NODE_ENV = 'development';
+    await assert.rejects(service.statistics(actor.id, series.id, '2045', [barangays[0].id]), /unavailable/);
+    process.env.NODE_ENV = 'test';
+    assert.equal(await prisma.auditLog.count({ where: { action: 'PROVISIONAL_GAD_EXPORT' } }), auditCount);
+    await prisma.user.update({ where: { id: viewer.id }, data: { barangayId: null } });
+    // Restore the original two-reference roster for the existing intake browser checks.
+    await prisma.provisionalGadReference.update({ where: { barangayId: barangays[2].id }, data: { isActive: false } });
+  });
   if (process.env.GAD_BROWSER === '1') await check('real browser manual/CSV/XLSX saves refresh dashboard, chart, table and export', async () => {
     const browserModule = new URL('../../frontend/scripts/qualify-canonical-gad-browser.mjs', import.meta.url).href;
     const { qualifyCanonicalGadBrowser } = await import(browserModule);

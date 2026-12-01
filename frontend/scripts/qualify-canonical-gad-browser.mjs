@@ -5,6 +5,7 @@ import { join, dirname, resolve } from 'node:path';
 import { createServer } from 'vite';
 import { chromium, expect } from '@playwright/test';
 import ExcelJS from 'exceljs';
+import { parseCsv } from '../../backend/server/lib/csvParser.ts';
 
 // Real API/authentication/PostgreSQL only; no request interception.
 export async function qualifyCanonicalGadBrowser(apiBase, token, seriesId) {
@@ -84,6 +85,52 @@ export async function qualifyCanonicalGadBrowser(apiBase, token, seriesId) {
     // Recharts recalculates SVG width asynchronously through ResizeObserver.
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.reload(); await expect(page.getByLabel('Canonical summary')).toContainText('25');
+    // R2.2 uses the same live service and database as the intake checks above.
+    const canonical = page.locator('.provisional-statistics');
+    await canonical.getByLabel('Statistics reporting period').fill('2045');
+    await expect(canonical.getByLabel('Canonical summary')).toHaveText(/Male5Female6Total11/i);
+    const first = canonical.getByRole('checkbox', { name: 'Synthetic fixture 1 (SYNTH-1)', exact: true });
+    const second = canonical.getByRole('checkbox', { name: 'Synthetic fixture 2 (SYNTH-2)', exact: true });
+    for (const [mode, codes, total] of [
+      ['all', ['SYNTH-1', 'SYNTH-2'], 11], ['single', ['SYNTH-1'], 11],
+      ['zero', ['SYNTH-2'], 0], ['empty', [], null], ['multiple', ['SYNTH-1', 'SYNTH-2'], 11],
+    ]) {
+      if (mode !== 'all') {
+        await canonical.getByRole('button', { name: 'Clear Selection', exact: true }).click();
+        if (codes.includes('SYNTH-1')) await first.check();
+        if (codes.includes('SYNTH-2')) await second.check();
+      }
+      const expectedSummary = total === null ? /MaleNo dataFemaleNo dataTotalNo data/i : total === 0 ? /Male0Female0Total0/i : /Male5Female6Total11/i;
+      await expect(canonical.getByLabel('Canonical summary')).toHaveText(expectedSummary);
+      const table = canonical.getByRole('region', { name: 'Provisional counts table' });
+      await expect(table.getByRole('row')).toHaveCount(codes.length + 1);
+      const chart = canonical.getByRole('img', { name: 'Male and female comparison chart' });
+      if (total === null) await expect(chart).toHaveCount(0);
+      else await expect(chart).toBeVisible();
+      if (total === 11) {
+        await chart.locator('.recharts-bar-rectangle').first().hover();
+        await expect(chart.locator('.recharts-tooltip-wrapper')).toContainText('5');
+        await expect(chart.locator('.recharts-tooltip-wrapper')).toContainText('6');
+      }
+      const downloading = page.waitForEvent('download');
+      await canonical.getByRole('button', { name: 'Export CSV', exact: true }).click();
+      const download = await downloading;
+      const csv = parseCsv(readFileSync(await download.path(), 'utf8')).rawRecords;
+      assert.deepEqual(csv.filter(r => r.record_type === 'barangay').map(r => r.barangay_code).sort(), [...codes].sort());
+      assert.equal(csv.at(-1).total, total === null ? '' : String(total));
+      for (const row of csv.filter(r => r.record_type === 'barangay')) {
+        await expect(table.getByRole('row', { name: new RegExp(row.barangay_name) }).locator('td.numeric')).toHaveText([row.male, row.female, row.total]);
+      }
+      console.log(`BROWSER PASS R2.2 ${mode}: selected table rows, chart, summary and downloaded CSV agree`);
+    }
+    await canonical.getByRole('button', { name: 'Select All', exact: true }).click();
+    const clusterOutput = fileURLToPath(new URL('../test-results/r22-real/', import.meta.url)); mkdirSync(clusterOutput, { recursive: true });
+    for (const width of [320, 390, 768, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      await page.screenshot({ path: join(clusterOutput, `cluster-${width}.png`), fullPage: true });
+    }
+    console.log('BROWSER PASS R2.2 live cluster layouts at 320/390/768/1024/1440 pixels');
     assert.deepEqual(errors, []);
     console.log('BROWSER PASS reload, responsive 390/1280 layouts and no runtime errors');
   } finally {
