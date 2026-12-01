@@ -1,12 +1,19 @@
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, dirname } from 'node:path';
 import { createServer } from 'vite';
 import { chromium, expect } from '@playwright/test';
 
 // Called only by the disposable PostgreSQL harness; no intercepted API responses.
-export async function qualifyInsertionBrowser(apiBase, token, office, barangay) {
+export async function qualifyInsertionBrowser(apiBase, credentials, office, barangay) {
   if (new URL(apiBase).hostname !== '127.0.0.1') throw new Error('Loopback qualification API required');
+  // This harness overrides Vite's API define. Never share its optimized-dependency
+  // cache with the ordinary dev server or the intercepted Playwright suite.
+  const cacheDir = mkdtempSync(join(tmpdir(), 'tagad-browser-qualification-'));
   const vite = await createServer({
+    cacheDir,
     configFile: fileURLToPath(new URL('../vite.config.ts', import.meta.url)),
     define: { 'import.meta.env.VITE_API_BASE_URL': JSON.stringify('/api') },
     server: { host: '127.0.0.1', port: 0, proxy: { '/api': { target: apiBase, changeOrigin: true } } },
@@ -18,7 +25,17 @@ export async function qualifyInsertionBrowser(apiBase, token, office, barangay) 
     const page = await browser.newPage();
     page.setDefaultTimeout(30_000);
     page.setDefaultNavigationTimeout(30_000);
-    await page.addInitScript(token => localStorage.setItem('tagad_token', token), token);
+    await page.goto(`http://127.0.0.1:${vite.httpServer.address().port}/login`);
+    await page.getByLabel('Email Address').fill(credentials.email);
+    await page.getByLabel('Password', { exact: true }).fill(credentials.password);
+    const loginResponse = page.waitForResponse(r => r.url().endsWith('/api/auth/login') && r.request().method() === 'POST');
+    await page.getByRole('button', { name: 'Sign In', exact: true }).click();
+    const login = await loginResponse;
+    assert.equal(login.status(), 200);
+    await expect(page).toHaveURL(/\/dashboard$/);
+    const token = (await login.json()).data.token;
+    assert.equal(await page.evaluate(() => localStorage.getItem('tagad_token')), token);
+    console.log('BROWSER PASS interactive login with real persisted account');
     await page.goto(`http://127.0.0.1:${vite.httpServer.address().port}/programs`);
     await page.getByRole('button', { name: 'New Program', exact: true }).click();
     const dialog = page.getByRole('dialog');
@@ -47,7 +64,7 @@ export async function qualifyInsertionBrowser(apiBase, token, office, barangay) 
     const before = await readStats();
     assert.equal(before.totalPrograms, 1);
     assert.equal(before.totalBudgetAllocated, 321.45);
-    await page.goto(`http://127.0.0.1:${vite.httpServer.address().port}/data-encoding`);
+    await page.goto(`http://127.0.0.1:${vite.httpServer.address().port}/beneficiaries`);
     console.log('BROWSER registry form opened');
     await page.getByRole('button', { name: 'Add Beneficiary', exact: true }).click();
     await dialog.locator('#firstName').fill('SyntheticBrowser');
@@ -73,7 +90,7 @@ export async function qualifyInsertionBrowser(apiBase, token, office, barangay) 
     const after = await readStats();
     assert.equal(after.totalBeneficiaries, before.totalBeneficiaries + 1);
     assert.equal(after.totalFemale, before.totalFemale + 1);
-    await page.goto(`http://127.0.0.1:${vite.httpServer.address().port}/dashboard`);
+    await page.goto(`http://127.0.0.1:${vite.httpServer.address().port}/legacy/dashboard`);
     await expect(page.locator('article').filter({ hasText: 'Registered Records' }).locator('.stat-value')).toHaveText(`${after.totalBeneficiaries}records`);
     await expect(page.getByRole('table').filter({ hasText: 'SyntheticBrowser' })).toContainText('Persistence');
     await page.getByLabel('Registry barangay', { exact: true }).selectOption(barangay);
@@ -89,6 +106,18 @@ export async function qualifyInsertionBrowser(apiBase, token, office, barangay) 
     await page.getByLabel('Reporting year', { exact: true }).selectOption(String(year));
     await expect(programCard).toHaveText('1programs');
     console.log('BROWSER PASS beneficiary save/reload/search; dashboard count delta, barangay table and year filters');
+    await page.getByRole('button', { name: 'Account menu' }).click();
+    const logoutResponse = page.waitForResponse(r => r.url().endsWith('/api/auth/logout'));
+    await page.getByRole('menuitem', { name: 'Sign out' }).click();
+    assert.equal((await logoutResponse).status(), 200);
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('tagad_token'))).toBeNull();
+    const revoked = await page.request.get(apiBase + '/api/dashboard/stats', { headers: { Authorization: `Bearer ${token}` } });
+    assert.equal(revoked.status(), 401);
+    console.log('BROWSER PASS sign out clears browser session and server rejects revoked token');
     return { programId: record.id, beneficiaryId: beneficiaryRecord.id };
-  } finally { await browser?.close(); await vite.close(); }
+  } finally {
+    await browser?.close(); await vite.close();
+    if (dirname(cacheDir) !== tmpdir() || !cacheDir.startsWith(join(tmpdir(), 'tagad-browser-qualification-'))) throw new Error('Unsafe browser cache cleanup path');
+    rmSync(cacheDir, { recursive: true, force: true });
+  }
 }

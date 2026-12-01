@@ -11,6 +11,8 @@ import users from '../server/routes/users';
 import auth from '../server/routes/auth';
 import dashboard from '../server/routes/dashboard';
 import publicRoutes from '../server/routes/public';
+import reports from '../server/routes/reports';
+import ExcelJS from 'exceljs';
 
 const url = new URL(process.env.DATABASE_URL || '');
 if (url.hostname !== '127.0.0.1' || url.pathname !== '/tagad_qualification') throw new Error('Disposable qualification database required');
@@ -25,6 +27,7 @@ app.use('/api/admin', adminRoutes);
 app.use('/api/auth', auth);
 app.use('/api/dashboard', dashboard);
 app.use('/api/public', publicRoutes);
+app.use('/api/reports', reports);
 for (const [name, router] of Object.entries({ beneficiaries, programs, 'gad-plans': plans, accomplishments, users })) app.use('/api/' + name, router);
 const server = app.listen(0, '127.0.0.1');
 await new Promise<void>(resolve => server.once('listening', resolve));
@@ -134,7 +137,7 @@ try {
     const login = await request('/api/auth/login', { email: 'recovery-created@synthetic.invalid', password: 'Synthetic-test-only-2092!' });
     assert.equal(login.status, 200);
     const { qualifyInsertionBrowser } = await import('../../frontend/scripts/qualify-insertion-browser.mjs');
-    const { programId: id, beneficiaryId } = await qualifyInsertionBrowser(base, login.body.data.token, office.code, barangay.name);
+    const { programId: id, beneficiaryId } = await qualifyInsertionBrowser(base, { email: 'recovery-created@synthetic.invalid', password: 'Synthetic-test-only-2092!' }, office.code, barangay.name);
     const saved = await prisma.program.findUniqueOrThrow({ where: { id } });
     assert.equal(saved.officeId, office.id); assert.equal(Number(saved.budgetTarget), 321.45); assert.equal(saved.fiscalYear, new Date().getFullYear());
     assert.equal(await prisma.auditLog.count({ where: { entityId: id, action: 'PROGRAM_CREATED' } }), 1);
@@ -142,6 +145,37 @@ try {
     assert.equal(beneficiary.officeId, office.id);
     assert.equal(beneficiary.barangayId, barangay.id);
     assert.equal(await prisma.auditLog.count({ where: { entityId: beneficiaryId, action: 'BENEFICIARY_CREATED' } }), 1);
+  });
+  await check('office isolation, real workbook contents and explicit barangay policy gap', async () => {
+    const otherOffice = await prisma.office.create({ data: { code: 'PILOT-OTHER', name: 'Synthetic other office' } });
+    const otherBarangay = await prisma.barangay.create({ data: { code: 'PILOT-OTHER', name: 'Synthetic other barangay' } });
+    await prisma.user.update({ where: { id: encoder.id }, data: { barangayId: barangay.id } });
+    const foreign = await created('/api/beneficiaries', { ...beneficiary, firstName: 'ForeignOfficeMarker', officeId: otherOffice.id });
+    // The registry deliberately conceals foreign record existence with 404.
+    assert.equal((await request('/api/beneficiaries/' + foreign.id, undefined, encoder)).status, 404);
+    const listing = await request('/api/beneficiaries?limit=100', undefined, encoder);
+    assert.equal(listing.status, 200);
+    assert.ok(!JSON.stringify(listing.body).includes('ForeignOfficeMarker'));
+    const unassigned = await prisma.user.create({ data: { email: 'pilot-unassigned@synthetic.invalid', fullName: 'Synthetic unassigned', passwordHash: 'not-a-login', role: 'ENCODER' } });
+    assert.equal((await request('/api/beneficiaries', undefined, unassigned)).status, 403);
+    const headers = { Authorization: `Bearer ${signAccessToken(encoder)}` };
+    const exportResponse = await fetch(base + '/api/reports/gpb-excel?year=2092', { headers });
+    assert.equal(exportResponse.status, 200);
+    const workbook = new ExcelJS.Workbook();
+    await workbook.xlsx.load(Buffer.from(await exportResponse.arrayBuffer()) as any);
+    const rows = JSON.stringify(workbook.getWorksheet('GPB')!.getSheetValues());
+    assert.ok(rows.includes('Synthetic activity'));
+    assert.ok(rows.includes('12.34'));
+    const pdf = await fetch(base + '/api/reports/beneficiaries-pdf', { headers });
+    assert.equal(pdf.status, 200);
+    assert.equal(Buffer.from(await pdf.arrayBuffer()).subarray(0, 5).toString(), '%PDF-');
+    assert.equal((await fetch(base + '/api/reports/gpb-excel')).status, 401);
+    // Characterize the unresolved D02 policy; these successes are NOT isolation acceptance.
+    const crossBarangay = await request('/api/beneficiaries', { ...beneficiary, barangayId: otherBarangay.id }, encoder);
+    assert.equal(crossBarangay.status, 201);
+    assert.equal((await request('/api/beneficiaries/' + crossBarangay.body.data.id, undefined, encoder)).status, 200);
+    console.log('PILOT BLOCKED U04: assigned encoder can create/read another barangay in the same office; D02 scope decision required.');
+    console.log('PILOT PARTIAL REP07: real GPB workbook values and PDF signature verified; official templates, export audit and PDF content remain unqualified.');
   });
   await check('missing revocation migration blocks writes with 503 and recovers after restoration', async () => {
     const count = await prisma.program.count();
