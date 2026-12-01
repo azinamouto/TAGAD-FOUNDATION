@@ -1,9 +1,9 @@
 # R2 — Implementation Plan
 
-**Date:** 2026-12-01 (Asia/Manila).  
-**Companion:** [R2_SCOPE_REDUCTION_AUDIT.md](R2_SCOPE_REDUCTION_AUDIT.md).  
-**Branch:** `feat/dashboard-barangay-refinement` (HEAD `a912b4f`).  
-**Authority:** R2 mission statement and audit findings.  
+**Date:** 2026-12-01 (Asia/Manila).<br>
+**Companion:** [R2_SCOPE_REDUCTION_AUDIT.md](R2_SCOPE_REDUCTION_AUDIT.md).<br>
+**Branch:** `feat/dashboard-barangay-refinement` (HEAD `a912b4f`).<br>
+**Authority:** R2 mission statement and audit findings.
 **Constraint:** No code changes in this document. Implementation requires separate authorization.
 
 ---
@@ -115,7 +115,7 @@ Four phases, ordered by dependency and risk. Each phase has explicit acceptance 
 
 **Goal:** Allow selection and aggregation across barangay groups for sub-municipal analysis.
 
-**Estimated effort:** 3–4 days. **Prerequisite:** Phase 1 complete.  
+**Estimated effort:** 3–4 days. **Prerequisite:** Phase 1 complete.<br>
 **Decision dependency:** D07 partial (approved grouping names, not boundary geometry).
 
 ### 3.1 Client-Side Multi-Select (Immediate)

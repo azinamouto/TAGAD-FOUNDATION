@@ -14,7 +14,7 @@ const Reports: React.FC = () => {
     try {
       let url = '';
       let filename = '';
-      
+
       if (type === 'gpb') {
         url = `/reports/gpb-excel?year=${year}`;
         filename = `GPB_Report_${year}.xlsx`;
@@ -36,7 +36,7 @@ const Reports: React.FC = () => {
       link.click();
       link.remove();
       window.URL.revokeObjectURL(downloadUrl);
-      
+
       setNotice(`${type.toUpperCase()} report download prepared. Review completeness before use.`);
     } catch (error) {
       setError('Failed to generate report');

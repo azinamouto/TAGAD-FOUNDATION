@@ -1,9 +1,9 @@
 # R2 — Scope Reduction Audit
 
-**Date:** 2026-12-01 (Asia/Manila).  
-**Branch:** `feat/dashboard-barangay-refinement` (HEAD `a912b4f`).  
-**Baseline:** Increments 1–5 merged; 6 modified + 7 untracked files in working tree.  
-**Authority:** User-supplied proposal I–XIII, D01–D13 decision register (all OPEN), and R2 mission statement.  
+**Date:** 2026-12-01 (Asia/Manila).<br>
+**Branch:** `feat/dashboard-barangay-refinement` (HEAD `a912b4f`).<br>
+**Baseline:** Increments 1–5 merged; 6 modified + 7 untracked files in working tree.<br>
+**Authority:** User-supplied proposal I–XIII, D01–D13 decision register (all OPEN), and R2 mission statement.
 **Scope:** Audit only — no code, schema, migration or test changes.
 
 ---
@@ -100,7 +100,7 @@ flowchart LR
   PGS --> AUD["AuditService"]
   PGS --> BAR["Prisma: Barangay"]
   PGS --> USR["Prisma: User + Office"]
-  
+
   DASH["Dashboard.tsx"] -->|GET /api/dashboard/stats| DSR["dashboard routes"]
   DSR --> DSS["DashboardService"]
   DSS --> BEN["Prisma: Beneficiary.groupBy(sex)"]
