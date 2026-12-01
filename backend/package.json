@@ -13,7 +13,8 @@
     "posttest": "npm run build",
     "db:validate": "prisma validate",
     "db:seed": "prisma db seed",
-    "db:migrate": "prisma migrate deploy",
+    "db:migrate": "node scripts/migration-guidance.mjs",
+    "db:check": "tsx scripts/check-database.ts",
     "test:qualification": "node scripts/run-qualification.mjs"
   },
   "dependencies": {
