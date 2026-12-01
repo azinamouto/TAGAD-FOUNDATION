@@ -431,11 +431,35 @@ export class GADPlanService {
     }
 
     if (!effectiveOfficeId) {
-      const defaultOffice = await prisma.office.findFirst();
-      effectiveOfficeId = defaultOffice?.id;
+      throw new ValidationError('Select an existing office. The supplied office was not found.');
     }
 
     // Create or update plan and item in transaction
+    // Canonical requests describe a plan with nested items. The compatibility
+    // form below describes one flat item; do not replace canonical data with it.
+    if (data.items !== undefined || data.gadBudget !== undefined) {
+      return prisma.$transaction(async tx => {
+        const existing = await tx.gADPlan.findFirst({ where: { officeId: effectiveOfficeId, fiscalYear: fYear } });
+        if (existing) throw new ConflictError('A GAD plan already exists for this office and fiscal year.');
+        for (const item of data.items || []) {
+          if (!item.programId) continue;
+          const program = await tx.program.findUnique({ where: { id: item.programId } });
+          if (!program) throw new ValidationError('Select an existing program for each plan item.');
+          if (program.officeId !== effectiveOfficeId) throw new OfficeScopeError('Plan items must use programs from the plan office.');
+        }
+        const created = await tx.gADPlan.create({
+          data: {
+            officeId: effectiveOfficeId!, fiscalYear: fYear,
+            totalBudget: data.totalBudget ?? 0, gadBudget: data.gadBudget ?? 0,
+            mandatoryGADPercentage: data.mandatoryGADPercentage ?? 5,
+            status: GADPlanStatus.DRAFT, createdById: actorUser.id,
+            items: { create: (data.items || []).map(({ id, ...item }: any) => item) },
+          }, include: { items: true, office: true },
+        });
+        await AuditService.logActionTx(tx, { userId: actorUser.id, action: 'GAD_PLAN_CREATED', entityType: 'GADPlan', entityId: created.id, afterState: created, req });
+        return created;
+      });
+    }
     const { plan, item } = await prisma.$transaction(async (tx) => {
       let activePlan = await tx.gADPlan.findFirst({
         where: { officeId: effectiveOfficeId!, fiscalYear: fYear },

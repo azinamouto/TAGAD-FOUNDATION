@@ -23,6 +23,9 @@ const GADPlan = lazy(() => import('../../pages/GADPlan'));
 const Accomplishments = lazy(() => import('../../pages/Accomplishments'));
 const DataEncoding = lazy(() => import('../../pages/DataEncoding'));
 const BarangayStatistics = lazy(() => import('../../pages/BarangayStatistics'));
+const GadRecordManagement = lazy(() => import('../../pages/GadRecordManagement'));
+const LegacyDashboard = lazy(() => import('../../pages/LegacyDashboard'));
+const LegacyReports = lazy(() => import('../../pages/LegacyReports'));
 const Reports = lazy(() => import('../../pages/Reports'));
 const UserManagement = lazy(() => import('../../pages/UserManagement'));
 
@@ -61,9 +64,12 @@ export const AppRouter: React.FC = () => {
             <Route path="/programs" element={<ProgramMonitoring />} />
             <Route path="/gad-plan" element={<GADPlan />} />
             <Route path="/accomplishments" element={<Accomplishments />} />
-            <Route path="/data-encoding" element={<DataEncoding />} />
+            <Route path="/data-encoding" element={<BarangayStatistics encoding />} />
             <Route path="/barangay-statistics" element={<BarangayStatistics />} />
+            <Route path="/barangay-statistics/records" element={<GadRecordManagement />} />
             <Route path="/beneficiaries" element={<DataEncoding />} />
+            <Route path="/legacy/dashboard" element={<LegacyDashboard />} />
+            <Route path="/legacy/reports" element={<LegacyReports />} />
             <Route path="/reports" element={<Reports />} />
             <Route
               path="/users"
@@ -80,7 +86,7 @@ export const AppRouter: React.FC = () => {
             <Route path="/admin/programs" element={<ProgramMonitoring />} />
             <Route path="/admin/gad-plan" element={<GADPlan />} />
             <Route path="/admin/accomplishments" element={<Accomplishments />} />
-            <Route path="/admin/data-encoding" element={<DataEncoding />} />
+            <Route path="/admin/data-encoding" element={<BarangayStatistics encoding />} />
             <Route path="/admin/beneficiaries" element={<DataEncoding />} />
             <Route path="/admin/reports" element={<Reports />} />
             <Route

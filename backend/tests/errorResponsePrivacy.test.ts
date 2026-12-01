@@ -3,6 +3,22 @@ import assert from 'node:assert/strict';
 import express from 'express';
 import { sendError } from '../server/lib/response';
 import { AppError, ValidationError } from '../server/lib/errors';
+import { Prisma } from '@prisma/client';
+
+test('storage failures have safe distinct HTTP statuses in development and production', () => {
+  const original = process.env.NODE_ENV;
+  try {
+    for (const mode of ['development', 'production']) {
+      process.env.NODE_ENV = mode;
+      for (const [code, expected] of [['P2002', 409], ['P2003', 422], ['P2025', 404], ['P1001', 503], ['P2024', 503], ['P2021', 500], ['P2010', 500]] as const) {
+        let status: number; let payload: any;
+        const response = { status(value: number) { status = value; return this; }, json(value: any) { payload = value; return this; } };
+        sendError(response as any, new Prisma.PrismaClientKnownRequestError('private SQL and constraint values', { code, clientVersion: 'test', meta: { secret: 'private' } }), 400);
+        assert.equal(status!, expected); assert.doesNotMatch(JSON.stringify(payload), /private|SQL|constraint/);
+      }
+    }
+  } finally { if (original === undefined) delete process.env.NODE_ENV; else process.env.NODE_ENV = original; }
+});
 
 test('production HTTP errors hide unexpected messages, codes and private details', async () => {
   const original = process.env.NODE_ENV;

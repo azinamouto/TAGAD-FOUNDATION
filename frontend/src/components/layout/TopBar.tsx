@@ -7,10 +7,11 @@ import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuIte
 import { workspacePath } from './Sidebar';
 
 const titles: Record<string, string> = {
-  '/dashboard': 'Dashboard', '/barangay-statistics': 'Provisional Barangay Counts',
-  '/data-encoding': 'Beneficiary Registry', '/programs': 'Programs and Services',
+  '/dashboard': 'Dashboard', '/barangay-statistics': 'Barangay Statistics',
+  '/barangay-statistics/records': 'Record Management',
+  '/data-encoding': 'Data Encoding', '/beneficiaries': 'Beneficiary Registry', '/programs': 'Programs and Services',
   '/accomplishments': 'Accomplishments', '/gad-plan': 'GAD Plans and Budgets',
-  '/reports': 'Working Reports', '/users': 'User Management',
+  '/reports': 'Reports', '/users': 'User Administration',
 };
 export const TopBar: React.FC<{ onOpenNavigation: () => void }> = ({ onOpenNavigation }) => {
   const { user, roles, logout } = useAuth();

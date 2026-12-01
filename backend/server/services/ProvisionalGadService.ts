@@ -8,6 +8,9 @@ import prisma from '../lib/prisma';
 import { AppError, ConflictError, ForbiddenError, ValidationError } from '../lib/errors';
 import { parseCsv } from '../lib/csvParser';
 import { AuditService } from './AuditService';
+import { statisticsCsv } from '../lib/gadStatisticsCsv';
+import { validateBarangayIds } from '../lib/gadBarangaySelection';
+import { managementFilters, entryOrigin } from '../lib/gadManagement';
 
 export const COLUMNS = ['barangay_code', 'period', 'male', 'female', 'source_reference'];
 const MAX_ROWS = 1000;
@@ -44,8 +47,10 @@ export function validateEntryRows(input: unknown): RowResult[] {
     const key = JSON.stringify([r.row.barangay_code, r.row.period]);
     const previous = seen.get(key);
     if (previous !== undefined) {
-      r.errors.push('Duplicate barangay and period in this input.');
-      results[previous].errors.push('Duplicate barangay and period in this input.');
+      const same = r.row.male === results[previous].row!.male && r.row.female === results[previous].row!.female && r.row.source_reference === results[previous].row!.source_reference;
+      const message = same ? 'Duplicate barangay and period in this input. Keep one row for this coordinate.' : 'Conflicting values for the same barangay and period in this input. Reconcile counts and source reference before previewing again.';
+      r.errors.push(message);
+      results[previous].errors.push(message);
     } else seen.set(key, i);
   }
   return results;
@@ -81,6 +86,8 @@ export async function parseEntryFile(file: { originalname: string; buffer: Buffe
     throw new ValidationError('Columns must match the template, in order: ' + COLUMNS.join(', '));
   }
   if (!rows.length || rows.length > MAX_ROWS) throw new ValidationError('Provide 1–1000 data rows.');
+  const incomplete = rows.findIndex(values => values.length !== COLUMNS.length);
+  if (incomplete !== -1) throw new ValidationError(`Row ${rowNumbers[incomplete]} must contain exactly five columns. Check missing values and quote commas inside source references.`);
   return { rows: rows.map(values => Object.fromEntries(COLUMNS.map((c, i) => [c, values[i] ?? '']))), rowNumbers };
 }
 
@@ -120,7 +127,9 @@ function tokenPayload(actorId: string, seriesId: string, rows: unknown, sourceFi
 export class ProvisionalGadService {
   constructor(private db: PrismaClient = prisma) {}
   private async actor(db: Db, actorId: string, write = false): Promise<Actor> {
-    const user = await db.user.findUnique({ where: { id: actorId }, include: { office: true } });
+    const user = z.guid().safeParse(actorId).success
+      ? await db.user.findUnique({ where: { id: actorId }, include: { office: true } })
+      : null;
     if (!user?.isActive || !user.officeId || !user.office?.isActive) throw new ForbiddenError('An active account with an explicit active owning office is required.');
     if (!['SUPER_ADMIN', 'ADMIN', 'ENCODER', 'VIEWER'].includes(user.role) || (write && user.role === 'VIEWER')) throw new ForbiddenError('Your role cannot perform this action.');
     return { id: user.id, officeId: user.officeId, role: user.role, barangayId: user.barangayId };
@@ -160,8 +169,8 @@ export class ProvisionalGadService {
     const results = validateEntryRows(input);
     const references = await this.references(db, actor);
     const existing = await db.provisionalGadEntry.findMany({
-      where: { seriesId, OR: results.filter(r => r.row).map(r => ({ period: r.row!.period, barangay: { code: r.row!.barangay_code } })) },
-      select: { barangayId: true, period: true },
+      where: { ...this.entryScope(actor, seriesId), OR: results.filter(r => r.row).map(r => ({ period: r.row!.period, barangay: { code: r.row!.barangay_code } })) },
+      select: { id: true, barangayId: true, period: true, male: true, female: true, sourceReference: true },
     });
     for (const result of results) {
       if (!result.row) continue;
@@ -169,7 +178,11 @@ export class ProvisionalGadService {
       if (!ref) result.errors.push('Barangay has no active roster evidence in your authorized scope.');
       else {
         result.barangayId = ref.barangayId;
-        if (existing.some(e => e.barangayId === ref.barangayId && e.period === result.row!.period)) result.errors.push('A persisted entry already exists. Overwriting is not allowed.');
+        const persisted = existing.find(e => e.barangayId === ref.barangayId && e.period === result.row!.period);
+        if (persisted) {
+          const same = persisted.male === result.row.male && persisted.female === result.row.female && persisted.sourceReference === result.row.source_reference;
+          result.errors.push(`${same ? 'Duplicate persisted entry' : 'Conflicting persisted values'} for ${result.row.barangay_code}, ${result.row.period} (record ${persisted.id}). Overwriting is not allowed. Review Record management; remove this row from the upload or seek an authorized correction once policy is approved.`);
+        }
       }
     }
     return results;
@@ -205,24 +218,126 @@ export class ProvisionalGadService {
       return { inserted: results.length, batchId };
     }, { isolationLevel: 'Serializable', timeout: 30000 });
   }
-  async statistics(actorId: string, seriesId: string, period: string) {
-    if (!rowSchema.shape.period.safeParse(period).success) throw new ValidationError('Select one valid reporting period.');
+  async statistics(actorId: string, seriesId: string, period: string, barangayIds?: string[]) {
+    if (typeof period !== 'string' || period.trim() !== period || !/^\d{4}(?:-(?:Q[1-4]|0[1-9]|1[0-2]))?$/.test(period)) throw new ValidationError('Select one valid reporting period.');
     const actor = await this.actor(this.db, actorId);
     const series = await this.series(this.db, seriesId, actor);
-    const references = await this.references(this.db, actor);
-    const entries = await this.db.provisionalGadEntry.findMany({ where: { seriesId, period, owningOfficeId: actor.officeId, ...(actor.barangayId ? { barangayId: actor.barangayId } : {}), ...(process.env.NODE_ENV === 'test' ? {} : { NOT: { barangay: { provisionalReference: { isSynthetic: true } } } }) }, include: { barangay: { select: { id: true, code: true, name: true, provisionalReference: { select: { isSynthetic: true } } } } } });
+    const selection = validateBarangayIds(barangayIds);
+    const authorizedReferences = await this.references(this.db, actor);
+    // Discover only authorized identities, including retained historical records.
+    // Validate every requested ID before querying counts; never widen entryScope.
+    const historical = await this.db.provisionalGadEntry.findMany({
+      where: { ...this.entryScope(actor, seriesId), period },
+      select: { barangayId: true, barangay: { select: { code: true, name: true } } },
+    });
+    const options = new Map(authorizedReferences.map(r => [r.barangayId, { barangayId: r.barangayId, ...r.barangay, eligible: true }]));
+    for (const row of historical) if (!options.has(row.barangayId)) options.set(row.barangayId, { barangayId: row.barangayId, id: row.barangayId, ...row.barangay, eligible: false });
+    if (selection?.some(id => !options.has(id))) throw new ForbiddenError('One or more selected barangays are unavailable in your authorized source and period.');
+    const references = authorizedReferences.filter(r => selection === undefined || selection.includes(r.barangayId));
+    const entries = await this.db.provisionalGadEntry.findMany({ where: { ...this.entryScope(actor, seriesId), period,
+      ...(selection === undefined ? {} : { AND: [{ barangayId: { in: selection } }] }),
+    }, include: { barangay: { select: { id: true, code: true, name: true, provisionalReference: { select: { isSynthetic: true } } } } } });
     const ids = new Set([...references.map(r => r.barangayId), ...entries.map(e => e.barangayId)]);
     const rows = [...ids].map(id => {
       const entry = entries.find(e => e.barangayId === id);
       const ref = references.find(r => r.barangayId === id);
-      return { barangayId: id, name: entry?.barangay.name ?? ref!.barangay.name, isSynthetic: entry?.barangay.provisionalReference?.isSynthetic ?? ref?.isSynthetic ?? false,
+      return { barangayId: id, code: entry?.barangay.code ?? ref!.barangay.code, name: entry?.barangay.name ?? ref!.barangay.name, isSynthetic: entry?.barangay.provisionalReference?.isSynthetic ?? ref?.isSynthetic ?? false,
         eligible: !!ref, male: entry?.male ?? null, female: entry?.female ?? null,
         total: entry ? entry.male + entry.female : null, sourceReference: entry?.sourceReference ?? null };
-    });
-    return { series, period, rows, totals: entries.length ? {
+    }).sort((a, b) => a.name.localeCompare(b.name) || a.barangayId.localeCompare(b.barangayId));
+    const missing = rows.filter(r => r.total === null).length;
+    return { series, period, rows, selection: { barangayIds: selection ?? null },
+      availableBarangays: [...options.values()].map(({ barangayId, code, name, eligible }) => ({ barangayId, code, name, eligible })).sort((a, b) => a.name.localeCompare(b.name) || a.barangayId.localeCompare(b.barangayId)),
+      scope: { owningOfficeId: actor.officeId, barangayId: actor.barangayId },
+      coverage: { eligible: references.length, recorded: entries.length, missing, recordedEligible: rows.filter(r => r.eligible && r.total !== null).length, inactiveRecorded: rows.filter(r => !r.eligible && r.total !== null).length },
+      totals: entries.length ? {
       male: entries.reduce((s, e) => s + e.male, 0), female: entries.reduce((s, e) => s + e.female, 0),
       total: entries.reduce((s, e) => s + e.male + e.female, 0),
-    } : null, missing: rows.filter(r => r.total === null).length };
+    } : null, missing };
+  }
+  private entryScope(actor: Actor, seriesId: string): Prisma.ProvisionalGadEntryWhereInput {
+    return { seriesId, owningOfficeId: actor.officeId, ...(actor.barangayId ? { barangayId: actor.barangayId } : {}), ...(process.env.NODE_ENV === 'test' ? {} : { NOT: { barangay: { provisionalReference: { isSynthetic: true } } } }) };
+  }
+  private async managementScope(db: Db, actor: Actor, input: unknown) {
+    const filter = managementFilters(input);
+    const series = await this.series(db, filter.seriesId, actor);
+    if (filter.barangayId && actor.barangayId && filter.barangayId !== actor.barangayId) throw new ForbiddenError('Barangay is unavailable in your authorized scope.');
+    const references = await this.references(db, actor);
+    const historical = await db.provisionalGadEntry.findMany({ where: this.entryScope(actor, filter.seriesId), distinct: ['barangayId'], select: { barangay: { select: { id: true, code: true, name: true } } } });
+    const options = new Map(references.map(ref => [ref.barangayId, ref.barangay]));
+    for (const row of historical) options.set(row.barangay.id, row.barangay);
+    if (filter.barangayId && !options.has(filter.barangayId)) throw new ForbiddenError('Barangay is unavailable in your authorized scope.');
+    if (filter.barangayIds?.some(id => !options.has(id))) throw new ForbiddenError('Barangay is unavailable in your authorized scope.');
+    const availableBarangays = [...options.values()].sort((a, b) => a.name.localeCompare(b.name));
+    const origin: Prisma.ProvisionalGadEntryWhereInput = filter.origin === 'manual' ? { sourceFileName: null }
+      : filter.origin === 'csv' || filter.origin === 'xlsx' ? { sourceFileName: { endsWith: '.' + filter.origin, mode: 'insensitive' } }
+      : filter.origin === 'other' ? { sourceFileName: { not: null }, NOT: [{ sourceFileName: { endsWith: '.csv', mode: 'insensitive' } }, { sourceFileName: { endsWith: '.xlsx', mode: 'insensitive' } }] } : {};
+    const where: Prisma.ProvisionalGadEntryWhereInput = { ...this.entryScope(actor, filter.seriesId),
+      ...(filter.period ? { period: filter.period } : {}), ...(filter.batchId ? { batchId: filter.batchId } : {}),
+      AND: [origin, ...(filter.barangayIds === undefined ? [] : [{ barangayId: { in: filter.barangayIds } }]), ...(filter.search ? [{ OR: [
+        { sourceReference: { contains: filter.search, mode: 'insensitive' as const } },
+        { sourceFileName: { contains: filter.search, mode: 'insensitive' as const } },
+        { barangay: { name: { contains: filter.search, mode: 'insensitive' as const } } },
+        { barangay: { code: { contains: filter.search, mode: 'insensitive' as const } } },
+      ] }] : []), ...(filter.barangayId ? [{ barangayId: filter.barangayId }] : [])],
+    };
+    return { filter, series, where, availableBarangays };
+  }
+  async records(actorId: string, input: unknown) {
+    return this.db.$transaction(async tx => {
+      const actor = await this.actor(tx, actorId);
+      const { filter, series, where, availableBarangays } = await this.managementScope(tx, actor, input);
+      const total = await tx.provisionalGadEntry.count({ where });
+      const rows = await tx.provisionalGadEntry.findMany({ where, skip: (filter.page - 1) * filter.limit, take: filter.limit,
+        orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+        include: { barangay: { select: { id: true, code: true, name: true } } },
+      });
+      // Fetch only creation metadata for already-authorized page identities. Never return raw audit snapshots, IPs or user agents.
+      const audits = rows.length ? await tx.auditLog.findMany({
+        where: { entityType: 'ProvisionalGadEntry', action: 'PROVISIONAL_GAD_ENTRY_CREATED', entityId: { in: rows.map(row => row.id) } },
+        select: { id: true, entityId: true, userId: true, createdAt: true }, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      }) : [];
+      return { series, availableBarangays, rows: rows.map(row => ({ ...row, origin: entryOrigin(row.sourceFileName), creationAudit: audits.find(a => a.entityId === row.id) ?? null })),
+        pagination: { page: filter.page, limit: filter.limit, total, totalPages: Math.ceil(total / filter.limit) }, correctionsEnabled: false };
+    }, { isolationLevel: 'RepeatableRead' });
+  }
+  async importHistory(actorId: string, input: unknown) {
+    return this.db.$transaction(async tx => {
+      const actor = await this.actor(tx, actorId);
+      const { filter, series, where, availableBarangays } = await this.managementScope(tx, actor, input);
+      // This is a scoped projection of persisted entries, not a fabricated import-job ledger.
+      const scoped = { ...where, sourceFileName: { not: null } };
+      const groups = await tx.provisionalGadEntry.groupBy({ by: ['batchId'], where: scoped,
+        _count: { _all: true }, _min: { createdAt: true }, _max: { createdAt: true },
+        orderBy: [{ _max: { createdAt: 'desc' } }, { batchId: 'asc' }], skip: (filter.page - 1) * filter.limit, take: filter.limit,
+      });
+      const counts = await tx.provisionalGadEntry.groupBy({ by: ['batchId'], where: scoped });
+      const rows = await Promise.all(groups.map(async group => {
+        const provenance = await tx.provisionalGadEntry.findMany({ where: { ...scoped, batchId: group.batchId },
+          distinct: ['sourceFileName', 'creatorId'], select: { sourceFileName: true, creatorId: true },
+        });
+        return { batchId: group.batchId, status: 'Persisted' as const, visibleRecords: group._count._all,
+          firstCreatedAt: group._min.createdAt, lastCreatedAt: group._max.createdAt, provenance };
+      }));
+      return { series, availableBarangays, rows, pagination: { page: filter.page, limit: filter.limit, total: counts.length, totalPages: Math.ceil(counts.length / filter.limit) } };
+    }, { isolationLevel: 'RepeatableRead' });
+  }
+  async periods(actorId: string, seriesId: string) {
+    const actor = await this.actor(this.db, actorId);
+    await this.series(this.db, seriesId, actor);
+    const rows = await this.db.provisionalGadEntry.findMany({ where: this.entryScope(actor, seriesId), select: { period: true }, distinct: ['period'], orderBy: { period: 'desc' } });
+    return rows.map(row => row.period);
+  }
+  async exportCsv(actorId: string, seriesId: string, period: string, req?: Request, barangayIds?: string[]) {
+    const stats = await this.statistics(actorId, seriesId, period, barangayIds);
+    const csv = statisticsCsv(stats);
+    await this.db.$transaction(tx => AuditService.logActionTx(tx, {
+      userId: actorId, action: 'PROVISIONAL_GAD_EXPORT', entityType: 'ProvisionalGadSeries', entityId: seriesId,
+      afterState: { period, scope: stats.scope, selection: stats.selection, coverage: stats.coverage, rowCount: stats.rows.length, format: 'csv' }, req,
+    }));
+    // Only allowlisted characters enter the response header, even for legacy codes.
+    const code = stats.series.code.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 80) || 'series';
+    return { csv, filename: `gad-provisional-${code}-${period}.csv` };
   }
 }
 

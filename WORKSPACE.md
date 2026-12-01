@@ -179,8 +179,11 @@ npm run typecheck
 ```bash
 cd backend
 npm run db:validate
-npx prisma migrate deploy
+npm run db:check
 ```
+
+The migration history is in `backend/supabase/migrations`, not Prisma migrations.
+See `docs/realignment/wp03/MIGRATION_REPLAY.md` before reconciling an existing database.
 
 ---
 

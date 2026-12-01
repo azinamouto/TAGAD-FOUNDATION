@@ -51,7 +51,7 @@ cleanup remains a separate operational concern.
 ## Evidence
 
 Run `npm --prefix backend run test:qualification`. The runner creates an isolated
-loopback PostgreSQL cluster, pushes the Prisma schema, runs qualification and
+loopback PostgreSQL cluster, replays the historical SQL migrations, runs qualification and
 verifies a synthetic backup/restore. It never targets a configured production DB.
 `PG_BIN` selects the PostgreSQL installation (Windows defaults to PostgreSQL 18).
 

@@ -1,0 +1,79 @@
+import { test, expect, Page } from '@playwright/test';
+
+const series = { id: 'source', code: 'TEST', name: 'Synthetic source', sourceReference: 'Test only' };
+async function setup(page: Page, hasSeries = false) {
+  await page.addInitScript(() => localStorage.setItem('tagad_token', 'isolated-test-token'));
+  // Every API call is isolated from the configured development database.
+  await page.route(url => url.pathname.startsWith('/api/'), r => r.fulfill({ json: { data: [] } }));
+  await page.route('**/api/auth/me', r => r.fulfill({ json: { data: { id: 'fixture', role: 'ADMIN', fullName: 'Synthetic user' } } }));
+  await page.route('**/api/provisional-gad/context', r => r.fulfill({ json: { data: { series: hasSeries ? [series] : [], references: [], canWrite: true } } }));
+  await page.route('**/api/provisional-gad/statistics?*', r => r.fulfill({ json: { data: { period: '2026', rows: [], totals: null, missing: 0 } } }));
+  await page.route('**/api/provisional-gad/records?*', r => r.fulfill({ json: { data: { rows: [], availableBarangays: [], pagination: { page: 1, total: 0, totalPages: 0 } } } }));
+}
+
+for (const path of ['/dashboard', '/barangay-statistics', '/reports']) {
+  test(`empty source context keeps page structure: ${path}`, async ({ page }) => {
+    await setup(page); await page.goto(path);
+    await expect(page.getByLabel('Source series', { exact: true })).toBeVisible();
+    await expect(page.getByLabel('Statistics reporting period')).toBeVisible();
+    await expect(page.getByLabel('Male and female comparison chart')).toContainText('No data yet');
+    await expect(page.getByRole('region', { name: 'Provisional counts table' })).toContainText('No statistics are available');
+    await expect(page.getByRole('columnheader', { name: 'Male', exact: true })).toBeVisible();
+    if (path === '/dashboard') await expect(page.getByLabel('Canonical summary')).toContainText('0No recorded data');
+    else await expect(page.getByLabel('Canonical summary')).toHaveCount(0);
+    await expect(page.getByRole('alert')).toHaveCount(0);
+  });
+}
+
+test('empty selected data keeps missing observations and service errors distinct', async ({ page }) => {
+  await setup(page, true); await page.goto('/dashboard?seriesId=source&period=2026');
+  await expect(page.getByLabel('Canonical summary')).toContainText('No recorded data');
+  await expect(page.getByLabel('Male and female comparison chart')).toContainText('Missing observations are not zero');
+  await page.route('**/api/provisional-gad/statistics?*', r => r.fulfill({ status: 503, json: { error: { message: 'Storage unavailable' } } }));
+  await page.getByLabel('Statistics reporting period').fill('2025');
+  await expect(page.getByRole('alert')).toContainText('Storage unavailable');
+  await expect(page.getByLabel('Canonical summary')).toHaveCount(0);
+  await expect(page.getByLabel('Male and female comparison chart')).toHaveCount(0);
+  await page.route('**/api/provisional-gad/statistics?*', r => r.fulfill({ json: { data: { period: '2025', rows: [{ barangayId: 'b', name: 'Missing barangay', eligible: true, male: null, female: null, total: null, sourceReference: null }], totals: null, missing: 1 } } }));
+  await page.getByRole('button', { name: 'Retry statistics' }).click();
+  await expect(page.getByRole('row', { name: /Missing barangay/ })).toContainText('No data');
+  await expect(page.getByRole('row', { name: /Missing barangay/ })).not.toContainText('0');
+});
+
+test('encoding controls and templates exist before the first record', async ({ page }) => {
+  await setup(page); await page.goto('/data-encoding');
+  await expect(page.getByRole('heading', { name: 'Encode counts' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Download CSV template' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Download XLSX template' })).toBeEnabled();
+  await expect(page.getByLabel('Male count', { exact: true })).toBeVisible();
+  await expect(page.getByLabel('Upload CSV or XLSX')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Preview manual entry' })).toBeDisabled();
+});
+
+for (const hasSeries of [false, true]) {
+  test(`record management keeps empty table headings with source=${hasSeries}`, async ({ page }) => {
+    await setup(page, hasSeries); await page.goto('/barangay-statistics/records' + (hasSeries ? '?seriesId=source' : ''));
+    await expect(page.getByRole('region', { name: 'Record filters' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Record table' })).toBeVisible();
+    await expect(page.getByRole('columnheader', { name: 'Creation evidence' })).toBeVisible();
+    await expect(page.getByText(/Missing records are not zero counts/)).toBeVisible();
+  });
+}
+
+test('503 session verification blocks cached identity and retries once after recovery', async ({ page }) => {
+  await setup(page); let calls = 0; let unavailable = true;
+  await page.addInitScript(() => localStorage.setItem('tagad_user', JSON.stringify({ id: 'stale', roles: ['ADMIN'] })));
+  await page.route('**/api/auth/me', async r => {
+    calls++;
+    await new Promise(resolve => setTimeout(resolve, 100));
+    return r.fulfill(unavailable ? { status: 503, json: { error: { message: 'Authentication temporarily unavailable' } } } : { json: { data: { id: 'verified', role: 'VIEWER' } } });
+  });
+  await page.goto('/dashboard');
+  await expect(page.getByRole('alert')).toContainText('unavailable');
+  await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toHaveCount(0);
+  expect(calls).toBe(1);
+  unavailable = false;
+  await page.getByRole('button', { name: 'Retry verification' }).click();
+  await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible();
+  expect(calls).toBe(2);
+});

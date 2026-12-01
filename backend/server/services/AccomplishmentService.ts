@@ -2,7 +2,7 @@ import { AppError } from '../lib/errors';
 import { requireReadScope } from '../lib/readScope';
 import prisma, { isDatabaseConnected } from '../lib/prisma';
 import { Role } from '@prisma/client';
-import { NotFoundError, OfficeScopeError } from '../lib/errors';
+import { NotFoundError, OfficeScopeError, ValidationError } from '../lib/errors';
 import { AuditService } from './AuditService';
 import { Request } from 'express';
 import { FALLBACK_ACCOMPLISHMENTS } from '../lib/fallbackStore';
@@ -141,9 +141,10 @@ export class AccomplishmentService {
     let targetPlanItemId: string | null = null;
     let targetProgramId: string | null = data.programId || null;
 
-    if (data.gadPlanId) {
+    const selectedItemId = data.gadPlanItemId || data.gadPlanId;
+    if (selectedItemId) {
       const planItem = await prisma.gADPlanItem.findUnique({
-        where: { id: String(data.gadPlanId) },
+        where: { id: String(selectedItemId) },
         include: { gadPlan: true },
       });
 
@@ -154,13 +155,15 @@ export class AccomplishmentService {
         targetPlanItemId = planItem.id;
         targetProgramId = planItem.programId;
       } else {
-        const program = await prisma.program.findUnique({ where: { id: String(data.gadPlanId) } });
+        // Only the legacy selector accepts either an item or a program ID.
+        const program = data.gadPlanItemId ? null : await prisma.program.findUnique({ where: { id: String(selectedItemId) } });
         if (program) {
           if (actorUser.role === Role.ENCODER && program.officeId !== actorUser.officeId) {
             throw new OfficeScopeError('Encoders can only encode accomplishments for their own office');
           }
           targetProgramId = program.id;
         }
+        else throw new ValidationError('Select an existing GAD plan item or program.');
       }
     }
 

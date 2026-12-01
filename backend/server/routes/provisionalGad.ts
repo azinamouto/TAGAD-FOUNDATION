@@ -1,10 +1,12 @@
 import { Router } from 'express';
 import multer from 'multer';
+import ExcelJS from 'exceljs';
 import rateLimit from 'express-rate-limit';
 import { requireAuth, type AuthenticatedRequest } from '../middleware/authMiddleware';
 import { sendSuccess, sendError } from '../lib/response';
 import { isDatabaseConnected } from '../lib/prisma';
 import { ValidationError } from '../lib/errors';
+import { parseBarangaySelection } from '../lib/gadBarangaySelection';
 import { ProvisionalGadService, parseEntryFile, provisionalError, COLUMNS } from '../services/ProvisionalGadService';
 
 export const provisionalGadService = new ProvisionalGadService();
@@ -16,6 +18,11 @@ router.use((_req, res, next) => {
   next();
 });
 router.use(requireAuth);
+router.use((_req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
+function selection(value: unknown): string {
+  if (typeof value !== 'string' || !value) throw new ValidationError('Select exactly one source series and reporting period.');
+  return value;
+}
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 2 * 1024 * 1024, files: 1, fields: 2, fieldSize: 1024 } }).single('file');
 router.get('/context', async (req: AuthenticatedRequest, res) => {
   try { sendSuccess(res, await provisionalGadService.context(req.user!.id)); }
@@ -25,10 +32,24 @@ router.post('/series', async (req: AuthenticatedRequest, res) => {
   try { sendSuccess(res, await provisionalGadService.createSeries(req.user!.id, req.body, req)); }
   catch (error) { sendError(res, provisionalError(error)); }
 });
-router.get('/template', (_req, res) => {
-  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-  res.setHeader('Content-Disposition', 'attachment; filename="gad-barangay-template.csv"');
-  res.send(COLUMNS.join(',') + '\r\n');
+router.get('/template', async (req, res) => {
+  try {
+    if (req.query.format === 'xlsx') {
+      const workbook = new ExcelJS.Workbook();
+      const sheet = workbook.addWorksheet('GAD-SDD');
+      sheet.addRow(COLUMNS);
+      sheet.columns.forEach(column => { column.width = 24; column.numFmt = '@'; });
+      sheet.getRow(1).font = { bold: true };
+      res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      res.setHeader('Content-Disposition', 'attachment; filename="gad-barangay-template.xlsx"');
+      res.send(Buffer.from(await workbook.xlsx.writeBuffer()));
+    } else {
+      if (req.query.format !== undefined && req.query.format !== 'csv') throw new ValidationError('Choose CSV or XLSX template.');
+      res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+      res.setHeader('Content-Disposition', 'attachment; filename="gad-barangay-template.csv"');
+      res.send(COLUMNS.join(',') + '\r\n');
+    }
+  } catch (error) { sendError(res, provisionalError(error)); }
 });
 router.post('/preview', (req, res, next) => upload(req, res, error => {
   if (error) return sendError(res, new ValidationError('Upload failed. Use one CSV/XLSX file up to 2 MB.'));
@@ -50,7 +71,28 @@ router.post('/commit', async (req: AuthenticatedRequest, res) => {
   catch (error) { sendError(res, provisionalError(error)); }
 });
 router.get('/statistics', async (req: AuthenticatedRequest, res) => {
-  try { sendSuccess(res, await provisionalGadService.statistics(req.user!.id, String(req.query.seriesId ?? ''), String(req.query.period ?? ''))); }
+  try { sendSuccess(res, await provisionalGadService.statistics(req.user!.id, selection(req.query.seriesId), selection(req.query.period), parseBarangaySelection(req.query.barangayIds))); }
   catch (error) { sendError(res, provisionalError(error)); }
+});
+router.get('/periods', async (req: AuthenticatedRequest, res) => {
+  try { sendSuccess(res, await provisionalGadService.periods(req.user!.id, selection(req.query.seriesId))); }
+  catch (error) { sendError(res, provisionalError(error)); }
+});
+router.get('/records', async (req: AuthenticatedRequest, res) => {
+  try { sendSuccess(res, await provisionalGadService.records(req.user!.id, req.query)); }
+  catch (error) { sendError(res, provisionalError(error)); }
+});
+router.get('/imports', async (req: AuthenticatedRequest, res) => {
+  try { sendSuccess(res, await provisionalGadService.importHistory(req.user!.id, req.query)); }
+  catch (error) { sendError(res, provisionalError(error)); }
+});
+router.get('/export', async (req: AuthenticatedRequest, res) => {
+  try {
+    if (req.query.format !== undefined && req.query.format !== 'csv') throw new ValidationError('Only CSV export is supported.');
+    const result = await provisionalGadService.exportCsv(req.user!.id, selection(req.query.seriesId), selection(req.query.period), req, parseBarangaySelection(req.query.barangayIds));
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${result.filename}"`);
+    res.send(result.csv);
+  } catch (error) { sendError(res, provisionalError(error)); }
 });
 export default router;

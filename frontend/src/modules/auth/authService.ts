@@ -7,6 +7,7 @@ export class SessionError extends Error {
 }
 
 let sessionVersion = 0;
+let verification: { token: string | null; version: number; promise: Promise<UserProfile | null> } | null = null;
 
 export const authService = {
   /**
@@ -103,7 +104,17 @@ export const authService = {
   /**
    * Get current session and profile using /api/auth/me
    */
-  async getCurrentUser(): Promise<UserProfile | null> {
+  getCurrentUser(): Promise<UserProfile | null> {
+    const token = localStorage.getItem('tagad_token');
+    if (verification?.token === token && verification.version === sessionVersion) return verification.promise;
+    const pending = { token, version: sessionVersion, promise: this.verifyCurrentUser() };
+    verification = pending;
+    const clear = () => { if (verification === pending) verification = null; };
+    void pending.promise.then(clear, clear);
+    return pending.promise;
+  },
+
+  async verifyCurrentUser(): Promise<UserProfile | null> {
     const version = sessionVersion;
     const storedToken = localStorage.getItem('tagad_token');
     if (!storedToken) {

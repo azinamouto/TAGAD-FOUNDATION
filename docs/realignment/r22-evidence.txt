@@ -1,0 +1,1119 @@
+﻿R2.2 local qualification evidence
+Date: 2026-12-01 Asia/Shanghai
+Entry HEAD: 95273481480ae8678d6e4a4412e98bedf46b9e8c
+
+RESUMED BASELINE (original completed log)
+node : [WebServer] (node:36844) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+At line:2 char:64
++ ... ORT='5187'; node node_modules/@playwright/test/cli.js test --workers= ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([WebServer] (no... env being set.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 54 tests using 1 worker
+
+(node:36136) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  1 tests\browser\canonical-dashboard.spec.ts:3:1 › canonical dashboard clears stale results, retries and keeps export selection exact (11.1s)
+  ok  2 tests\browser\integration-hardening.spec.ts:18:1 › registry consumes API meta and recovers from archiving the last row on a page (1.6s)
+  ok  3 tests\browser\integration-hardening.spec.ts:42:3 › editor stays locked during save and exposes retryable validation failure: /programs (1.9s)
+  ok  4 tests\browser\integration-hardening.spec.ts:42:3 › editor stays locked during save and exposes retryable validation failure: /data-encoding (2.2s)
+  ok  5 tests\browser\integration-hardening.spec.ts:42:3 › editor stays locked during save and exposes retryable validation failure: /users (2.0s)
+  ok  6 tests\browser\integration-hardening.spec.ts:64:1 › program editing preserves unrecorded counts and rejects negative numeric values (1.7s)
+  ok  7 tests\browser\integration-hardening.spec.ts:78:1 › dashboard clears a barangay selection absent from refreshed authorized data (1.6s)
+  ok  8 tests\browser\integration-hardening.spec.ts:91:1 › export session rejection clears credentials and redirects through shared API handling (992ms)
+  ok  9 tests\browser\management-refinement.spec.ts:18:3 › management pages and forms are usable at 320px (9.1s)
+  ok 10 tests\browser\management-refinement.spec.ts:18:3 › management pages and forms are usable at 390px (7.8s)
+  ok 11 tests\browser\management-refinement.spec.ts:18:3 › management pages and forms are usable at 768px (8.9s)
+  ok 12 tests\browser\management-refinement.spec.ts:18:3 › management pages and forms are usable at 1024px (8.0s)
+  ok 13 tests\browser\management-refinement.spec.ts:18:3 › management pages and forms are usable at 1440px (9.6s)
+  ok 14 tests\browser\management-refinement.spec.ts:43:1 › program filters preserve zero versus missing and editing uses the existing API (1.6s)
+  ok 15 tests\browser\management-refinement.spec.ts:61:1 › account filters reflect active state; edit preserves office and omitted password (1.4s)
+  ok 16 tests\browser\management-refinement.spec.ts:79:3 › outage is distinct from empty and retries /programs (1.0s)
+  ok 17 tests\browser\management-refinement.spec.ts:79:3 › outage is distinct from empty and retries /users (1.1s)
+  ok 18 tests\browser\management-refinement.spec.ts:79:3 › outage is distinct from empty and retries /data-encoding (1.4s)
+  ok 19 tests\browser\management-refinement.spec.ts:89:1 › registry latest search wins and missing ownership stays explicit (2.4s)
+  ok 20 tests\browser\management-refinement.spec.ts:106:1 › registry editing and pagination retain payload and filter contracts (1.9s)
+  ok 21 tests\browser\management-refinement.spec.ts:125:1 › viewer cannot mutate and failed references do not invent a roster (1.7s)
+  ok 22 tests\browser\management-refinement.spec.ts:135:1 › exports retain fiscal year, registry scope and authorization (1.2s)
+  ok 23 tests\browser\portal-refinement.spec.ts:14:3 › readable portal, accessible navigation and data at 320 (3.8s)
+  ok 24 tests\browser\portal-refinement.spec.ts:14:3 › readable portal, accessible navigation and data at 390 (3.1s)
+  ok 25 tests\browser\portal-refinement.spec.ts:14:3 › readable portal, accessible navigation and data at 768 (3.3s)
+  ok 26 tests\browser\portal-refinement.spec.ts:14:3 › readable portal, accessible navigation and data at 1024 (3.0s)
+  ok 27 tests\browser\portal-refinement.spec.ts:14:3 › readable portal, accessible navigation and data at 1440 (3.0s)
+  ok 28 tests\browser\portal-refinement.spec.ts:64:1 › outage can retry, reporting year survives failure, loading is announced (1.5s)
+  ok 29 tests\browser\portal-refinement.spec.ts:87:1 › empty charts explain zero records without inventing data (1.2s)
+  ok 30 tests\browser\portal-refinement.spec.ts:97:1 › barangay filter keeps chart and table aligned without changing summary scope (1.6s)
+  ok 31 tests\browser\provisional-gad.spec.ts:23:3 › manual preview and confirmation, totals and missing data at 390 (2.2s)
+  ok 32 tests\browser\provisional-gad.spec.ts:23:3 › manual preview and confirmation, totals and missing data at 1280 (2.1s)
+  ok 33 tests\browser\provisional-gad.spec.ts:51:1 › CSV upload errors highlight rows and disable confirmation (1.5s)
+  ok 34 tests\browser\provisional-gad.spec.ts:59:1 › viewer cannot encode; outages remove statistics (1.5s)
+  ok 35 tests\browser\provisional-gad.spec.ts:68:1 › unverified roster blocks entry and expired session hides the workspace (2.2s)
+  ok 36 tests\browser\provisional-gad.spec.ts:79:1 › source provenance and results precede encoding, and empty counts remain missing (1.7s)
+  ok 37 tests\browser\scope-reduction.spec.ts:15:3 › workspace navigation at 390px preserves workflows and marks mapping unavailable (2.9s)
+  ok 38 tests\browser\scope-reduction.spec.ts:15:3 › workspace navigation at 1280px preserves workflows and marks mapping unavailable (1.6s)
+  ok 39 tests\browser\scope-reduction.spec.ts:48:3 › retired generic tools are unavailable for anonymous visitors (6.1s)
+  ok 40 tests\browser\scope-reduction.spec.ts:48:3 › retired generic tools are unavailable for authenticated visitors (6.0s)
+  ok 41 tests\browser\scope-reduction.spec.ts:65:1 › viewer retains workspace access without administration and cannot open users (1.1s)
+  ok 42 tests\browser\scope-reduction.spec.ts:73:1 › anonymous GAD workspace and administration remain protected (4.0s)
+  ok 43 tests\browser\scope-reduction.spec.ts:81:1 › reports disclose template and registry limits and dashboard outage shows no statistics (2.1s)
+  ok 44 tests\browser\scope-reduction.spec.ts:92:1 › review: incomplete successful dashboard payload is unavailable, not measured zero (1.3s)
+  ok 45 tests\browser\scope-reduction.spec.ts:101:1 › report outage does not download a fabricated export (1.4s)
+  ok 46 tests\browser\scope-reduction.spec.ts:113:1 › GAD registry aliases retain beneficiary CSV intake after generic grid retirement (3.4s)
+  ok 47 tests\browser\security-workflows.spec.ts:14:3 › session 401 never restores cached administrative access (540ms)
+  ok 48 tests\browser\security-workflows.spec.ts:14:3 › session 403 never restores cached administrative access (540ms)
+  ok 49 tests\browser\security-workflows.spec.ts:14:3 › session 503 never restores cached administrative access (607ms)
+  ok 50 tests\browser\security-workflows.spec.ts:23:1 › revision requires remarks and sends REVISED lifecycle action (1.8s)
+  ok 51 tests\browser\security-workflows.spec.ts:37:1 › revised plan supports resubmission through submit endpoint (1.5s)
+  ok 52 tests\browser\security-workflows.spec.ts:46:1 › MOV list and multipart upload use the authenticated backend (1.5s)
+  ok 53 tests\browser\security-workflows.spec.ts:65:3 › logout 200 communicates server confirmation accurately (968ms)
+  ok 54 tests\browser\security-workflows.spec.ts:65:3 › logout 503 communicates server confirmation accurately (991ms)
+
+  54 passed (2.7m)
+
+
+INITIAL FOCUSED BROWSER RUN (new zero-count assertion error)
+node : [WebServer] (node:26416) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+At line:2 char:64
++ ... ORT='5187'; node node_modules/@playwright/test/cli.js test barangay-c ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([WebServer] (no... env being set.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 15 tests using 1 worker
+
+(node:26960) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x   1 tests\browser\barangay-clustering.spec.ts:37:1 › all, single, multiple, empty, zero and missing selections synchronize cards, chart, table and export parameters (7.5s)
+(node:36320) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  2 tests\browser\barangay-clustering.spec.ts:74:1 › search and native keyboard controls retain hidden selections; source and exact period reset selection (2.7s)
+  ok  3 tests\browser\barangay-clustering.spec.ts:99:1 › selection changes discard stale responses, disable exports while loading and recover from authorization rejection (2.6s)
+  ok  4 tests\browser\barangay-clustering.spec.ts:122:50 › cluster selection is accessible and contained at 320px (3.4s)
+  ok  5 tests\browser\barangay-clustering.spec.ts:122:50 › cluster selection is accessible and contained at 390px (3.4s)
+  ok  6 tests\browser\barangay-clustering.spec.ts:122:50 › cluster selection is accessible and contained at 768px (4.1s)
+  ok  7 tests\browser\barangay-clustering.spec.ts:122:50 › cluster selection is accessible and contained at 1024px (4.5s)
+  ok  8 tests\browser\barangay-clustering.spec.ts:122:50 › cluster selection is accessible and contained at 1440px (4.8s)
+  ok  9 tests\browser\canonical-dashboard.spec.ts:3:1 › canonical dashboard clears stale results, retries and keeps export selection exact (2.9s)
+  ok 10 tests\browser\provisional-gad.spec.ts:23:3 › manual preview and confirmation, totals and missing data at 390 (3.0s)
+  ok 11 tests\browser\provisional-gad.spec.ts:23:3 › manual preview and confirmation, totals and missing data at 1280 (3.5s)
+  ok 12 tests\browser\provisional-gad.spec.ts:51:1 › CSV upload errors highlight rows and disable confirmation (1.6s)
+  ok 13 tests\browser\provisional-gad.spec.ts:59:1 › viewer cannot encode; outages remove statistics (1.5s)
+  ok 14 tests\browser\provisional-gad.spec.ts:68:1 › unverified roster blocks entry and expired session hides the workspace (2.9s)
+  ok 15 tests\browser\provisional-gad.spec.ts:79:1 › source provenance and results precede encoding, and empty counts remain missing (2.2s)
+
+
+  1) tests\browser\barangay-clustering.spec.ts:37:1 › all, single, multiple, empty, zero and missing selections synchronize cards, chart, table and export parameters
+
+    Error: expect(locator).not.toContainText(expected) failed
+
+    Locator: locator('.provisional-statistics').getByRole('region', { name: 'Provisional counts table' }).getByRole('row', { name: /Synthetic Zero/ })
+    Expected substring: not "No data"
+    Received string: "Synthetic Zero000No data"
+    Timeout: 5000ms
+
+    Call log:
+      - Expect "not toContainText" locator('.provisional-statistics').getByRole('region', { name: 'Provisional counts table' }).getByRole('row', { name: /Synthetic Zero/ }) with timeout 5000ms
+      - waiting for locator('.provisional-statistics').getByRole('region', { name: 'Provisional counts table' }).getByRole('row', { name: /Synthetic Zero/ })
+        14 × locator resolved to <tr class="border-t">…</tr>
+           - unexpected value "Synthetic Zero000No data"
+
+
+      46 |   await panel.getByRole('checkbox', { name: 'Synthetic Zero (Z)', exact: true }).check();
+      47 |   await expect(summary).toHaveText(/Male0Female0Total0/i);
+    > 48 |   await expect(table.getByRole('row', { name: /Synthetic Zero/ })).not.toContainText('No data');
+         |                                                                        ^
+      49 |   await panel.getByRole('checkbox', { name: 'Synthetic Zero (Z)', exact: true }).uncheck();
+      50 |   await panel.getByRole('checkbox', { name: 'Synthetic Missing (M)', exact: true }).check();
+      51 |   await expect(summary).toHaveText(/MaleNo dataFemaleNo dataTotalNo data/i);
+        at C:\Users\admin\Documents\TAGAD-FOUNDATION\frontend\tests\browser\barangay-clustering.spec.ts:48:72
+
+    Error Context: test-results\barangay-clustering-all-si-76868-table-and-export-parameters\error-context.md
+
+  1 failed
+    tests\browser\barangay-clustering.spec.ts:37:1 › all, single, multiple, empty, zero and missing selections synchronize cards, chart, table and export parameters
+  14 passed (58.9s)
+
+
+FIRST FULL RUN FAILURE CONTEXT: delayed-rejection test
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: barangay-clustering.spec.ts >> selection changes discard stale responses, disable exports while loading and recover from authorization rejection
+- Location: tests\browser\barangay-clustering.spec.ts:99:1
+
+# Error details
+
+```
+Test timeout of 90000ms exceeded.
+```
+
+```
+Error: locator.check: Test timeout of 90000ms exceeded.
+Call log:
+  - waiting for locator('.provisional-statistics').getByRole('checkbox', { name: 'Synthetic Alpha (A)', exact: true })
+    - locator resolved to <input checked type="checkbox" class="h-4 w-4 shrink-0"/>
+  - attempting click action
+    - waiting for element to be visible, enabled and stable
+    - element is visible, enabled and stable
+    - scrolling into view if needed
+    - done scrolling
+    - performing click action
+    - click action done
+    - waiting for scheduled navigations to finish
+    - navigations have finished
+
+```
+
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - generic [ref=e2]:
+    - generic [ref=e3]:
+      - link "Skip to content" [ref=e4] [cursor=pointer]:
+        - /url: "#workspace-content"
+      - complementary [ref=e6]:
+        - link "TAGAD dashboard" [ref=e7] [cursor=pointer]:
+          - /url: /dashboard
+          - generic [ref=e11]:
+            - strong [ref=e12]: TAGAD
+            - generic [ref=e13]: Municipality of Talibon
+        - navigation "GAD workspace" [ref=e14]:
+          - generic [ref=e15]:
+            - heading "Sex-Disaggregated Barangay Statistics" [level=2] [ref=e16]
+            - link "Dashboard" [ref=e17] [cursor=pointer]:
+              - /url: /dashboard
+            - link "Provisional Barangay Counts" [ref=e24] [cursor=pointer]:
+              - /url: /barangay-statistics
+            - link "Barangay and Sex Statistics" [ref=e31] [cursor=pointer]:
+              - /url: /dashboard#barangay-statistics
+            - paragraph [ref=e35]: Interactive mapping is not yet available.
+          - generic [ref=e36]:
+            - heading "GAD Data Management" [level=2] [ref=e37]
+            - link "Beneficiary Registry" [ref=e38] [cursor=pointer]:
+              - /url: /data-encoding
+          - generic [ref=e45]:
+            - heading "Programs and Services" [level=2] [ref=e46]
+            - link "Programs and Services" [ref=e47] [cursor=pointer]:
+              - /url: /programs
+            - link "Accomplishments" [ref=e51] [cursor=pointer]:
+              - /url: /accomplishments
+          - generic [ref=e56]:
+            - heading "GAD Planning and Reports" [level=2] [ref=e57]
+            - link "GAD Plans and Budgets" [ref=e58] [cursor=pointer]:
+              - /url: /gad-plan
+            - link "Working Reports" [ref=e63] [cursor=pointer]:
+              - /url: /reports
+        - generic [ref=e68]: Gender and DevelopmentAdministrative workspace
+      - generic [ref=e69]:
+        - banner [ref=e70]:
+          - generic [ref=e72]:
+            - paragraph [ref=e73]: Dashboard
+            - paragraph [ref=e74]: Personal portal / GAD workspace
+          - button "Account menu" [ref=e75] [cursor=pointer]:
+            - generic [ref=e79]:
+              - generic [ref=e80]: Synthetic
+              - generic [ref=e81]: Public / Viewer
+        - main [ref=e84]:
+          - generic [ref=e85]:
+            - generic [ref=e86]:
+              - generic [ref=e88]:
+                - paragraph [ref=e89]: GAD INTERNAL WORKSPACE
+                - heading "Dashboard" [level=1] [ref=e90]
+                - paragraph [ref=e91]: Provisional male/female counts from identified sources. These are not official population totals or approved LGU statistics. These counts are separate from the beneficiary registry and do not establish program participation.
+              - generic [ref=e93]:
+                - generic [ref=e94]:
+                  - generic [ref=e95]:
+                    - text: Source series
+                    - combobox "Source series" [ref=e96]:
+                      - option "Select one source series"
+                      - option "TEST â€” Synthetic counts" [selected]
+                      - option "SECOND â€” Synthetic counts"
+                  - generic [ref=e97]:
+                    - text: Statistics reporting period
+                    - combobox "Statistics reporting period" [ref=e98]: "2026"
+                - paragraph [ref=e99]: Choose a recorded period or enter an exact period to check for missing data.
+                - paragraph [ref=e100]: Only one source series and one exact reporting period are shown at a time. Annual, quarterly and monthly labels are kept separate.
+                - region "Selected source metadata" [ref=e101]:
+                  - generic [ref=e102]:
+                    - generic [ref=e103]:
+                      - term [ref=e104]: Source reference
+                      - definition [ref=e105]: Test source
+                    - generic [ref=e106]:
+                      - term [ref=e107]: Owning office reference
+                      - definition [ref=e108]: office
+                    - generic [ref=e109]:
+                      - term [ref=e110]: Verification status
+                      - definition [ref=e111]: Provisional; not approved LGU statistics.
+                    - generic [ref=e112]:
+                      - term [ref=e113]: Reporting scope
+                      - definition [ref=e114]: One source series and exact period, within your account access. Last update time is not supplied.
+              - status [ref=e115]: No eligible barangay roster references are available in your scope. Entry is unavailable until a custodian supplies roster evidence. Seed records and map verification do not establish approval.
+              - region "Persisted barangay statistics" [ref=e116]:
+                - group "Barangay selection" [ref=e117]:
+                  - generic [ref=e119]:
+                    - text: Search barangays
+                    - searchbox "Search barangays" [ref=e120]
+                  - generic [ref=e121]:
+                    - button "Select All" [ref=e122]
+                    - button "Clear Selection" [ref=e123]
+                  - paragraph [ref=e124]: Search only narrows this list. Select All includes every available authorized barangay. Changing source or period resets to All.
+                  - status [ref=e125]: Single-barangay view Â· 1 selected
+                  - paragraph [ref=e127]: No barangays are available for this source and period.
+                - generic [ref=e128]:
+                  - heading "Canonical GAD-SDD counts" [level=2] [ref=e129]
+                  - generic [ref=e130]:
+                    - link "Enter or import counts" [ref=e131] [cursor=pointer]:
+                      - /url: /barangay-statistics
+                    - button "Export CSV" [disabled]
+                - alert [ref=e132]:
+                  - text: One or more selected barangays are unavailable in your authorized source and period.
+                  - button "Retry statistics" [ref=e133]
+            - region "Separate beneficiary registry and program statistics" [ref=e134]:
+              - generic [ref=e135]:
+                - generic [ref=e136]:
+                  - paragraph [ref=e137]: GENDER AND DEVELOPMENT
+                  - heading "Beneficiary registry and programs" [level=2] [ref=e138]
+                  - paragraph [ref=e139]: Separate operational records; these are not canonical GAD-SDD counts.
+                - generic [ref=e140]:
+                  - generic [ref=e141]: Reporting year
+                  - combobox "Reporting year" [ref=e142]:
+                    - option "2023"
+                    - option "2024"
+                    - option "2025"
+                    - option "2026" [selected]
+              - region "Data scope" [ref=e143]:
+                - generic [ref=e146]:
+                  - heading "Understand the reporting scope" [level=2] [ref=e147]
+                  - paragraph [ref=e148]: The year filter applies to programs and expenditures. Registry counts and recent entries cover all years and only records available to your account. Registry records do not establish municipal population or service participation.
+              - region "Primary statistics" [ref=e149]:
+                - article [ref=e150]:
+                  - generic [ref=e152]:
+                    - heading "Registered Records" [level=2] [ref=e153]
+                    - paragraph [ref=e154]: Current non-archived beneficiary registry Â· All years
+                  - paragraph [ref=e155]:
+                    - text: "0"
+                    - generic [ref=e156]: records
+                  - generic [ref=e157]:
+                    - generic [ref=e158]:
+                      - term [ref=e159]: Male
+                      - definition [ref=e160]: "0"
+                    - generic [ref=e161]:
+                      - term [ref=e162]: Female
+                      - definition [ref=e163]: "0"
+                    - generic [ref=e164]:
+                      - term [ref=e165]: Derived total (male + female)
+                      - definition [ref=e166]: "0"
+                - article [ref=e167]:
+                  - generic [ref=e169]:
+                    - heading "Programs and budget" [level=2] [ref=e170]
+                    - paragraph [ref=e171]: Fiscal year 2026 Â· Program targets and reported expenditures
+                  - paragraph [ref=e172]:
+                    - text: "0"
+                    - generic [ref=e173]: programs
+                  - generic [ref=e174]:
+                    - generic [ref=e175]:
+                      - term [ref=e176]: GAD Budget Allocated
+                      - definition [ref=e177]: â‚±0
+                    - generic [ref=e178]:
+                      - term [ref=e179]: Budget Utilized
+                      - definition [ref=e180]: â‚±0
+                  - paragraph [ref=e181]: Utilization rate is unavailable without an allocated budget.
+              - generic [ref=e182]:
+                - generic [ref=e183]:
+                  - generic [ref=e184]:
+                    - heading "Beneficiaries by Barangay" [level=2] [ref=e185]
+                    - paragraph [ref=e186]: "Source: current non-archived registry Â· All years Â· Recorded sex"
+                  - link "View data table" [ref=e187] [cursor=pointer]:
+                    - /url: "#barangay-table"
+                - generic [ref=e188]:
+                  - generic [ref=e189]:
+                    - generic [ref=e190]: Registry barangay
+                    - combobox "Registry barangay" [ref=e191]:
+                      - option "All available barangays" [selected]
+                  - status [ref=e192]: Showing 0 of 0 barangays. This filter applies only to the registry chart and table below.
+                - paragraph [ref=e193]: No barangay registry records are available in your scope.
+                - region "Barangay registry data" [ref=e194]:
+                  - table [ref=e195]:
+                    - caption [ref=e196]: Barangay-level registry counts Â· All years. Missing counts are marked â€œNot recordedâ€.
+                    - rowgroup [ref=e197]:
+                      - row [ref=e198]:
+                        - columnheader "Barangay" [ref=e199]
+                        - columnheader "Male" [ref=e200]
+                        - columnheader "Female" [ref=e201]
+                        - columnheader "Derived total" [ref=e202]
+                    - rowgroup [ref=e203]:
+                      - row [ref=e204]:
+                        - cell "No barangay data available." [ref=e205]
+              - generic [ref=e206]:
+                - generic [ref=e208]:
+                  - heading "Recorded sex distribution" [level=2] [ref=e209]
+                  - paragraph [ref=e210]: "Source: current non-archived registry Â· All years"
+                - generic [ref=e211]:
+                  - paragraph [ref=e212]: No recorded male or female registry entries in your scope.
+                  - table [ref=e213]:
+                    - caption [ref=e214]: Tabular alternative Â· Recorded sex
+                    - rowgroup [ref=e215]:
+                      - row [ref=e216]:
+                        - columnheader "Recorded sex" [ref=e217]
+                        - columnheader "Records" [ref=e218]
+                    - rowgroup [ref=e219]:
+                      - row [ref=e220]:
+                        - rowheader "Male" [ref=e221]
+                        - cell "0" [ref=e223]
+                      - row [ref=e224]:
+                        - rowheader "Female" [ref=e225]
+                        - cell "0" [ref=e227]
+                      - row [ref=e228]:
+                        - rowheader "Derived total" [ref=e229]
+                        - cell "0" [ref=e230]
+              - generic [ref=e231]:
+                - generic [ref=e233]:
+                  - heading "Recent Data Entries" [level=2] [ref=e234]
+                  - paragraph [ref=e235]: Latest encoded registry records Â· All years Â· Within your access scope
+                - region "Recent registry entries" [ref=e236]:
+                  - table [ref=e237]:
+                    - caption [ref=e238]: Recent beneficiary registry records and source offices
+                    - rowgroup [ref=e239]:
+                      - row [ref=e240]:
+                        - columnheader "Beneficiary" [ref=e241]
+                        - columnheader "Sex" [ref=e242]
+                        - columnheader "Barangay" [ref=e243]
+                        - columnheader "Sector" [ref=e244]
+                        - columnheader "Owning office" [ref=e245]
+                        - columnheader "Date encoded" [ref=e246]
+                    - rowgroup [ref=e247]:
+                      - row [ref=e248]:
+                        - cell "No recent registry entries are available in your scope." [ref=e249]
+              - region [ref=e250]:
+                - heading "Sources and reporting notes" [level=2] [ref=e251]
+                - generic [ref=e252]:
+                  - generic [ref=e253]:
+                    - term [ref=e254]: Registry source & period
+                    - definition [ref=e255]: Current non-archived beneficiary registry Â· All years
+                  - generic [ref=e256]:
+                    - term [ref=e257]: Budget source & period
+                    - definition [ref=e258]: Program budget targets and reported accomplishments Â· 2026
+                  - generic [ref=e259]:
+                    - term [ref=e260]: Validation status
+                    - definition [ref=e261]: Not supplied by the analytics service. Registry counts are not official population statistics.
+                  - generic [ref=e262]:
+                    - term [ref=e263]: Last updated
+                    - definition [ref=e264]: Not supplied by the analytics service. Entry dates indicate encoding, not the last update.
+    - region "Notifications alt+T"
+  - generic [aria-hidden] [ref=e265]: Synthetic Alpha
+```
+
+# Test source
+
+```ts
+  14  |   await page.route('**/api/auth/me', r => r.fulfill({ json: { data: { id: 'fixture', role: 'VIEWER', fullName: 'Synthetic' } } }));
+  15  |   await page.route('**/api/dashboard/stats?*', r => r.fulfill({ json: { summary: { totalBeneficiaries: 0, totalMale: 0, totalFemale: 0, totalPrograms: 0, totalBudgetAllocated: 0, totalBudgetUsed: 0 }, byBarangay: [], recentBeneficiaries: [] } }));
+  16  |   await page.route('**/api/provisional-gad/context', r => r.fulfill({ json: { data: { series: [series, second], references: [], canWrite: false } } }));
+  17  |   await page.route('**/api/provisional-gad/periods?*', r => r.fulfill({ json: { data: ['2026', '2026-Q1'] } }));
+  18  |   const requests: URLSearchParams[] = [];
+  19  |   await page.route('**/api/provisional-gad/statistics?*', r => {
+  20  |     const params = new URL(r.request().url()).searchParams; requests.push(params);
+  21  |     const selection = params.has('barangayIds') ? JSON.parse(params.get('barangayIds')!) : null;
+  22  |     const selected = rows.filter(row => selection === null || selection.includes(row.barangayId));
+  23  |     const exact = params.get('period') === '2026' && params.get('seriesId') === series.id;
+  24  |     const data = selected.map(row => exact ? row : { ...row, male: null, female: null, total: null });
+  25  |     const recorded = data.filter(row => row.total !== null);
+  26  |     const totals = recorded.length ? { male: recorded.reduce((n, r) => n + r.male!, 0), female: recorded.reduce((n, r) => n + r.female!, 0), total: recorded.reduce((n, r) => n + r.total!, 0) } : null;
+  27  |     return r.fulfill({ json: { data: { series, period: params.get('period'), rows: data, availableBarangays: rows, totals, missing: data.length - recorded.length, coverage: { eligible: data.length, recorded: recorded.length, recordedEligible: recorded.length, inactiveRecorded: 0 } } } });
+  28  |   });
+  29  |   await page.goto('/dashboard');
+  30  |   const panel = page.locator('.provisional-statistics');
+  31  |   await panel.getByLabel('Source series', { exact: true }).selectOption(series.id);
+  32  |   await panel.getByLabel('Statistics reporting period').fill('2026');
+  33  |   await expect(panel.getByLabel('Canonical summary')).toContainText('37');
+  34  |   return { panel, requests };
+  35  | }
+  36  |
+  37  | test('all, single, multiple, empty, zero and missing selections synchronize cards, chart, table and export parameters', async ({ page }) => {
+  38  |   const { panel } = await setup(page);
+  39  |   const summary = panel.getByLabel('Canonical summary');
+  40  |   const table = panel.getByRole('region', { name: 'Provisional counts table' });
+  41  |   await expect(panel.getByText('3 of 4 selected eligible barangays recorded', { exact: false })).toBeVisible();
+  42  |   await panel.getByRole('button', { name: 'Clear Selection', exact: true }).click();
+  43  |   await expect(summary).toHaveText(/MaleNo dataFemaleNo dataTotalNo data/i);
+  44  |   await expect(table.getByRole('row')).toHaveCount(1);
+  45  |   await expect(panel.getByRole('img', { name: 'Male and female comparison chart' })).toHaveCount(0);
+  46  |   await panel.getByRole('checkbox', { name: 'Synthetic Zero (Z)', exact: true }).check();
+  47  |   await expect(summary).toHaveText(/Male0Female0Total0/i);
+  48  |   await expect(table.getByRole('row', { name: /Synthetic Zero/ }).locator('td.numeric')).toHaveText(['0', '0', '0']);
+  49  |   await panel.getByRole('checkbox', { name: 'Synthetic Zero (Z)', exact: true }).uncheck();
+  50  |   await panel.getByRole('checkbox', { name: 'Synthetic Missing (M)', exact: true }).check();
+  51  |   await expect(summary).toHaveText(/MaleNo dataFemaleNo dataTotalNo data/i);
+  52  |   await expect(panel.getByText('0 of 1 selected eligible barangays recorded', { exact: false })).toBeVisible();
+  53  |   await panel.getByRole('checkbox', { name: 'Synthetic Alpha (A)', exact: true }).check();
+  54  |   await expect(summary).toHaveText(/Male3Female4Total7/i);
+  55  |   await expect(table.getByRole('row')).toHaveCount(3);
+  56  |   await expect(panel.getByText('1 of 2 selected eligible barangays recorded', { exact: false })).toBeVisible();
+  57  |   const chart = panel.getByRole('img', { name: 'Male and female comparison chart' });
+  58  |   await expect(chart.locator('.recharts-bar-rectangle')).toHaveCount(2);
+  59  |   await chart.locator('.recharts-bar-rectangle').first().hover();
+  60  |   await expect(chart.locator('.recharts-tooltip-wrapper')).toContainText('3');
+  61  |   await expect(chart.locator('.recharts-tooltip-wrapper')).toContainText('4');
+  62  |   await page.route('**/api/provisional-gad/export?*', r => {
+  63  |     const params = new URL(r.request().url()).searchParams;
+  64  |     expect(params.get('seriesId')).toBe(series.id); expect(params.get('period')).toBe('2026');
+  65  |     expect(JSON.parse(params.get('barangayIds')!).sort()).toEqual([rows[0].barangayId, rows[3].barangayId].sort());
+  66  |     return r.fulfill({ contentType: 'text/csv', body: 'synthetic selected export' });
+  67  |   });
+  68  |   const download = page.waitForEvent('download');
+  69  |   await panel.getByRole('button', { name: 'Export CSV', exact: true }).click(); await download;
+  70  |   await panel.getByRole('button', { name: 'Select All', exact: true }).click();
+  71  |   await expect(summary).toContainText('37'); await expect(table.getByRole('row')).toHaveCount(5);
+  72  | });
+  73  |
+  74  | test('search and native keyboard controls retain hidden selections; source and exact period reset selection', async ({ page }) => {
+  75  |   const { panel, requests } = await setup(page);
+  76  |   const search = panel.getByRole('searchbox', { name: 'Search barangays' });
+  77  |   await search.fill('alpha'); await expect(panel.getByRole('checkbox')).toHaveCount(1);
+  78  |   await expect(panel.getByText('All authorized barangays Â· 4 selected', { exact: true })).toBeVisible();
+  79  |   await search.press('Tab'); await expect(panel.getByRole('button', { name: 'Select All', exact: true })).toBeFocused();
+  80  |   await page.keyboard.press('Tab'); await expect(panel.getByRole('button', { name: 'Clear Selection', exact: true })).toBeFocused();
+  81  |   await page.keyboard.press('Enter');
+  82  |   await page.keyboard.press('Tab'); await expect(panel.getByRole('checkbox')).toBeFocused();
+  83  |   await page.keyboard.press('Space');
+  84  |   await expect(panel.getByRole('checkbox')).toBeChecked();
+  85  |   await expect(panel.getByLabel('Canonical summary')).toContainText('7');
+  86  |   await search.fill('no match'); await expect(panel.getByText('No barangays match your search.')).toBeVisible();
+  87  |   await expect(panel.getByText('Single-barangay view Â· 1 selected', { exact: true })).toBeVisible();
+  88  |   await search.fill(''); await expect(panel.getByRole('checkbox')).toHaveCount(4);
+  89  |   await panel.getByLabel('Statistics reporting period').fill('2026-Q1');
+  90  |   await expect(panel.getByLabel('Canonical summary')).toHaveText(/MaleNo dataFemaleNo dataTotalNo data/i);
+  91  |   await expect(panel.getByRole('checkbox', { checked: true })).toHaveCount(4);
+  92  |   expect(requests.at(-1)!.get('period')).toBe('2026-Q1'); expect(requests.at(-1)!.has('barangayIds')).toBe(false);
+  93  |   await panel.getByLabel('Source series', { exact: true }).selectOption(second.id);
+  94  |   await expect.poll(() => requests.at(-1)!.get('seriesId')).toBe(second.id);
+  95  |   await expect(panel.getByRole('button', { name: 'Export CSV' })).toBeEnabled();
+  96  |   await expect(panel.getByLabel('Statistics reporting period')).toHaveValue('2026-Q1');
+  97  | });
+  98  |
+  99  | test('selection changes discard stale responses, disable exports while loading and recover from authorization rejection', async ({ page }) => {
+  100 |   const { panel } = await setup(page);
+  101 |   let release!: () => void;
+  102 |   const held = new Promise<void>(resolve => { release = resolve; });
+  103 |   let started!: () => void;
+  104 |   const pending = new Promise<void>(resolve => { started = resolve; });
+  105 |   await page.route('**/api/provisional-gad/statistics?*', async r => {
+  106 |     const ids = new URL(r.request().url()).searchParams.get('barangayIds');
+  107 |     if (ids === '[]') { started(); await held; return r.fulfill({ json: { data: { rows: [], totals: { male: 999, female: 999, total: 1998 }, period: '2026', missing: 0 } } }); }
+  108 |     if (ids) return r.fulfill({ status: 403, json: { error: { message: 'One or more selected barangays are unavailable in your authorized source and period.' } } });
+  109 |     return r.fallback();
+  110 |   });
+  111 |   await panel.getByRole('button', { name: 'Clear Selection', exact: true }).click(); await pending;
+  112 |   await expect(panel.getByLabel('Canonical summary')).toHaveCount(0);
+  113 |   await expect(panel.getByRole('button', { name: 'Export CSV' })).toBeDisabled();
+> 114 |   await panel.getByRole('checkbox', { name: 'Synthetic Alpha (A)', exact: true }).check();
+      |                                                                                   ^ Error: locator.check: Test timeout of 90000ms exceeded.
+  115 |   await expect(panel.getByRole('alert')).toContainText('unavailable');
+  116 |   await expect(panel.getByRole('checkbox')).toHaveCount(0);
+  117 |   await panel.getByRole('button', { name: 'Select All', exact: true }).click();
+  118 |   await expect(panel.getByLabel('Canonical summary')).toContainText('37');
+  119 |   release();
+  120 |   await expect(panel.getByLabel('Canonical summary')).not.toContainText('1998');
+  121 | });
+  122 |
+  123 | for (const width of [320, 390, 768, 1024, 1440]) test(`cluster selection is accessible and contained at ${width}px`, async ({ page }) => {
+  124 |   await page.setViewportSize({ width, height: 900 });
+  125 |   const { panel } = await setup(page);
+  126 |   await panel.getByRole('checkbox', { name: 'Synthetic Beta (B)', exact: true }).uncheck();
+  127 |   await expect(panel.getByLabel('Canonical summary')).toContainText('7');
+  128 |   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  129 |   const accessibility = await new AxeBuilder({ page }).include('.provisional-statistics').analyze();
+  130 |   expect(accessibility.violations).toEqual([]);
+  131 |   await page.screenshot({ path: `test-results/r22/cluster-${width}.png`, fullPage: true });
+  132 | });
+  133 |
+```
+
+FIRST FULL RUN FAILURE CONTEXT: existing 390px management test
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: management-refinement.spec.ts >> management pages and forms are usable at 390px
+- Location: tests\browser\management-refinement.spec.ts:18:3
+
+# Error details
+
+```
+Test timeout of 90000ms exceeded.
+```
+
+```
+Error: locator.click: Test timeout of 90000ms exceeded.
+Call log:
+  - waiting for getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true })
+
+```
+
+# Page snapshot
+
+```yaml
+- generic [ref=f4e2]:
+  - generic [ref=f4e3]:
+    - link "Skip to content" [ref=f4e4] [cursor=pointer]:
+      - /url: "#workspace-content"
+    - generic [ref=f4e5]:
+      - banner [ref=f4e6]:
+        - generic [ref=f4e7]:
+          - button "Open navigation" [ref=f4e8] [cursor=pointer]
+          - generic [ref=f4e10]:
+            - paragraph [ref=f4e11]: User Management
+            - paragraph [ref=f4e12]: Personal portal / GAD workspace
+        - button "Account menu" [ref=f4e13] [cursor=pointer]:
+          - generic [ref=f4e17]:
+            - generic [ref=f4e18]: Synthetic tester
+            - generic [ref=f4e19]: System Admin
+      - main [ref=f4e22]:
+        - generic [ref=f4e23]:
+          - generic [ref=f4e24]:
+            - generic [ref=f4e25]:
+              - heading "User Management" [level=1] [ref=f4e26]
+              - paragraph [ref=f4e27]: Manage system access and roles
+            - button "Add User" [ref=f4e28]
+          - region "Account data scope" [ref=f4e29]:
+            - paragraph [ref=f4e30]: "Source: system accounts available to your role. Office and account status reflect stored assignments; they do not confirm LGU designation or institutional approval."
+          - generic [ref=f4e31]:
+            - generic [ref=f4e32]:
+              - text: Search users
+              - textbox "Search users" [ref=f4e33]:
+                - /placeholder: Name, email, role or office
+            - generic [ref=f4e34]:
+              - text: Account status
+              - combobox "Account status" [ref=f4e35]:
+                - option "All statuses" [selected]
+                - option "Active"
+                - option "Inactive"
+          - generic [ref=f4e36]:
+            - generic [ref=f4e37]:
+              - heading "System Users" [level=2] [ref=f4e43]
+              - generic [ref=f4e44]: 2 of 2 accounts / 1 active
+            - table "System users" [ref=f4e47]:
+              - rowgroup [ref=f4e48]:
+                - row [ref=f4e49]:
+                  - columnheader "Name" [ref=f4e50]
+                  - columnheader "Email" [ref=f4e51]
+                  - columnheader "Role" [ref=f4e52]
+                  - columnheader "Office" [ref=f4e53]
+                  - columnheader "Status" [ref=f4e54]
+                  - columnheader "Actions" [ref=f4e55]
+              - rowgroup [ref=f4e56]:
+                - row [ref=f4e57]:
+                  - cell "Synthetic Active" [ref=f4e58]
+                  - cell "active@example.test" [ref=f4e59]
+                  - cell "Encoder" [ref=f4e60]
+                  - cell "TEST" [ref=f4e62]
+                  - cell "Active" [ref=f4e63]
+                  - cell [ref=f4e65]:
+                    - button "Edit user Synthetic Active" [ref=f4e66]
+                - row [ref=f4e67]:
+                  - cell "Synthetic Inactive" [ref=f4e68]
+                  - cell "inactive@example.test" [ref=f4e69]
+                  - cell "VIEWER" [ref=f4e70]
+                  - cell "TEST" [ref=f4e72]
+                  - cell "Inactive" [ref=f4e73]
+                  - cell [ref=f4e75]:
+                    - button "Edit user Synthetic Inactive" [ref=f4e76]
+  - region "Notifications alt+T"
+```
+
+# Test source
+
+```ts
+  1   | import { test, expect, Page } from '@playwright/test';
+  2   | import AxeBuilder from '@axe-core/playwright';
+  3   |
+  4   | // Synthetic intercepted responses only; these tests never write live data.
+  5   | const program = { id: 'p1', title: 'Synthetic livelihood program with a readable full title', office: 'Test office', sector: 'Women', fiscalYear: 2026, budgetTarget: 1000, targetMale: 0, targetFemale: 8, actualMale: null, actualFemale: 4, status: 'ACTIVE' };
+  6   | const registry = { id: 'b1', firstName: 'Synthetic', lastName: 'Resident', sex: 'FEMALE', age: 0, barangay: 'Synthetic barangay', sector: 'Women', program: 'Synthetic service', office: null, createdAt: '2026-01-01T00:00:00Z' };
+  7   | const users = [{ id: 'u1', fullName: 'Synthetic Active', email: 'active@example.test', role: 'ENCODER', office: { code: 'TEST' }, isActive: true }, { id: 'u2', name: 'Synthetic Inactive', email: 'inactive@example.test', role: 'VIEWER', office: 'TEST', isActive: false }];
+  8   | async function setup(page: Page, role = 'ADMIN') {
+  9   |   await page.addInitScript(() => localStorage.setItem('tagad_token', 'synthetic-token'));
+  10  |   await page.route(/^https?:\/\/[^/]+\/api\//, route => route.fulfill({ json: { data: [] } }));
+  11  |   await page.route('**/api/auth/me', route => route.fulfill({ json: { data: { id: 'synthetic-admin', role, fullName: 'Synthetic tester', email: 'tester@example.test', office: { code: 'DEFAULT' } } } }));
+  12  |   await page.route('**/api/programs', route => route.fulfill({ json: { data: [program, { ...program, id: 'p2', title: 'Synthetic prior year', fiscalYear: 2025 }] } }));
+  13  |   await page.route('**/api/beneficiaries?*', route => route.fulfill({ json: { data: [registry], pagination: { page: 1, total: 1, totalPages: 1 } } }));
+  14  |   await page.route('**/api/public/barangays', route => route.fulfill({ json: { data: [{ name: 'Synthetic barangay' }] } }));
+  15  |   await page.route('**/api/users', route => route.fulfill({ json: { data: users } }));
+  16  | }
+  17  | for (const width of [320, 390, 768, 1024, 1440]) {
+  18  |   test(`management pages and forms are usable at ${width}px`, async ({ page }) => {
+  19  |     test.setTimeout(90_000); // Four pages and seven axe scans per viewport.
+  20  |     await setup(page); await page.setViewportSize({ width, height: 900 });
+  21  |     for (const [path, heading, action] of [['/programs', 'Program Monitoring', 'New Program'], ['/data-encoding', 'Data Encoding', 'Add Beneficiary'], ['/reports', 'Reports and Exports', ''], ['/users', 'User Management', 'Add User']]) {
+  22  |       await page.goto(path);
+  23  |       await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible();
+  24  |       await expect(page.getByText(/Loading programs|Loading registry records|Loading user accounts/)).toHaveCount(0);
+  25  |       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  26  |       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  27  |       if (width === 320 || width === 1440) await page.screenshot({ path: `test-results/management-${path.slice(1)}-${width}.png`, fullPage: true });
+  28  |       if (action) {
+  29  |         await page.getByRole('button', { name: action, exact: true }).click();
+  30  |         const dialog = page.getByRole('dialog');
+  31  |         await expect(dialog).toBeVisible();
+  32  |         expect(await dialog.evaluate(el => { const r = el.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight && el.scrollWidth <= el.clientWidth; })).toBe(true);
+  33  |         await dialog.getByRole('button', { name: 'Cancel', exact: true }).scrollIntoViewIfNeeded();
+  34  |         await expect(dialog.getByRole('button', { name: 'Cancel', exact: true })).toBeInViewport();
+  35  |         expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+> 36  |         await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+      |                                                                           ^ Error: locator.click: Test timeout of 90000ms exceeded.
+  37  |         await expect(dialog).toHaveCount(0);
+  38  |       }
+  39  |     }
+  40  |   });
+  41  | }
+  42  |
+  43  | test('program filters preserve zero versus missing and editing uses the existing API', async ({ page }) => {
+  44  |   await setup(page); let saved: any;
+  45  |   await page.route('**/api/programs/p1', route => { saved = route.request().postDataJSON(); return route.fulfill({ json: { data: program } }); });
+  46  |   await page.goto('/programs');
+  47  |   await page.getByLabel('Fiscal year', { exact: true }).selectOption('2026');
+  48  |   await expect(page.getByRole('table')).not.toContainText('Synthetic prior year');
+  49  |   await expect(page.getByRole('table')).toContainText('0 / 8');
+  50  |   await expect(page.getByRole('table')).toContainText('Not recorded / 4');
+  51  |   await page.getByLabel('Search programs', { exact: true }).fill('unmatched');
+  52  |   await expect(page.getByRole('table')).toContainText('No programs match these filters.');
+  53  |   await page.getByRole('button', { name: 'Clear filters', exact: true }).click();
+  54  |   await page.getByRole('button', { name: 'Edit program ' + program.title, exact: true }).click();
+  55  |   await page.getByLabel('Program Title').fill('Synthetic edited title');
+  56  |   await page.getByRole('button', { name: 'Save Program', exact: true }).click();
+  57  |   await expect.poll(() => saved?.title).toBe('Synthetic edited title');
+  58  |   expect(saved.year).toBe(2026); expect(saved.office).toBe('Test office');
+  59  | });
+  60  |
+  61  | test('account filters reflect active state; edit preserves office and omitted password', async ({ page }) => {
+  62  |   await setup(page); let saved: any;
+  63  |   await page.route('**/api/users/u1', route => { saved = route.request().postDataJSON(); return route.fulfill({ json: { data: users[0] } }); });
+  64  |   await page.goto('/users');
+  65  |   await expect(page.getByText('2 of 2 accounts / 1 active')).toBeVisible();
+  66  |   await page.getByLabel('Account status', { exact: true }).selectOption('inactive');
+  67  |   await expect(page.getByRole('table')).toContainText('Synthetic Inactive');
+  68  |   await expect(page.getByRole('table')).not.toContainText('Synthetic Active');
+  69  |   await page.getByRole('button', { name: 'Clear filters' }).click();
+  70  |   await page.getByRole('button', { name: 'Edit user Synthetic Active' }).click();
+  71  |   await expect(page.getByLabel('Full Name')).toHaveValue('Synthetic Active');
+  72  |   await expect(page.getByLabel('Office', { exact: false })).toHaveValue('TEST');
+  73  |   await page.getByRole('button', { name: 'Save User', exact: true }).click();
+  74  |   await expect.poll(() => saved?.name).toBe('Synthetic Active');
+  75  |   expect(saved.office).toBe('TEST'); expect(saved).not.toHaveProperty('password');
+  76  | });
+  77  |
+  78  | for (const [path, endpoint, retry, empty] of [['/programs', '**/api/programs', 'Retry programs', 'No programs are recorded'], ['/users', '**/api/users', 'Retry users', 'No users match'], ['/data-encoding', '**/api/beneficiaries?*', 'Retry registry', 'No beneficiary records found']]) {
+  79  |   test(`outage is distinct from empty and retries ${path}`, async ({ page }) => {
+  80  |     await setup(page); let fail = true;
+  81  |     await page.route(endpoint, route => route.fulfill(fail ? { status: 503, json: {} } : { json: { data: [] } }));
+  82  |     await page.goto(path); await expect(page.getByRole('alert')).toContainText('unavailable');
+  83  |     await expect(page.getByRole('table')).toHaveCount(0);
+  84  |     fail = false; await page.getByRole('button', { name: retry, exact: true }).click();
+  85  |     await expect(page.getByRole('table')).toContainText(empty);
+  86  |   });
+  87  | }
+  88  |
+  89  | test('registry latest search wins and missing ownership stays explicit', async ({ page }) => {
+  90  |   await setup(page);
+  91  |   await page.route('**/api/beneficiaries?*', async route => {
+  92  |     const search = new URL(route.request().url()).searchParams.get('search');
+  93  |     if (search === 'old') await new Promise(resolve => setTimeout(resolve, 700));
+  94  |     await route.fulfill({ json: { data: [{ ...registry, firstName: search || 'Initial' }], pagination: { page: 1, total: 1, totalPages: 1 } } });
+  95  |   });
+  96  |   await page.goto('/data-encoding');
+  97  |   await expect(page.getByRole('table')).toContainText('Not recorded');
+  98  |   const search = page.getByRole('textbox', { name: 'Search registry by name' });
+  99  |   const oldRequest = page.waitForRequest(r => r.url().includes('search=old'));
+  100 |   await search.fill('old'); await oldRequest; await search.fill('new');
+  101 |   await expect(page.getByRole('table')).toContainText('new Resident');
+  102 |   await page.waitForTimeout(900);
+  103 |   await expect(page.getByRole('table')).not.toContainText('old Resident');
+  104 | });
+  105 |
+  106 | test('registry editing and pagination retain payload and filter contracts', async ({ page }) => {
+  107 |   await setup(page); let saved: any;
+  108 |   await page.route('**/api/beneficiaries?*', route => {
+  109 |     const params = new URL(route.request().url()).searchParams;
+  110 |     return route.fulfill({ json: { data: [{ ...registry, office: 'TEST' }], pagination: { page: Number(params.get('page')), total: 11, totalPages: 2 } } });
+  111 |   });
+  112 |   await page.route('**/api/beneficiaries/b1', route => { saved = route.request().postDataJSON(); return route.fulfill({ json: { data: registry } }); });
+  113 |   await page.goto('/data-encoding');
+  114 |   await page.getByRole('textbox', { name: 'Search registry by name' }).fill('Synthetic');
+  115 |   const next = page.waitForRequest(r => r.url().includes('/beneficiaries?') && new URL(r.url()).searchParams.get('page') === '2');
+  116 |   await page.getByRole('button', { name: 'Next page', exact: true }).click();
+  117 |   expect(new URL((await next).url()).searchParams.get('search')).toBe('Synthetic');
+  118 |   await page.getByRole('button', { name: 'Edit record Synthetic Resident' }).click();
+  119 |   await page.getByLabel('Last Name').fill('Updated');
+  120 |   await page.getByRole('button', { name: 'Save Record', exact: true }).click();
+  121 |   await expect.poll(() => saved?.lastName).toBe('Updated');
+  122 |   expect(saved.age).toBe('0'); expect(saved.office).toBe('TEST'); expect(saved.barangay).toBe('Synthetic barangay');
+  123 | });
+  124 |
+  125 | test('viewer cannot mutate and failed references do not invent a roster', async ({ page }) => {
+  126 |   await setup(page, 'VIEWER');
+  127 |   await page.goto('/programs'); await expect(page.getByRole('button', { name: /New Program|Edit program|Delete program/ })).toHaveCount(0);
+  128 |   await page.route('**/api/public/barangays', route => route.fulfill({ status: 503, json: {} }));
+  129 |   await page.goto('/data-encoding'); await expect(page.getByRole('button', { name: /Add Beneficiary|Import CSV|Edit record|Archive record/ })).toHaveCount(0);
+  130 |   await expect(page.getByRole('alert')).toContainText('No substitute roster');
+  131 |   await page.getByRole('combobox', { name: 'Filter by barangay' }).click();
+  132 |   await expect(page.getByRole('option')).toHaveCount(1);
+  133 | });
+  134 |
+  135 | test('exports retain fiscal year, registry scope and authorization', async ({ page }) => {
+  136 |   await setup(page); const requests: string[] = [];
+```
+
+FIRST FULL R2.2 RUN (60/62, preserved before final rerun)
+node : [WebServer] (node:32684) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+At line:2 char:64
++ ... ORT='5187'; node node_modules/@playwright/test/cli.js test --workers= ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([WebServer] (no... env being set.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 62 tests using 1 worker
+
+(node:29776) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  1 tests\browser\barangay-clustering.spec.ts:37:1 › all, single, multiple, empty, zero and missing selections synchronize cards, chart, table and export parameters (3.9s)
+  ok  2 tests\browser\barangay-clustering.spec.ts:74:1 › search and native keyboard controls retain hidden selections; source and exact period reset selection (2.8s)
+  x   3 tests\browser\barangay-clustering.spec.ts:99:1 › selection changes discard stale responses, disable exports while loading and recover from authorization rejection (1.5m)
+(node:11324) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  4 tests\browser\barangay-clustering.spec.ts:123:50 › cluster selection is accessible and contained at 320px (3.9s)
+  ok  5 tests\browser\barangay-clustering.spec.ts:123:50 › cluster selection is accessible and contained at 390px (4.5s)
+  ok  6 tests\browser\barangay-clustering.spec.ts:123:50 › cluster selection is accessible and contained at 768px (4.4s)
+  ok  7 tests\browser\barangay-clustering.spec.ts:123:50 › cluster selection is accessible and contained at 1024px (4.5s)
+  ok  8 tests\browser\barangay-clustering.spec.ts:123:50 › cluster selection is accessible and contained at 1440px (4.5s)
+  ok  9 tests\browser\canonical-dashboard.spec.ts:3:1 › canonical dashboard clears stale results, retries and keeps export selection exact (2.8s)
+  ok 10 tests\browser\integration-hardening.spec.ts:18:1 › registry consumes API meta and recovers from archiving the last row on a page (2.1s)
+  ok 11 tests\browser\integration-hardening.spec.ts:42:3 › editor stays locked during save and exposes retryable validation failure: /programs (2.2s)
+  ok 12 tests\browser\integration-hardening.spec.ts:42:3 › editor stays locked during save and exposes retryable validation failure: /data-encoding (2.6s)
+  ok 13 tests\browser\integration-hardening.spec.ts:42:3 › editor stays locked during save and exposes retryable validation failure: /users (2.3s)
+  ok 14 tests\browser\integration-hardening.spec.ts:64:1 › program editing preserves unrecorded counts and rejects negative numeric values (1.8s)
+  ok 15 tests\browser\integration-hardening.spec.ts:78:1 › dashboard clears a barangay selection absent from refreshed authorized data (2.1s)
+  ok 16 tests\browser\integration-hardening.spec.ts:91:1 › export session rejection clears credentials and redirects through shared API handling (1.5s)
+  ok 17 tests\browser\management-refinement.spec.ts:18:3 › management pages and forms are usable at 320px (13.2s)
+  x  18 tests\browser\management-refinement.spec.ts:18:3 › management pages and forms are usable at 390px (1.5m)
+(node:22752) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 19 tests\browser\management-refinement.spec.ts:18:3 › management pages and forms are usable at 768px (11.0s)
+  ok 20 tests\browser\management-refinement.spec.ts:18:3 › management pages and forms are usable at 1024px (11.9s)
+  ok 21 tests\browser\management-refinement.spec.ts:18:3 › management pages and forms are usable at 1440px (12.4s)
+  ok 22 tests\browser\management-refinement.spec.ts:43:1 › program filters preserve zero versus missing and editing uses the existing API (1.9s)
+  ok 23 tests\browser\management-refinement.spec.ts:61:1 › account filters reflect active state; edit preserves office and omitted password (1.7s)
+  ok 24 tests\browser\management-refinement.spec.ts:79:3 › outage is distinct from empty and retries /programs (1.3s)
+  ok 25 tests\browser\management-refinement.spec.ts:79:3 › outage is distinct from empty and retries /users (1.3s)
+  ok 26 tests\browser\management-refinement.spec.ts:79:3 › outage is distinct from empty and retries /data-encoding (1.4s)
+  ok 27 tests\browser\management-refinement.spec.ts:89:1 › registry latest search wins and missing ownership stays explicit (2.4s)
+  ok 28 tests\browser\management-refinement.spec.ts:106:1 › registry editing and pagination retain payload and filter contracts (1.8s)
+  ok 29 tests\browser\management-refinement.spec.ts:125:1 › viewer cannot mutate and failed references do not invent a roster (1.8s)
+  ok 30 tests\browser\management-refinement.spec.ts:135:1 › exports retain fiscal year, registry scope and authorization (1.5s)
+  ok 31 tests\browser\portal-refinement.spec.ts:14:3 › readable portal, accessible navigation and data at 320 (4.7s)
+  ok 32 tests\browser\portal-refinement.spec.ts:14:3 › readable portal, accessible navigation and data at 390 (4.6s)
+  ok 33 tests\browser\portal-refinement.spec.ts:14:3 › readable portal, accessible navigation and data at 768 (4.7s)
+  ok 34 tests\browser\portal-refinement.spec.ts:14:3 › readable portal, accessible navigation and data at 1024 (4.1s)
+  ok 35 tests\browser\portal-refinement.spec.ts:14:3 › readable portal, accessible navigation and data at 1440 (4.2s)
+  ok 36 tests\browser\portal-refinement.spec.ts:64:1 › outage can retry, reporting year survives failure, loading is announced (2.0s)
+  ok 37 tests\browser\portal-refinement.spec.ts:87:1 › empty charts explain zero records without inventing data (1.5s)
+  ok 38 tests\browser\portal-refinement.spec.ts:97:1 › barangay filter keeps chart and table aligned without changing summary scope (1.8s)
+  ok 39 tests\browser\provisional-gad.spec.ts:23:3 › manual preview and confirmation, totals and missing data at 390 (2.9s)
+  ok 40 tests\browser\provisional-gad.spec.ts:23:3 › manual preview and confirmation, totals and missing data at 1280 (3.4s)
+  ok 41 tests\browser\provisional-gad.spec.ts:51:1 › CSV upload errors highlight rows and disable confirmation (1.5s)
+  ok 42 tests\browser\provisional-gad.spec.ts:59:1 › viewer cannot encode; outages remove statistics (1.3s)
+  ok 43 tests\browser\provisional-gad.spec.ts:68:1 › unverified roster blocks entry and expired session hides the workspace (2.7s)
+  ok 44 tests\browser\provisional-gad.spec.ts:79:1 › source provenance and results precede encoding, and empty counts remain missing (1.9s)
+  ok 45 tests\browser\scope-reduction.spec.ts:15:3 › workspace navigation at 390px preserves workflows and marks mapping unavailable (3.0s)
+  ok 46 tests\browser\scope-reduction.spec.ts:15:3 › workspace navigation at 1280px preserves workflows and marks mapping unavailable (2.2s)
+  ok 47 tests\browser\scope-reduction.spec.ts:48:3 › retired generic tools are unavailable for anonymous visitors (5.6s)
+  ok 48 tests\browser\scope-reduction.spec.ts:48:3 › retired generic tools are unavailable for authenticated visitors (7.1s)
+  ok 49 tests\browser\scope-reduction.spec.ts:65:1 › viewer retains workspace access without administration and cannot open users (1.2s)
+  ok 50 tests\browser\scope-reduction.spec.ts:73:1 › anonymous GAD workspace and administration remain protected (4.1s)
+  ok 51 tests\browser\scope-reduction.spec.ts:81:1 › reports disclose template and registry limits and dashboard outage shows no statistics (2.1s)
+  ok 52 tests\browser\scope-reduction.spec.ts:92:1 › review: incomplete successful dashboard payload is unavailable, not measured zero (1.2s)
+  ok 53 tests\browser\scope-reduction.spec.ts:101:1 › report outage does not download a fabricated export (1.3s)
+  ok 54 tests\browser\scope-reduction.spec.ts:113:1 › GAD registry aliases retain beneficiary CSV intake after generic grid retirement (3.9s)
+  ok 55 tests\browser\security-workflows.spec.ts:14:3 › session 401 never restores cached administrative access (695ms)
+  ok 56 tests\browser\security-workflows.spec.ts:14:3 › session 403 never restores cached administrative access (757ms)
+  ok 57 tests\browser\security-workflows.spec.ts:14:3 › session 503 never restores cached administrative access (932ms)
+  ok 58 tests\browser\security-workflows.spec.ts:23:1 › revision requires remarks and sends REVISED lifecycle action (2.2s)
+  ok 59 tests\browser\security-workflows.spec.ts:37:1 › revised plan supports resubmission through submit endpoint (1.7s)
+  ok 60 tests\browser\security-workflows.spec.ts:46:1 › MOV list and multipart upload use the authenticated backend (2.0s)
+  ok 61 tests\browser\security-workflows.spec.ts:65:3 › logout 200 communicates server confirmation accurately (1.1s)
+  ok 62 tests\browser\security-workflows.spec.ts:65:3 › logout 503 communicates server confirmation accurately (1.4s)
+
+
+  1) tests\browser\barangay-clustering.spec.ts:99:1 › selection changes discard stale responses, disable exports while loading and recover from authorization rejection
+
+    Test timeout of 90000ms exceeded.
+
+    Error: locator.check: Test timeout of 90000ms exceeded.
+    Call log:
+      - waiting for locator('.provisional-statistics').getByRole('checkbox', { name: 'Synthetic Alpha (A)', exact: true })
+        - locator resolved to <input checked type="checkbox" class="h-4 w-4 shrink-0"/>
+      - attempting click action
+        - waiting for element to be visible, enabled and stable
+        - element is visible, enabled and stable
+        - scrolling into view if needed
+        - done scrolling
+        - performing click action
+        - click action done
+        - waiting for scheduled navigations to finish
+        - navigations have finished
+
+
+      112 |   await expect(panel.getByLabel('Canonical summary')).toHaveCount(0);
+      113 |   await expect(panel.getByRole('button', { name: 'Export CSV' })).toBeDisabled();
+    > 114 |   await panel.getByRole('checkbox', { name: 'Synthetic Alpha (A)', exact: true }).check();
+          |                                                                                   ^
+      115 |   await expect(panel.getByRole('alert')).toContainText('unavailable');
+      116 |   await expect(panel.getByRole('checkbox')).toHaveCount(0);
+      117 |   await panel.getByRole('button', { name: 'Select All', exact: true }).click();
+        at C:\Users\admin\Documents\TAGAD-FOUNDATION\frontend\tests\browser\barangay-clustering.spec.ts:114:83
+
+    Error Context: test-results\barangay-clustering-select-9cc3d-rom-authorization-rejection\error-context.md
+
+  2) tests\browser\management-refinement.spec.ts:18:3 › management pages and forms are usable at 390px
+
+    Test timeout of 90000ms exceeded.
+
+    Error: locator.click: Test timeout of 90000ms exceeded.
+    Call log:
+      - waiting for getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true })
+
+
+      34 |         await expect(dialog.getByRole('button', { name: 'Cancel', exact: true })).toBeInViewport();
+      35 |         expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    > 36 |         await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+         |                                                                           ^
+      37 |         await expect(dialog).toHaveCount(0);
+      38 |       }
+      39 |     }
+        at C:\Users\admin\Documents\TAGAD-FOUNDATION\frontend\tests\browser\management-refinement.spec.ts:36:75
+
+    Error Context: test-results\management-refinement-mana-19536-d-forms-are-usable-at-390px\error-context.md
+
+  2 failed
+    tests\browser\barangay-clustering.spec.ts:99:1 › selection changes discard stale responses, disable exports while loading and recover from authorization rejection
+    tests\browser\management-refinement.spec.ts:18:3 › management pages and forms are usable at 390px
+  60 passed (6.4m)
+
+
+FOCUSED RACE / UNCHANGED MANAGEMENT RECHECK
+node : [WebServer] (node:28368) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+At line:2 char:64
++ ... ORT='5187'; node node_modules/@playwright/test/cli.js test --grep 'se ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([WebServer] (no... env being set.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 2 tests using 1 worker
+
+(node:33432) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 tests\browser\barangay-clustering.spec.ts:99:1 › selection changes discard stale responses, disable exports while loading and recover from authorization rejection (2.6s)
+  ok 2 tests\browser\management-refinement.spec.ts:18:3 › management pages and forms are usable at 390px (12.3s)
+
+  2 passed (20.4s)
+
+
+FINAL FULL INTERCEPTED BROWSER RUN
+node : [WebServer] (node:26368) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+At line:2 char:383
++ ... rgetExit }; node node_modules/@playwright/test/cli.js test --workers= ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([WebServer] (no... env being set.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 62 tests using 1 worker
+
+(node:35312) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  1 tests\browser\barangay-clustering.spec.ts:37:1 › all, single, multiple, empty, zero and missing selections synchronize cards, chart, table and export parameters (3.6s)
+  ok  2 tests\browser\barangay-clustering.spec.ts:74:1 › search and native keyboard controls retain hidden selections; source and exact period reset selection (2.8s)
+  ok  3 tests\browser\barangay-clustering.spec.ts:99:1 › selection changes discard stale responses, disable exports while loading and recover from authorization rejection (2.4s)
+  ok  4 tests\browser\barangay-clustering.spec.ts:136:50 › cluster selection is accessible and contained at 320px (3.7s)
+  ok  5 tests\browser\barangay-clustering.spec.ts:136:50 › cluster selection is accessible and contained at 390px (3.4s)
+  ok  6 tests\browser\barangay-clustering.spec.ts:136:50 › cluster selection is accessible and contained at 768px (3.7s)
+  ok  7 tests\browser\barangay-clustering.spec.ts:136:50 › cluster selection is accessible and contained at 1024px (3.7s)
+  ok  8 tests\browser\barangay-clustering.spec.ts:136:50 › cluster selection is accessible and contained at 1440px (3.9s)
+  ok  9 tests\browser\canonical-dashboard.spec.ts:3:1 › canonical dashboard clears stale results, retries and keeps export selection exact (2.3s)
+  ok 10 tests\browser\integration-hardening.spec.ts:18:1 › registry consumes API meta and recovers from archiving the last row on a page (2.0s)
+  ok 11 tests\browser\integration-hardening.spec.ts:42:3 › editor stays locked during save and exposes retryable validation failure: /programs (2.5s)
+  ok 12 tests\browser\integration-hardening.spec.ts:42:3 › editor stays locked during save and exposes retryable validation failure: /data-encoding (2.4s)
+  ok 13 tests\browser\integration-hardening.spec.ts:42:3 › editor stays locked during save and exposes retryable validation failure: /users (2.3s)
+  ok 14 tests\browser\integration-hardening.spec.ts:64:1 › program editing preserves unrecorded counts and rejects negative numeric values (2.2s)
+  ok 15 tests\browser\integration-hardening.spec.ts:78:1 › dashboard clears a barangay selection absent from refreshed authorized data (1.9s)
+  ok 16 tests\browser\integration-hardening.spec.ts:91:1 › export session rejection clears credentials and redirects through shared API handling (1.3s)
+  ok 17 tests\browser\management-refinement.spec.ts:18:3 › management pages and forms are usable at 320px (11.2s)
+  ok 18 tests\browser\management-refinement.spec.ts:18:3 › management pages and forms are usable at 390px (11.0s)
+  ok 19 tests\browser\management-refinement.spec.ts:18:3 › management pages and forms are usable at 768px (10.6s)
+  ok 20 tests\browser\management-refinement.spec.ts:18:3 › management pages and forms are usable at 1024px (11.3s)
+  ok 21 tests\browser\management-refinement.spec.ts:18:3 › management pages and forms are usable at 1440px (12.4s)
+  ok 22 tests\browser\management-refinement.spec.ts:43:1 › program filters preserve zero versus missing and editing uses the existing API (1.8s)
+  ok 23 tests\browser\management-refinement.spec.ts:61:1 › account filters reflect active state; edit preserves office and omitted password (1.7s)
+  ok 24 tests\browser\management-refinement.spec.ts:79:3 › outage is distinct from empty and retries /programs (1.4s)
+  ok 25 tests\browser\management-refinement.spec.ts:79:3 › outage is distinct from empty and retries /users (1.3s)
+  ok 26 tests\browser\management-refinement.spec.ts:79:3 › outage is distinct from empty and retries /data-encoding (1.4s)
+  ok 27 tests\browser\management-refinement.spec.ts:89:1 › registry latest search wins and missing ownership stays explicit (2.4s)
+  ok 28 tests\browser\management-refinement.spec.ts:106:1 › registry editing and pagination retain payload and filter contracts (1.8s)
+  ok 29 tests\browser\management-refinement.spec.ts:125:1 › viewer cannot mutate and failed references do not invent a roster (1.7s)
+  ok 30 tests\browser\management-refinement.spec.ts:135:1 › exports retain fiscal year, registry scope and authorization (1.4s)
+  ok 31 tests\browser\portal-refinement.spec.ts:14:3 › readable portal, accessible navigation and data at 320 (4.9s)
+  ok 32 tests\browser\portal-refinement.spec.ts:14:3 › readable portal, accessible navigation and data at 390 (3.7s)
+  ok 33 tests\browser\portal-refinement.spec.ts:14:3 › readable portal, accessible navigation and data at 768 (4.5s)
+  ok 34 tests\browser\portal-refinement.spec.ts:14:3 › readable portal, accessible navigation and data at 1024 (4.3s)
+  ok 35 tests\browser\portal-refinement.spec.ts:14:3 › readable portal, accessible navigation and data at 1440 (3.9s)
+  ok 36 tests\browser\portal-refinement.spec.ts:64:1 › outage can retry, reporting year survives failure, loading is announced (1.9s)
+  ok 37 tests\browser\portal-refinement.spec.ts:87:1 › empty charts explain zero records without inventing data (1.6s)
+  ok 38 tests\browser\portal-refinement.spec.ts:97:1 › barangay filter keeps chart and table aligned without changing summary scope (1.9s)
+  ok 39 tests\browser\provisional-gad.spec.ts:23:3 › manual preview and confirmation, totals and missing data at 390 (3.0s)
+  ok 40 tests\browser\provisional-gad.spec.ts:23:3 › manual preview and confirmation, totals and missing data at 1280 (3.4s)
+  ok 41 tests\browser\provisional-gad.spec.ts:51:1 › CSV upload errors highlight rows and disable confirmation (1.8s)
+  ok 42 tests\browser\provisional-gad.spec.ts:59:1 › viewer cannot encode; outages remove statistics (1.3s)
+  ok 43 tests\browser\provisional-gad.spec.ts:68:1 › unverified roster blocks entry and expired session hides the workspace (2.4s)
+  ok 44 tests\browser\provisional-gad.spec.ts:79:1 › source provenance and results precede encoding, and empty counts remain missing (1.7s)
+  ok 45 tests\browser\scope-reduction.spec.ts:15:3 › workspace navigation at 390px preserves workflows and marks mapping unavailable (2.5s)
+  ok 46 tests\browser\scope-reduction.spec.ts:15:3 › workspace navigation at 1280px preserves workflows and marks mapping unavailable (2.1s)
+  ok 47 tests\browser\scope-reduction.spec.ts:48:3 › retired generic tools are unavailable for anonymous visitors (5.5s)
+  ok 48 tests\browser\scope-reduction.spec.ts:48:3 › retired generic tools are unavailable for authenticated visitors (7.0s)
+  ok 49 tests\browser\scope-reduction.spec.ts:65:1 › viewer retains workspace access without administration and cannot open users (1.2s)
+  ok 50 tests\browser\scope-reduction.spec.ts:73:1 › anonymous GAD workspace and administration remain protected (3.4s)
+  ok 51 tests\browser\scope-reduction.spec.ts:81:1 › reports disclose template and registry limits and dashboard outage shows no statistics (1.9s)
+  ok 52 tests\browser\scope-reduction.spec.ts:92:1 › review: incomplete successful dashboard payload is unavailable, not measured zero (1.1s)
+  ok 53 tests\browser\scope-reduction.spec.ts:101:1 › report outage does not download a fabricated export (1.1s)
+  ok 54 tests\browser\scope-reduction.spec.ts:113:1 › GAD registry aliases retain beneficiary CSV intake after generic grid retirement (4.0s)
+  ok 55 tests\browser\security-workflows.spec.ts:14:3 › session 401 never restores cached administrative access (624ms)
+  ok 56 tests\browser\security-workflows.spec.ts:14:3 › session 403 never restores cached administrative access (811ms)
+  ok 57 tests\browser\security-workflows.spec.ts:14:3 › session 503 never restores cached administrative access (775ms)
+  ok 58 tests\browser\security-workflows.spec.ts:23:1 › revision requires remarks and sends REVISED lifecycle action (2.6s)
+  ok 59 tests\browser\security-workflows.spec.ts:37:1 › revised plan supports resubmission through submit endpoint (1.7s)
+  ok 60 tests\browser\security-workflows.spec.ts:46:1 › MOV list and multipart upload use the authenticated backend (1.8s)
+  ok 61 tests\browser\security-workflows.spec.ts:65:3 › logout 200 communicates server confirmation accurately (1.2s)
+  ok 62 tests\browser\security-workflows.spec.ts:65:3 › logout 503 communicates server confirmation accurately (1.1s)
+
+  62 passed (3.4m)
+
+
+FINAL BACKEND FOCUSED RESULTS
+  duration_ms: 199.337
+  type: 'test'
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1792.5481
+
+FULL BACKEND SUMMARY
+  duration_ms: 365.1549
+  type: 'suite'
+  ...
+1..111
+# tests 285
+# suites 70
+# pass 285
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 87734.6047
+
+FRONTEND UNIT SUMMARY
+  duration_ms: 0.4092
+  type: 'test'
+  ...
+1..19
+# tests 19
+# suites 0
+# pass 19
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2830.7432
+
+REAL POSTGRESQL / BROWSER CHECKS
+PASS manual create persists counts, explicit owner, creator and atomic audit
+PASS totals, missing barangays and empty periods never fabricate zeros
+PASS CSV preview/commit preserves file provenance and source
+PASS XLSX preview/commit and row numbers
+PASS all invalid count types, empty values, overflow and invalid references rejected
+PASS persisted and within-file duplicates block all writes
+PASS concurrent submissions yield one record and one audit
+PASS confirmation binding rejects tampering, other actors and absent confirmation
+PASS viewer and cross-office write/read restrictions
+PASS ownership remains stable when creator changes office
+PASS audit failure rolls back the entire multi-row batch
+PASS database checks enforce counts and matching series ownership
+PASS synthetic roster is excluded outside isolated test mode
+PASS anonymous routes rejected and no public route exists
+PASS HTTP CSV and XLSX upload preview and confirmed atomic commit
+PASS distinct source series never combine and revoked references invalidate previews
+PASS HTTP manual preview/commit and duplicate response
+PASS canonical CSV matches HTTP statistics for manual, CSV, XLSX and empty periods
+PASS CSV scope, exact selection, formula protection and audit failure deny disclosure
+PASS R2.2 real PostgreSQL selections and CSV preserve totals, coverage, zero, missing and source/period isolation
+PASS R2.2 HTTP filters reject ambiguous IDs and mixed unauthorized selections without export audits
+BROWSER PASS manual: save, automatic period refresh, dashboard, chart tooltip, table and CSV = 12/13/25
+BROWSER PASS csv: save, automatic period refresh, dashboard, chart tooltip, table and CSV = 12/13/25
+BROWSER PASS xlsx: save, automatic period refresh, dashboard, chart tooltip, table and CSV = 12/13/25
+BROWSER PASS R2.2 all: selected table rows, chart, summary and downloaded CSV agree
+BROWSER PASS R2.2 single: selected table rows, chart, summary and downloaded CSV agree
+BROWSER PASS R2.2 zero: selected table rows, chart, summary and downloaded CSV agree
+BROWSER PASS R2.2 empty: selected table rows, chart, summary and downloaded CSV agree
+BROWSER PASS R2.2 multiple: selected table rows, chart, summary and downloaded CSV agree
+BROWSER PASS R2.2 live cluster layouts at 320/390/768/1024/1440 pixels
+BROWSER PASS reload, responsive 390/1280 layouts and no runtime errors
+PASS real browser manual/CSV/XLSX saves refresh dashboard, chart, table and export
+PASS HTTP malformed uploads return validation errors
+PASS Data API grants and RLS exclude every provisional table
+PASS database outage is explicit and never substitutes fixtures
+QUALIFICATION PASSED: 25 scenarios, disposable PostgreSQL, synthetic data only.
+waiting for server to shut down..... done
+server stopped
+
+LOG SHA-256 HASHES (original local bytes)
+r22-backend-build.log  64A11811F4E35A0C0FD704F4F1136E12078D8B87670212C3A9FE435EC6D75ABC
+r22-backend-focused.log  1FC57B4F20EACA2EE912A15693B025404E96301E32B9D8CB958DE4FB8684233A
+r22-backend-focused-final.log  E115EA606BE0B05843A104A247F4B0D6645CF142413375930EED58C2C56275D4
+r22-backend-full.log  732E899B535AECCCA22B2E5D3FEC0A116217DED02AE142DC0E832E1004E92647
+r22-backend-typecheck.log  F9287B4540BB65466B31972E3CAD7C286D60F8DA248B3B71BEF1FCDC90B04324
+r22-backend-typecheck-final.log  F9287B4540BB65466B31972E3CAD7C286D60F8DA248B3B71BEF1FCDC90B04324
+r22-baseline-browser.log  A015505E8D966A0F4BC4E94A47D1E5ED9D87032CEA28BE4003CA73893A7DBFCC
+r22-browser-final.log  C9DEEB7982A1FA4B1A984FA36DA48D63EC71889CFB034CF20839DA06FC957553
+r22-browser-focused.log  4973994A725CED9CE5C9CF0C351A8DAD442B6CC76014CF8ABF87665A97AAD633
+r22-browser-focused-recheck.log  D959C14DA0BA52108458FB78E9F88544A3B7D7F2537721C7F60F94719266DBE7
+r22-browser-full.log  64D7D43124126990AEECE6BF33EA34B11BDC63CE0DEC5C0C00BD95FC0C20CDB5
+r22-browser-race-recheck.log  012F347124B04CBCEFE07B805BD1766D7D2AB3ADFF8D56A04090EACB0336CA37
+r22-frontend-build.log  7C7D1AB58A3E9582898C95171F86BAEE92408813B1F17F82B3705D767ED28558
+r22-frontend-build-final.log  EC62E39F0B5D4BF52BB304ABFA8DC092DC0075EA0728DEB55CD590DB8FC92130
+r22-frontend-typecheck.log  1FCAB2C060E5A7A3F8985670EFEF8B0303F58C6A1DCFB3B1379F89F42CF8FF77
+r22-frontend-typecheck-final.log  1FCAB2C060E5A7A3F8985670EFEF8B0303F58C6A1DCFB3B1379F89F42CF8FF77
+r22-frontend-unit.log  EDBA0DF216DA4C15E7D31F177E791355528FA7E25711D7871266AC3CF0408F81
+r22-postgres-qualification.log  227E98A7CD7AE10F542CFE40452237B6AEDDF278FA19DC5B66CB91886C415ECC

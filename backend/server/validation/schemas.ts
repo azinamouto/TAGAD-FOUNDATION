@@ -88,6 +88,7 @@ export const createProgramSchema = z.object({
   sector: z.string().min(1, { message: 'Sector is required' }),
   fiscalYear: z.coerce.number().int().min(2000).max(2100),
   officeId: z.string().optional(),
+  office: z.string().trim().optional(),
   status: z.enum(['DRAFT', 'ACTIVE', 'COMPLETED', 'CANCELLED']).default('ACTIVE'),
   budgetTarget: z.coerce.number().min(0).default(0),
   budgetActual: z.coerce.number().min(0).default(0),
@@ -96,6 +97,11 @@ export const createProgramSchema = z.object({
   actualMale: z.coerce.number().int().min(0).default(0),
   actualFemale: z.coerce.number().int().min(0).default(0),
 });
+
+// Compatibility forms use year/budget; validate after translating those aliases.
+export const legacyCreateProgramSchema = z.preprocess((value: any) => value && typeof value === 'object' ? {
+  ...value, fiscalYear: value.fiscalYear ?? value.year, budgetTarget: value.budgetTarget ?? value.budget,
+} : value, createProgramSchema);
 
 export const updateProgramSchema = createProgramSchema.extend({
   status: createProgramSchema.shape.status.unwrap(),

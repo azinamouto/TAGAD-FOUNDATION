@@ -68,8 +68,9 @@ a dist/ server artifact. Use the source runtime below.
 ## Database preparation
 
 Take and verify a backup first. SQL changes live in backend/supabase/migrations/;
-`npm run db:migrate` invokes Prisma's migration engine and is NOT a substitute
-for applying these Supabase SQL files. Compare actual deployed schema/history
+`npm run db:migrate` deliberately fails with migration guidance because no Prisma
+migration history exists. Run `npm run db:check` for a read-only check of required
+tables and columns. Compare actual deployed schema/history
 before applying new migrations. Existing legacy migrations and the current
 Prisma schema must not be assumed interchangeable.
 

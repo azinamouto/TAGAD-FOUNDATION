@@ -33,6 +33,7 @@ api.interceptors.response.use(
           path.startsWith('/barangay-statistics') ||
           path.startsWith('/beneficiaries') ||
           path.startsWith('/reports') ||
+          path.startsWith('/legacy/') ||
           path.startsWith('/users');
 
         if (isAuthRoute && path !== '/login') {

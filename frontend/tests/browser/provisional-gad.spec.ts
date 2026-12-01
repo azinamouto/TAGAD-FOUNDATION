@@ -2,6 +2,7 @@ import { test, expect, Page } from '@playwright/test';
 const series = { id: 'synthetic-series', code: 'SYNTH', name: 'Synthetic source', sourceReference: 'Synthetic only', owningOfficeId: 'synthetic-office' };
 const row = { barangay_code: 'SYNTH-1', period: '2026', male: 3, female: 4, source_reference: 'Synthetic source' };
 async function setup(page: Page, canWrite = true, references = true) {
+  await page.route('**/api/provisional-gad/periods?*', route => route.fulfill({ json: { data: ['2026'] } }));
   await page.addInitScript(() => localStorage.setItem('tagad_token', 'synthetic-token'));
   await page.route('**/api/auth/me', route => route.fulfill({ json: { data: { id: 'synthetic-user', role: canWrite ? 'ENCODER' : 'VIEWER', fullName: 'Synthetic tester', email: 'fixture@example.test' } } }));
   await page.route('**/api/provisional-gad/context', route => route.fulfill({ json: { data: {

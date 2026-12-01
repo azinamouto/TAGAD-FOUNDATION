@@ -1,6 +1,6 @@
 import prisma, { isDatabaseConnected } from '../lib/prisma';
 import { Sex, Role } from '@prisma/client';
-import { AppError, NotFoundError, OfficeScopeError, ForbiddenError } from '../lib/errors';
+import { AppError, NotFoundError, OfficeScopeError, ForbiddenError, ValidationError } from '../lib/errors';
 import { AuditService } from './AuditService';
 import { Request } from 'express';
 
@@ -267,7 +267,8 @@ export class BeneficiaryService {
       const foundOffice = await prisma.office.findFirst({
         where: { OR: [{ code: data.office }, { name: data.office }] },
       });
-      if (foundOffice) effectiveOfficeId = foundOffice.id;
+      if (!foundOffice) throw new ValidationError('Select an existing office. The supplied office was not found.');
+      effectiveOfficeId = foundOffice.id;
     }
 
     let resolvedBarangayId = data.barangayId;
@@ -279,8 +280,7 @@ export class BeneficiaryService {
     }
 
     if (!resolvedBarangayId) {
-      const defaultBrgy = await prisma.barangay.findFirst();
-      resolvedBarangayId = defaultBrgy?.id;
+      throw new ValidationError('Select an existing barangay. The supplied barangay was not found.');
     }
 
     const beneficiary = await prisma.$transaction(async (tx) => {

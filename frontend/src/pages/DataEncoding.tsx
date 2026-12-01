@@ -90,7 +90,9 @@ const DataEncoding: React.FC = () => {
     try {
       const response = await api.get('/public/barangays');
       if (!Array.isArray(response.data?.data)) throw new Error('Invalid references');
-      setBarangayList(response.data.data.map((b: any) => b.name));
+      const names = response.data.data.map((b: any) => b.barangayName ?? b.name);
+      if (names.some((name: unknown) => typeof name !== 'string' || !name.trim())) throw new Error('Invalid reference label');
+      setBarangayList(names);
     } catch {
       setBarangayList([]);
       setReferenceError('Barangay references are unavailable. No substitute roster is shown.');

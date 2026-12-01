@@ -204,8 +204,7 @@ export class ProgramService {
     }
 
     if (!effectiveOfficeId) {
-      const defaultOffice = await prisma.office.findFirst();
-      effectiveOfficeId = defaultOffice?.id;
+      throw new AppError('Select an existing office. The supplied office was not found.', 422, 'INVALID_REFERENCE');
     }
 
     const program = await prisma.$transaction(async (tx) => {
