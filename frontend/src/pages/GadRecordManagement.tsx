@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import api from '../api/axios';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
@@ -20,20 +20,24 @@ const errorMessage = (e: any) => e.response?.data?.error?.message || 'Request fa
 
 export default function GadRecordManagement() {
   const { user } = useAuth();
+  const [params] = useSearchParams();
   const [context, setContext] = useState<Series[] | null>(null);
   const [contextError, setContextError] = useState('');
   const [contextRefresh, setContextRefresh] = useState(0);
-  const [seriesId, setSeriesId] = useState('');
-  const [period, setPeriod] = useState('');
-  const [barangayId, setBarangayId] = useState('');
+  const [seriesId, setSeriesId] = useState(() => params.get('seriesId') || '');
+  const [period, setPeriod] = useState(() => params.get('period') || '');
+  const [barangayId, setBarangayId] = useState(() => params.get('barangayId') || '');
+  const [searchDraft, setSearchDraft] = useState('');
+  const [search, setSearch] = useState('');
+  const [cluster, setCluster] = useState(() => params.get('barangayIds'));
   const [origin, setOrigin] = useState('');
-  const [batchId, setBatchId] = useState('');
+  const [batchId, setBatchId] = useState(() => params.get('batchId') || '');
   const [mode, setMode] = useState<'records' | 'imports'>('records');
   const [page, setPage] = useState(1);
   const [refresh, setRefresh] = useState(0);
   const [response, setResponse] = useState<{ key: string; data?: Result; error?: string } | null>(null);
   const [options, setOptions] = useState<{ seriesId: string; rows: Barangay[] } | null>(null);
-  const key = JSON.stringify([user?.id, seriesId, period, barangayId, origin, batchId, mode, page, refresh]);
+  const key = JSON.stringify([user?.id, seriesId, period, barangayId, origin, batchId, cluster, search, mode, page, refresh]);
   const current = response?.key === key ? response : null;
   const validPeriod = !period || /^\d{4}(?:-(?:Q[1-4]|0[1-9]|1[0-2]))?$/.test(period);
   const data = current?.data;
@@ -49,7 +53,7 @@ export default function GadRecordManagement() {
     if (!selectedSeries || !validPeriod) return;
     const controller = new AbortController();
     api.get('/provisional-gad/' + mode, { signal: controller.signal, params: {
-      seriesId, ...(period ? { period } : {}), ...(barangayId ? { barangayId } : {}), ...(origin ? { origin } : {}), ...(batchId ? { batchId } : {}), page, limit: 20,
+      seriesId, ...(cluster === null ? {} : { barangayIds: cluster }), ...(search ? { search } : {}), ...(period ? { period } : {}), ...(barangayId ? { barangayId } : {}), ...(origin ? { origin } : {}), ...(batchId ? { batchId } : {}), page, limit: 20,
     } }).then(r => { if (!controller.signal.aborted) {
       setResponse({ key, data: r.data.data }); setOptions({ seriesId, rows: r.data.data.availableBarangays });
     } }).catch(e => { if (!controller.signal.aborted) {
@@ -67,14 +71,14 @@ export default function GadRecordManagement() {
   return <div className="analytics-dashboard min-w-0">
     <header className="dashboard-intro"><div><p className="dashboard-eyebrow">GAD INTERNAL WORKSPACE</p><h1>Record management</h1>
       <p className="mt-2 text-muted-foreground">Review persisted source-series counts and their provenance within your authorized office and barangay scope.</p>
-      <div className="mt-3 flex flex-wrap gap-4"><Link className="analytics-text-link" to="/barangay-statistics">Enter or import counts</Link><Link className="analytics-text-link" to="/dashboard">View dashboard</Link></div>
+      <div className="mt-3 flex flex-wrap gap-4"><Link className="analytics-text-link" to="/data-encoding">Enter or import counts</Link><Link className="analytics-text-link" to="/dashboard">View dashboard</Link></div>
     </div></header>
     <p className="rounded border p-4">Corrections are disabled pending approved correction roles, source ownership and review rules (D02, D08, D09). Existing records and counts are retained.</p>
     {contextError && <p role="alert">{contextError} <Button onClick={() => setContextRefresh(n => n + 1)}>Retry source series</Button></p>}
     {!context && !contextError && <p role="status">Loading source series…</p>}
     {context && <section className="analytics-panel space-y-4" aria-label="Record filters">
       <div className="grid gap-4 md:grid-cols-2">
-        <label>Source series<select className={fieldStyle} value={seriesId} onChange={e => filter(() => { setSeriesId(e.target.value); setBarangayId(''); })}>
+        <label>Source series<select className={fieldStyle} value={seriesId} onChange={e => filter(() => { setSeriesId(e.target.value); setBarangayId(''); setCluster(null); })}>
           <option value="">Select one source series</option>{context.map(series => <option key={series.id} value={series.id}>{series.code} — {series.name}</option>)}
         </select></label>
         <label>Reporting period<Input placeholder="All periods, or YYYY / YYYY-Q1 / YYYY-MM" value={period} onChange={e => filter(() => setPeriod(e.target.value))} /></label>
@@ -85,6 +89,12 @@ export default function GadRecordManagement() {
           <option value="">All recorded origins</option>{Object.entries(originLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select></label>
       </div>
+      <form className="flex flex-wrap items-end gap-3" onSubmit={e => { e.preventDefault(); filter(() => setSearch(searchDraft.trim())); }}>
+        <label className="min-w-0 flex-1">Search records<Input type="search" maxLength={200} value={searchDraft} onChange={e => setSearchDraft(e.target.value)} placeholder="Barangay name/code, source reference or filename" /></label>
+        <Button type="submit">Search</Button>
+        {search && <Button type="button" variant="outline" onClick={() => filter(() => { setSearch(''); setSearchDraft(''); })}>Clear search</Button>}
+      </form>
+      {search && <p>Applied search: {search}</p>}
       {!validPeriod && <p role="alert">Use YYYY, YYYY-Q1 to Q4, or YYYY-MM. Leave blank for all periods.</p>}
       <p className="text-sm text-muted-foreground">Periods are matched exactly; records across periods are listed separately, never summed. Origin is based on the stored filename; no filename does not prove a legacy record was entered manually.</p>
       {selectedSeries && <p className="break-words">Source reference: {selectedSeries.sourceReference}<br />Owning office reference: {selectedSeries.owningOfficeId}</p>}
@@ -96,6 +106,7 @@ export default function GadRecordManagement() {
         <Button variant={mode === 'imports' ? 'default' : 'outline'} aria-pressed={mode === 'imports'} onClick={() => filter(() => setMode('imports'))}>Import history</Button>
         <Button variant="outline" disabled={!selectedSeries || !validPeriod} onClick={() => setRefresh(n => n + 1)}>Refresh records</Button>
       </div>
+      {cluster !== null && <p>Limited to the barangay selection opened from statistics. <Button variant="outline" onClick={() => { setCluster(null); setPage(1); }}>Show all authorized barangays</Button></p>}
       {batchId && <p className="break-all">Batch: {batchId} <Button variant="outline" onClick={() => { setBatchId(''); setPage(1); }}>Clear batch filter</Button></p>}
       {mode === 'imports' && <p>Only file-backed persisted activity is available. Failed, cancelled and preview-only attempts were not stored. Record counts and timestamps reflect only rows matching your filters and access; they may represent part of a batch.</p>}
       {!selectedSeries && <p>Select a source series to review its records.</p>}

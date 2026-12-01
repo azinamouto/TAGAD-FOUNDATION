@@ -8,9 +8,11 @@ test('management filters reject ambiguous, unbounded and malformed input', () =>
   assert.deepEqual(managementFilters({ seriesId }), { seriesId, page: 1, limit: 20 });
   for (const patch of [{ seriesId: [seriesId] }, { period: '2026\n' }, { period: '2026-Q5' }, { period: ['2026'] },
     { page: '0' }, { page: '-1' }, { page: '1.5' }, { page: '1e2' }, { page: '100001' }, { limit: '101' }, { limit: 20 },
-    { origin: 'all' }, { barangayId: 'bad' }, { batchId: 'bad' }, { owningOfficeId: seriesId }]) {
+    { search: '' }, { search: 'x'.repeat(201) }, { search: ['x'] }, { origin: 'all' }, { barangayId: 'bad' }, { batchId: 'bad' }, { owningOfficeId: seriesId }]) {
     assert.throws(() => managementFilters({ seriesId, ...patch }), /Use one source/);
   }
+  assert.deepEqual(managementFilters({ seriesId, barangayIds: '[]' }).barangayIds, []);
+  assert.throws(() => managementFilters({ seriesId, barangayIds: '["bad"]' }));
   for (const period of ['2026', '2026-Q1', '2026-01']) assert.equal(managementFilters({ seriesId, period, page: '2', limit: '100' }).period, period);
 });
 test('origin describes recorded filename only, including legacy unknown extensions', () => {
@@ -44,7 +46,7 @@ test('paged record reads retain office/barangay scope and expose only authorized
     provisionalGadSeries: { findUnique: async () => ({ id: seriesId, owningOfficeId: 'office' }) },
     provisionalGadReference: { findMany: async () => [] },
     provisionalGadEntry: {
-      count: async ({ where }: any) => { assert.equal(where.owningOfficeId, 'office'); assert.equal(where.barangayId, 'assigned'); assert.equal(where.period, '2026'); return 21; },
+      count: async ({ where }: any) => { assert.equal(where.owningOfficeId, 'office'); assert.equal(where.barangayId, 'assigned'); assert.equal(where.period, '2026'); assert.ok(where.AND.some((part: any) => part.OR?.some((term: any) => term.sourceReference?.contains === 'needle'))); return 21; },
       findMany: async ({ where, distinct, take, skip, orderBy }: any) => {
         assert.equal(where.seriesId, seriesId); assert.equal(where.barangayId, 'assigned'); assert.equal(where.owningOfficeId, 'office');
         if (distinct) return [];
@@ -57,6 +59,6 @@ test('paged record reads retain office/barangay scope and expose only authorized
     } },
   };
   db.$transaction = (fn: any, options: any) => { assert.equal(options.isolationLevel, 'RepeatableRead'); return fn(db); };
-  const result = await new ProvisionalGadService(db).records('actor', { seriesId, page: '2', period: '2026' });
+  const result = await new ProvisionalGadService(db).records('actor', { seriesId, page: '2', period: '2026', search: 'needle' });
   assert.equal(result.correctionsEnabled, false); assert.equal(result.rows[0].creationAudit, null); assert.equal(result.pagination.totalPages, 2);
 });

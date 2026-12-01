@@ -265,13 +265,19 @@ export class ProvisionalGadService {
     const options = new Map(references.map(ref => [ref.barangayId, ref.barangay]));
     for (const row of historical) options.set(row.barangay.id, row.barangay);
     if (filter.barangayId && !options.has(filter.barangayId)) throw new ForbiddenError('Barangay is unavailable in your authorized scope.');
+    if (filter.barangayIds?.some(id => !options.has(id))) throw new ForbiddenError('Barangay is unavailable in your authorized scope.');
     const availableBarangays = [...options.values()].sort((a, b) => a.name.localeCompare(b.name));
     const origin: Prisma.ProvisionalGadEntryWhereInput = filter.origin === 'manual' ? { sourceFileName: null }
       : filter.origin === 'csv' || filter.origin === 'xlsx' ? { sourceFileName: { endsWith: '.' + filter.origin, mode: 'insensitive' } }
       : filter.origin === 'other' ? { sourceFileName: { not: null }, NOT: [{ sourceFileName: { endsWith: '.csv', mode: 'insensitive' } }, { sourceFileName: { endsWith: '.xlsx', mode: 'insensitive' } }] } : {};
     const where: Prisma.ProvisionalGadEntryWhereInput = { ...this.entryScope(actor, filter.seriesId),
       ...(filter.period ? { period: filter.period } : {}), ...(filter.batchId ? { batchId: filter.batchId } : {}),
-      AND: [origin, ...(filter.barangayId ? [{ barangayId: filter.barangayId }] : [])],
+      AND: [origin, ...(filter.barangayIds === undefined ? [] : [{ barangayId: { in: filter.barangayIds } }]), ...(filter.search ? [{ OR: [
+        { sourceReference: { contains: filter.search, mode: 'insensitive' as const } },
+        { sourceFileName: { contains: filter.search, mode: 'insensitive' as const } },
+        { barangay: { name: { contains: filter.search, mode: 'insensitive' as const } } },
+        { barangay: { code: { contains: filter.search, mode: 'insensitive' as const } } },
+      ] }] : []), ...(filter.barangayId ? [{ barangayId: filter.barangayId }] : [])],
     };
     return { filter, series, where, availableBarangays };
   }
