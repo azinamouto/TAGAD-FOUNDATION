@@ -126,3 +126,21 @@ test('late session response cannot restore authentication after logout', async (
   assert.equal(await pending, null);
   assert.equal(localStorage.getItem('tagad_user'), null);
 });
+
+test('concurrent session checks share one request and a 503 permits a fresh retry', async () => {
+  localStorage.setItem('tagad_token', 'retry-token');
+  let reject!: (reason: unknown) => void;
+  const get = mock.method(axios, 'get', () => new Promise((_resolve, fail) => { reject = fail; }));
+  const first = authService.getCurrentUser();
+  const second = authService.getCurrentUser();
+  assert.equal(first, second);
+  assert.equal(get.mock.callCount(), 1);
+  reject({ response: { status: 503 } });
+  await assert.rejects(first, /unavailable/);
+  assert.equal(localStorage.getItem('tagad_token'), 'retry-token');
+  get.mock.mockImplementation(async () => ({ data: { data: { id: 'verified', role: 'VIEWER', officeId: 'office-1' } } }));
+  const user = await authService.getCurrentUser();
+  assert.equal(user?.id, 'verified');
+  assert.equal(user?.office_id, 'office-1');
+  assert.equal(get.mock.callCount(), 2);
+});

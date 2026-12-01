@@ -3,7 +3,10 @@ import { test, expect, Page } from '@playwright/test';
 const program = { id: 'p1', title: 'Synthetic program', office: 'TEST', sector: 'Women', year: 2026, budget: 10, status: 'ACTIVE', targetMale: 0, targetFemale: 1, actualMale: null, actualFemale: 0 };
 const record = { id: 'r1', firstName: 'Synthetic', lastName: 'Resident', sex: 'FEMALE', age: 0, office: 'TEST', barangay: 'Synthetic barangay', sector: 'Women', program: 'Synthetic program' };
 async function setup(page: Page) {
-  await page.addInitScript(() => localStorage.setItem('tagad_token', 'synthetic-token'));
+  await page.addInitScript(() => {
+    // Do not recreate the rejected token when the API redirects to login.
+    if (location.pathname !== '/login') localStorage.setItem('tagad_token', 'synthetic-token');
+  });
   await page.route(/^https?:\/\/[^/]+\/api\//, route => route.fulfill({ json: { data: [] } }));
   await page.route('**/api/auth/me', route => route.fulfill({ json: { data: { id: 'fixture', role: 'ADMIN', fullName: 'Synthetic tester', email: 'fixture@example.test' } } }));
   await page.route('**/api/programs', route => route.fulfill({ json: { data: [program] } }));
@@ -85,10 +88,11 @@ test('dashboard clears a barangay selection absent from refreshed authorized dat
   await expect(page.getByRole('region', { name: 'Barangay registry data', exact: true })).toContainText('Synthetic B');
 });
 
-test('export session rejection redirects to login through shared API handling', async ({ page }) => {
+test('export session rejection clears credentials and redirects through shared API handling', async ({ page }) => {
   await setup(page);
   await page.route('**/api/reports/**', route => route.fulfill({ status: 401, json: {} }));
   await page.goto('/reports');
   await page.getByRole('button', { name: 'Download GAD Plan and Budget (GPB)', exact: true }).click();
   await expect(page).toHaveURL(/\/login$/);
+  expect(await page.evaluate(() => localStorage.getItem('tagad_token'))).toBeNull();
 });
