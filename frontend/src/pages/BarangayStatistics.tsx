@@ -7,6 +7,7 @@ import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Card, CardContent } from '../components/ui/card';
 import { BarangaySelection, type BarangayOption } from '../components/BarangaySelection';
+import { EmptyStatistics } from '../components/EmptyStatistics';
 
 type Row = { barangay_code: string; period: string; male: string | number; female: string | number; source_reference: string };
 type Reference = { barangayId: string; isSynthetic: boolean; barangay: { code: string; name: string } };
@@ -194,6 +195,7 @@ export default function BarangayStatistics({ dashboard = false, encoding = false
         {!seriesId || !period ? <p>Select a source series and reporting period to view records.</p> : null}
         {statsLoading && <p role="status">Loading persisted statistics…</p>}
         {statsError && <p role="alert">{statsError} <Button variant="outline" onClick={() => setRefresh(n => n + 1)}>Retry statistics</Button></p>}
+        {!stats && !statsLoading && !statsError && (!seriesId || !period) && <EmptyStatistics dashboard={dashboard} noSources={context.series.length === 0} />}
         {stats && <>
           <section className="space-y-2" aria-label="Report scope">
             <h3 className="font-semibold">{barangayIds === null ? 'Municipal overview within authorized scope' : barangayIds.length === 1 ? 'Individual barangay statistics' : 'Selected barangay comparison'}</h3>
@@ -202,7 +204,7 @@ export default function BarangayStatistics({ dashboard = false, encoding = false
             <p>Provisional working report for Talibon. Counts cover recorded rows in your access scope and are not official municipal population totals.</p>
           </section>
           {barangayIds?.length === 0 ? <p role="status">No barangays selected. Select one or more barangays to view counts. The export contains an empty summary only.</p> : stats.totals === null && <p role="status">No recorded counts for this source and period. Missing values are not zero.</p>}
-          <div className="stat-breakdown" aria-label="Canonical summary">{(['male', 'female', 'total'] as const).map(k => <div className="min-w-24 rounded-lg border bg-card p-4" key={k}><p className="capitalize">{k}</p><p className="text-2xl font-semibold tabular-nums">{display(stats.totals?.[k])}</p></div>)}</div>
+          <div className="stat-breakdown" aria-label="Canonical summary">{(['male', 'female', 'total'] as const).map(k => <div className="min-w-24 rounded-lg border bg-card p-4" key={k}><p className="capitalize">{k}</p><p className="text-2xl font-semibold tabular-nums">{display(stats.totals?.[k] ?? (dashboard ? 0 : null))}</p>{stats.totals === null && <p>No recorded data</p>}</div>)}</div>
           <p>{stats.coverage?.recordedEligible ?? stats.rows.filter(r => r.eligible && r.total !== null).length} of {stats.coverage?.eligible ?? stats.rows.filter(r => r.eligible).length} selected eligible barangays recorded within your authorized {stats.scope?.barangayId ? 'barangay' : 'office'} scope.</p>
           {stats.totals && <p>Recorded distribution: male {stats.totals.total ? (stats.totals.male / stats.totals.total * 100).toFixed(1) + '%' : 'not applicable (zero total)'}; female {stats.totals.total ? (stats.totals.female / stats.totals.total * 100).toFixed(1) + '%' : 'not applicable (zero total)'}. Percentages describe recorded counts only.</p>}
           <p>{stats.missing} eligible barangay(s) have no record for this selection. Totals cover recorded rows only.</p>
@@ -212,8 +214,10 @@ export default function BarangayStatistics({ dashboard = false, encoding = false
           {stats.rows.some(r => r.total !== null) && <div className="overflow-hidden gad-report-chart" aria-label="Male and female comparison chart" role="img" style={{ width: '100%', height: Math.max(250, stats.rows.filter(r => r.total !== null).length * 45) }}>
             <ResponsiveContainer><BarChart layout="vertical" data={stats.rows.filter(r => r.total !== null)}><XAxis type="number" allowDecimals={false} /><YAxis type="category" dataKey="name" width={110} /><Tooltip /><Legend /><Bar dataKey="male" name="Male" fill="var(--chart-1)" isAnimationActive={false} /><Bar dataKey="female" name="Female" fill="var(--chart-2)" isAnimationActive={false} /></BarChart></ResponsiveContainer>
           </div>}
+          {!stats.rows.some(r => r.total !== null) && <section className="analytics-empty gad-report-chart min-h-48" aria-label="Male and female comparison chart">No recorded data for this selection. Missing observations are not zero counts.</section>}
           <div className="table-scroll" role="region" aria-label="Provisional counts table" tabIndex={0}><table className="analytics-table"><caption className="text-left mb-2">Counts for {stats.period}; missing values remain “No data”.</caption><thead><tr>{['Barangay', 'Male', 'Female', 'Total', 'Source/reference'].map(c => <th scope="col" className={c === 'Barangay' || c === 'Source/reference' ? undefined : 'numeric'} key={c}>{c}</th>)}</tr></thead><tbody>
             {stats.rows.map(r => <tr key={r.barangayId} className="border-t"><th scope="row">{r.isSynthetic ? '[Synthetic] ' : ''}<Link className="analytics-text-link" to={recordsLink(r.barangayId)}>{r.name}</Link>{!r.eligible && ' (reference inactive)'}</th><td className="numeric">{display(r.male)}</td><td className="numeric">{display(r.female)}</td><td className="numeric">{display(r.total)}</td><td className="max-w-xs break-words">{r.sourceReference ?? 'No data'}</td></tr>)}
+            {!stats.rows.length && <tr><td colSpan={5}>No data yet for this selection. No barangay observations have been recorded.</td></tr>}
           </tbody></table></div>
         </>}
       </section>}

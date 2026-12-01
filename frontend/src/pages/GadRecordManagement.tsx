@@ -42,6 +42,7 @@ export default function GadRecordManagement() {
   const validPeriod = !period || /^\d{4}(?:-(?:Q[1-4]|0[1-9]|1[0-2]))?$/.test(period);
   const data = current?.data;
   const selectedSeries = context?.find(series => series.id === seriesId);
+  const tableData = data ?? (context && !selectedSeries ? { rows: [], availableBarangays: [], pagination: { page: 1, total: 0, totalPages: 0 } } : null);
   useEffect(() => {
     const controller = new AbortController(); setContext(null); setContextError('');
     api.get('/provisional-gad/context', { signal: controller.signal }).then(r => {
@@ -112,12 +113,12 @@ export default function GadRecordManagement() {
       {!selectedSeries && <p>Select a source series to review its records.</p>}
       {selectedSeries && validPeriod && !current && <p role="status">Loading {mode === 'records' ? 'records' : 'import history'}…</p>}
       {current?.error && <p role="alert">{current.error} <Button onClick={() => setRefresh(n => n + 1)}>Retry records</Button></p>}
-      {data && <>
-        <p role="status">{data.pagination.total} {mode === 'records' ? 'record(s)' : 'persisted batch(es)'} match the current filters.</p>
-        {!data.rows.length ? <p>No persisted {mode === 'records' ? 'records' : 'imports'} match. Missing records are not zero counts.</p> : <div className="max-w-full overflow-x-auto rounded border" role="region" aria-label={mode === 'records' ? 'Record table' : 'Import history table'} tabIndex={0}>
+      {tableData && <>
+        {data && <p role="status">{data.pagination.total} {mode === 'records' ? 'record(s)' : 'persisted batch(es)'} match the current filters.</p>}
+        {!tableData.rows.length && <p>{selectedSeries ? 'No persisted records match these filters.' : context?.length === 0 ? 'No data yet. Create a source series to begin.' : 'Select a source series to load records.'} Missing records are not zero counts.</p>}<div className="max-w-full overflow-x-auto rounded border" role="region" aria-label={mode === 'records' ? 'Record table' : 'Import history table'} tabIndex={0}>
           {mode === 'records' ? <table className="w-full text-left text-sm"><caption className="sr-only">Persisted GAD counts and creation evidence</caption>
             <thead><tr>{['Barangay / period', 'Male', 'Female', 'Source and origin', 'Creation evidence'].map(title => <th className="p-3" scope="col" key={title}>{title}</th>)}</tr></thead>
-            <tbody>{(data.rows as RecordRow[]).map(row => <tr className="border-t align-top" key={row.id}>
+            <tbody>{(tableData.rows as RecordRow[]).map(row => <tr className="border-t align-top" key={row.id}>
               <th scope="row" className="p-3 font-medium">{row.barangay.name}<br />{row.barangay.code}<br />{row.period}</th>
               <td className="p-3 tabular-nums">{row.male.toLocaleString()}</td><td className="p-3 tabular-nums">{row.female.toLocaleString()}</td>
               <td className="p-3"><div className="min-w-40 max-w-sm break-words">{row.sourceReference}<br />{originLabels[row.origin]}<br />{row.sourceFileName ?? 'No filename recorded'}</div></td>
@@ -128,19 +129,19 @@ export default function GadRecordManagement() {
               </dl><p className="mt-2 text-muted-foreground">This view shows creation evidence; correction versions are not available.</p></details></td>
             </tr>)}</tbody></table> : <table className="w-full text-left text-sm"><caption className="sr-only">Persisted file-backed import activity in current scope</caption>
             <thead><tr>{['Batch / files', 'Status', 'Matching records', 'Matching timestamps', 'Provenance'].map(title => <th className="p-3" scope="col" key={title}>{title}</th>)}</tr></thead>
-            <tbody>{(data.rows as ImportRow[]).map(row => <tr className="border-t align-top" key={row.batchId}>
+            <tbody>{(tableData.rows as ImportRow[]).map(row => <tr className="border-t align-top" key={row.batchId}>
               <th scope="row" className="p-3 font-medium"><div className="max-w-sm break-all">{row.batchId}{row.provenance.map((p, i) => <p key={i}>{p.sourceFileName}</p>)}</div></th>
               <td className="p-3">{row.status}</td><td className="p-3">{row.visibleRecords}</td>
               <td className="p-3">First: <time dateTime={row.firstCreatedAt}>{timestamp(row.firstCreatedAt)}</time><br />Last: <time dateTime={row.lastCreatedAt}>{timestamp(row.lastCreatedAt)}</time></td>
               <td className="p-3"><details><summary className="cursor-pointer">Creator references</summary>{row.provenance.map((p, i) => <p className="break-all" key={i}>{p.creatorId}</p>)}</details>
                 <Button variant="outline" onClick={() => { setBatchId(row.batchId); setMode('records'); setPage(1); }}>View batch records</Button></td>
             </tr>)}</tbody></table>}
-        </div>}
-        <nav className="flex flex-wrap items-center gap-3" aria-label="Record pagination">
+        </div>
+        {data && <nav className="flex flex-wrap items-center gap-3" aria-label="Record pagination">
           <Button variant="outline" disabled={page <= 1} onClick={() => setPage(n => n - 1)}>Previous page</Button>
           <span>Page {page} of {Math.max(1, data.pagination.totalPages)}</span>
           <Button variant="outline" disabled={page >= data.pagination.totalPages} onClick={() => setPage(n => n + 1)}>Next page</Button>
-        </nav>
+        </nav>}
       </>}
     </section>
   </div>;
