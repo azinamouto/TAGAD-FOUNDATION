@@ -327,3 +327,22 @@
   .report-row { grid-template-columns: 24px minmax(0, 1fr); gap: 12px; }
   .report-row > button { grid-column: 2; justify-self: start; }
 }
+
+/* Print the same authorized canonical report shown on screen. */
+@media print {
+  body:has(.gad-print-report) .desktop-navigation,
+  body:has(.gad-print-report) .workspace-header,
+  body:has(.gad-print-report) .workspace-skip,
+  .gad-print-report .gad-report-controls,
+  .gad-print-report .gad-report-chart { display: none !important; }
+  body:has(.gad-print-report) .workspace-shell,
+  body:has(.gad-print-report) .workspace-body { display: block; margin: 0; min-height: 0; }
+  body:has(.gad-print-report) .workspace-content { margin: 0; padding: 0; max-width: none; }
+  .gad-print-report { color: #111; background: white; font-size: 10pt; }
+  .gad-print-report .analytics-panel { box-shadow: none; border: 0; padding: 0; }
+  .gad-print-report .table-scroll { overflow: visible; }
+  .gad-print-report table { width: 100%; min-width: 0; }
+  .gad-print-report thead { display: table-header-group; }
+  .gad-print-report tr { break-inside: avoid; }
+  .gad-print-report a { color: inherit; text-decoration: none; }
+}

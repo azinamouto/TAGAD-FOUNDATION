@@ -4,7 +4,7 @@ import { ChartColumn, CheckCircle2, ClipboardPen, FileSpreadsheet, FileText, Fol
 import { useAuth } from '../../modules/auth/AuthContext';
 
 export function workspacePath(path: string) {
-  return path.replace(/^\/admin(?=\/)/, '').replace(/^\/beneficiaries$/, '/data-encoding');
+  return path.replace(/^\/admin(?=\/)/, '');
 }
 
 export const Sidebar: React.FC<{ onNavigate?: () => void }> = ({ onNavigate }) => {
@@ -12,21 +12,14 @@ export const Sidebar: React.FC<{ onNavigate?: () => void }> = ({ onNavigate }) =
   const location = useLocation();
   const current = workspacePath(location.pathname) + location.hash;
   const groups = [
-    { title: 'Sex-Disaggregated Barangay Statistics', links: [
+    { title: 'GAD Sex-Disaggregated Data', links: [
       { name: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
-      { name: 'Provisional Barangay Counts', path: '/barangay-statistics', icon: ClipboardPen },
-      { name: 'Barangay and Sex Statistics', path: '/dashboard#barangay-statistics', icon: ChartColumn },
-    ], note: 'Interactive mapping is not yet available.' },
-    { title: 'GAD Data Management', links: [{ name: 'Beneficiary Registry', path: '/data-encoding', icon: Users }] },
-    { title: 'Programs and Services', links: [
-      { name: 'Programs and Services', path: '/programs', icon: FolderKanban },
-      { name: 'Accomplishments', path: '/accomplishments', icon: CheckCircle2 },
+      { name: 'Barangay Statistics', path: '/barangay-statistics', icon: ChartColumn },
+      { name: 'Data Encoding', path: '/data-encoding', icon: ClipboardPen },
+      { name: 'Record Management', path: '/barangay-statistics/records', icon: Users },
+      { name: 'Reports', path: '/reports', icon: FileText },
     ] },
-    { title: 'GAD Planning and Reports', links: [
-      { name: 'GAD Plans and Budgets', path: '/gad-plan', icon: FileSpreadsheet },
-      { name: 'Working Reports', path: '/reports', icon: FileText },
-    ] },
-    ...(isAdmin ? [{ title: 'Administration', links: [{ name: 'User Management', path: '/users', icon: Settings }] }] : []),
+    ...(isAdmin ? [{ title: 'Administration', links: [{ name: 'User Administration', path: '/users', icon: Settings }] }] : []),
   ];
   return (
     <aside className="workspace-sidebar">
@@ -44,7 +37,6 @@ export const Sidebar: React.FC<{ onNavigate?: () => void }> = ({ onNavigate }) =
                 <Icon size={18} aria-hidden="true" /><span>{link.name}</span>
               </Link>;
             })}
-            {group.note && <p className="navigation-note">{group.note}</p>}
           </section>
         ))}
       </nav>

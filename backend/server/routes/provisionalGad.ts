@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import multer from 'multer';
+import ExcelJS from 'exceljs';
 import rateLimit from 'express-rate-limit';
 import { requireAuth, type AuthenticatedRequest } from '../middleware/authMiddleware';
 import { sendSuccess, sendError } from '../lib/response';
@@ -31,10 +32,24 @@ router.post('/series', async (req: AuthenticatedRequest, res) => {
   try { sendSuccess(res, await provisionalGadService.createSeries(req.user!.id, req.body, req)); }
   catch (error) { sendError(res, provisionalError(error)); }
 });
-router.get('/template', (_req, res) => {
-  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-  res.setHeader('Content-Disposition', 'attachment; filename="gad-barangay-template.csv"');
-  res.send(COLUMNS.join(',') + '\r\n');
+router.get('/template', async (req, res) => {
+  try {
+    if (req.query.format === 'xlsx') {
+      const workbook = new ExcelJS.Workbook();
+      const sheet = workbook.addWorksheet('GAD-SDD');
+      sheet.addRow(COLUMNS);
+      sheet.columns.forEach(column => { column.width = 24; column.numFmt = '@'; });
+      sheet.getRow(1).font = { bold: true };
+      res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      res.setHeader('Content-Disposition', 'attachment; filename="gad-barangay-template.xlsx"');
+      res.send(Buffer.from(await workbook.xlsx.writeBuffer()));
+    } else {
+      if (req.query.format !== undefined && req.query.format !== 'csv') throw new ValidationError('Choose CSV or XLSX template.');
+      res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+      res.setHeader('Content-Disposition', 'attachment; filename="gad-barangay-template.csv"');
+      res.send(COLUMNS.join(',') + '\r\n');
+    }
+  } catch (error) { sendError(res, provisionalError(error)); }
 });
 router.post('/preview', (req, res, next) => upload(req, res, error => {
   if (error) return sendError(res, new ValidationError('Upload failed. Use one CSV/XLSX file up to 2 MB.'));
