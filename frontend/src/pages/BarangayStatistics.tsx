@@ -6,6 +6,7 @@ import { useAuth } from '../modules/auth/AuthContext';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Card, CardContent } from '../components/ui/card';
+import { BarangaySelection, type BarangayOption } from '../components/BarangaySelection';
 
 type Row = { barangay_code: string; period: string; male: string | number; female: string | number; source_reference: string };
 type Reference = { barangayId: string; isSynthetic: boolean; barangay: { code: string; name: string } };
@@ -31,7 +32,13 @@ export default function BarangayStatistics({ dashboard = false }: { dashboard?: 
   const [form, setForm] = useState<Row>({ barangay_code: '', period: '', male: '', female: '', source_reference: '' });
   const [seriesForm, setSeriesForm] = useState({ code: '', name: '', sourceReference: '' });
   const [preview, setPreview] = useState<Preview | null>(null);
-  const [stats, setStats] = useState<Statistics | null>(null);
+  const [barangayIds, setBarangayIds] = useState<string[] | null>(null);
+  const [result, setResult] = useState<{ key: string; data: Statistics } | null>(null);
+  const [available, setAvailable] = useState<{ key: string; options: BarangayOption[] } | null>(null);
+  const datasetKey = JSON.stringify([seriesId, period]);
+  const requestKey = JSON.stringify([seriesId, period, barangayIds]);
+  const stats = result?.key === requestKey ? result.data : null;
+  const barangayParams = barangayIds === null ? {} : { barangayIds: JSON.stringify(barangayIds) };
   const [statsLoading, setStatsLoading] = useState(false);
   const [statsError, setStatsError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -47,16 +54,22 @@ export default function BarangayStatistics({ dashboard = false }: { dashboard?: 
   }
   useEffect(() => { loadContext().catch(e => setError(errorMessage(e))); }, []);
   useEffect(() => {
-    setStats(null); setStatsError('');
+    setResult(null); setStatsError('');
     if (!seriesId || !/^\d{4}(?:-(?:Q[1-4]|0[1-9]|1[0-2]))?$/.test(period)) { setStatsLoading(false); return; }
     const controller = new AbortController();
     setStatsLoading(true);
-    api.get('/provisional-gad/statistics', { params: { seriesId, period }, signal: controller.signal })
-      .then(r => { if (!controller.signal.aborted) setStats(r.data.data); })
-      .catch(e => { if (!controller.signal.aborted) setStatsError(errorMessage(e)); })
+    api.get('/provisional-gad/statistics', { params: { seriesId, period, ...barangayParams }, signal: controller.signal })
+      .then(r => { if (!controller.signal.aborted) {
+        setResult({ key: requestKey, data: r.data.data });
+        setAvailable({ key: datasetKey, options: r.data.data.availableBarangays ?? r.data.data.rows });
+      } })
+      .catch(e => { if (!controller.signal.aborted) {
+        setStatsError(errorMessage(e));
+        if (e.response?.status === 403) setAvailable({ key: datasetKey, options: [] });
+      } })
       .finally(() => { if (!controller.signal.aborted) setStatsLoading(false); });
     return () => controller.abort();
-  }, [seriesId, period, refresh]);
+  }, [requestKey, refresh]);
   useEffect(() => {
     try { sessionStorage.setItem(selectionKey, JSON.stringify({ seriesId, period })); } catch { /* Selection persistence is optional. */ }
   }, [selectionKey, seriesId, period]);
@@ -99,7 +112,7 @@ export default function BarangayStatistics({ dashboard = false }: { dashboard?: 
     await run(async () => {
       const r = await api.post('/provisional-gad/commit', { seriesId, ...preview, confirmed: true });
       const savedPeriods = [...new Set(preview.rows.map(row => row.period))];
-      if (savedPeriods.length === 1) setPeriod(savedPeriods[0]);
+      if (savedPeriods.length === 1) { setPeriod(savedPeriods[0]); setBarangayIds(null); }
       setPreview(null); setNotice('Saved ' + r.data.data.inserted + ' provisional record(s).');
       window.dispatchEvent(new Event('gad-statistics-saved')); setFileKey(n => n + 1);
     });
@@ -115,10 +128,10 @@ export default function BarangayStatistics({ dashboard = false }: { dashboard?: 
     {context && <>
       <Card><CardContent className="pt-6 space-y-4">
         <div className="grid gap-4 md:grid-cols-2">
-          <label className="space-y-1">Source series<select aria-label="Source series" className={fieldStyle} value={seriesId} disabled={busy} onChange={e => { setSeriesId(e.target.value); setPreview(null); setNotice(''); }}>
+          <label className="space-y-1">Source series<select aria-label="Source series" className={fieldStyle} value={seriesId} disabled={busy} onChange={e => { setSeriesId(e.target.value); setBarangayIds(null); setPreview(null); setNotice(''); }}>
             <option value="">Select one source series</option>{context.series.map(s => <option key={s.id} value={s.id}>{s.code} — {s.name}</option>)}
           </select></label>
-          <label className="space-y-1">Statistics reporting period<Input aria-label="Statistics reporting period" list={periodListId} placeholder="YYYY, YYYY-Q1, or YYYY-MM" value={period} disabled={busy} onChange={e => setPeriod(e.target.value)} /><datalist id={periodListId}>{periods.map(p => <option key={p} value={p} />)}</datalist></label>
+          <label className="space-y-1">Statistics reporting period<Input aria-label="Statistics reporting period" list={periodListId} placeholder="YYYY, YYYY-Q1, or YYYY-MM" value={period} disabled={busy} onChange={e => { setPeriod(e.target.value); setBarangayIds(null); }} /><datalist id={periodListId}>{periods.map(p => <option key={p} value={p} />)}</datalist></label>
         </div>
         <p className="text-sm text-muted-foreground">Choose a recorded period or enter an exact period to check for missing data.</p>
         {periodsError && <p role="alert">Could not load recorded periods. <Button variant="outline" onClick={() => setRefresh(n => n + 1)}>Retry periods</Button></p>}
@@ -145,12 +158,13 @@ export default function BarangayStatistics({ dashboard = false }: { dashboard?: 
       {context.references.length === 0 && <p role="status" className="rounded border p-4">No eligible barangay roster references are available in your scope. Entry is unavailable until a custodian supplies roster evidence. Seed records and map verification do not establish approval.</p>}
       {context.references.some(r => r.isSynthetic) && <p role="status" className="rounded border p-4">Synthetic test fixtures only — these references are not official LGU barangays.</p>}
       <section className="analytics-panel space-y-4" aria-label="Persisted barangay statistics">
+        {available?.key === datasetKey && <BarangaySelection key={datasetKey} options={available.options} value={barangayIds} disabled={busy} onChange={setBarangayIds} />}
         <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-semibold">{dashboard ? 'Canonical GAD-SDD counts' : 'Persisted barangay statistics'}</h2>
         <div className="flex flex-wrap gap-3">
           {dashboard && <Link className="analytics-text-link" to="/barangay-statistics">Enter or import counts</Link>}
           <Button variant="outline" disabled={!stats || statsLoading || busy} onClick={() => run(async () => {
             try {
-              const r = await api.get('/provisional-gad/export', { params: { seriesId, period, format: 'csv' }, responseType: 'blob' });
+              const r = await api.get('/provisional-gad/export', { params: { seriesId, period, ...barangayParams, format: 'csv' }, responseType: 'blob' });
               const url = URL.createObjectURL(r.data); const a = document.createElement('a');
               a.href = url; a.download = `gad-provisional-${(selectedSeries?.code || 'series').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 80)}-${period}.csv`;
               document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
@@ -166,9 +180,9 @@ export default function BarangayStatistics({ dashboard = false }: { dashboard?: 
         {statsLoading && <p role="status">Loading persisted statistics…</p>}
         {statsError && <p role="alert">{statsError} <Button variant="outline" onClick={() => setRefresh(n => n + 1)}>Retry statistics</Button></p>}
         {stats && <>
-          {stats.totals === null && <p role="status">No recorded counts for this source and period. Missing values are not zero.</p>}
+          {barangayIds?.length === 0 ? <p role="status">No barangays selected. Select one or more barangays to view counts. The export contains an empty summary only.</p> : stats.totals === null && <p role="status">No recorded counts for this source and period. Missing values are not zero.</p>}
           <div className="stat-breakdown" aria-label="Canonical summary">{(['male', 'female', 'total'] as const).map(k => <div className="min-w-24 rounded-lg border bg-card p-4" key={k}><p className="capitalize">{k}</p><p className="text-2xl font-semibold tabular-nums">{display(stats.totals?.[k])}</p></div>)}</div>
-          <p>{stats.coverage?.recordedEligible ?? stats.rows.filter(r => r.eligible && r.total !== null).length} of {stats.coverage?.eligible ?? stats.rows.filter(r => r.eligible).length} eligible barangays recorded within your authorized {stats.scope?.barangayId ? 'barangay' : 'office'} scope.</p>
+          <p>{stats.coverage?.recordedEligible ?? stats.rows.filter(r => r.eligible && r.total !== null).length} of {stats.coverage?.eligible ?? stats.rows.filter(r => r.eligible).length} selected eligible barangays recorded within your authorized {stats.scope?.barangayId ? 'barangay' : 'office'} scope.</p>
           <p>{stats.missing} eligible barangay(s) have no record for this selection. Totals cover recorded rows only.</p>
           {stats.missing > 0 && <p role="status">Incomplete coverage: these totals do not represent all barangays in Talibon.</p>}
           {!!stats.coverage?.inactiveRecorded && <p>{stats.coverage.inactiveRecorded} recorded barangay(s) have inactive references and remain included in totals.</p>}
