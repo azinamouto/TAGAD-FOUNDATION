@@ -13,7 +13,7 @@ export const PublicLayout: React.FC = () => {
     { label: 'Demographics', to: '/demographics' },
     { label: 'Programs', to: '/public-programs' },
     { label: 'Accomplishments', to: '/public-accomplishments' },
-    { label: 'Approved Plans', to: '/public-plans' },
+    { label: location.pathname === '/' ? 'Approved plans' : 'Approved Plans', to: '/public-plans' },
     { label: 'Feedback', to: '/feedback' },
   ];
 
@@ -57,7 +57,7 @@ export const PublicLayout: React.FC = () => {
               to="/login"
               className="py-1.5 px-3.5 text-xs font-medium text-foreground dark:text-foreground hover:text-foreground dark:hover:text-white border border-border dark:border-border hover:border-border dark:hover:border-border rounded transition-colors whitespace-nowrap"
             >
-              Personnel Portal
+              {location.pathname === '/' ? 'Personnel portal' : 'Personnel Portal'}
             </Link>
 
             {/* Mobile Menu Button */}

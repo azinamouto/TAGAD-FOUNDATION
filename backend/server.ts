@@ -67,6 +67,18 @@ async function startServer() {
   const PORT = Number(process.env.PORT || 3000);
   if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) throw new Error('PORT must be an integer from 1 to 65535');
 
+  httpServer.on('error', (err: NodeJS.ErrnoException) => {
+    if (err.code === 'EADDRINUSE') {
+      logger.error('SERVER_PORT_IN_USE', {
+        port: PORT,
+        message: `Port ${PORT} is already in use. Stop the existing server before starting another instance.`,
+      });
+    } else {
+      logger.error('SERVER_LISTEN_FAILED', err);
+    }
+    process.exit(1);
+  });
+
   app.set('trust proxy', parseTrustProxy());
 
   // BE-2: Security Headers via Helmet
@@ -147,7 +159,7 @@ async function startServer() {
 
   if (process.env.NODE_ENV !== 'production' && !process.env.SERVE_STATIC) {
     try {
-      const viteModuleName = 'vite';
+      const viteModuleName = new URL('../frontend/vite-server.mjs', import.meta.url).href;
       const { createServer: createViteServer } = (await import(viteModuleName)) as any;
       const vite = await createViteServer({
         root: frontendDir,
@@ -190,5 +202,8 @@ async function startServer() {
 
 // Only start when executed directly
 if (process.env.NODE_ENV !== 'test') {
-  startServer();
+  startServer().catch((err) => {
+    logger.error('FATAL_STARTUP_ERROR', err);
+    process.exit(1);
+  });
 }
