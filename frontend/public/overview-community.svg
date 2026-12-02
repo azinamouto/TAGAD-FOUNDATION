@@ -1,0 +1,33 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 350" fill="none">
+<defs>
+<filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".7" numOctaves="3" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncA type="linear" slope=".05"/></feComponentTransfer><feBlend in="SourceGraphic" mode="multiply"/></filter>
+<g id="chair" stroke="#6d28d9" stroke-width="3.5" stroke-linecap="round"><path d="M0 0L10 93H60M12 94L2 151M51 93L62 151M13 110H54"/><path d="M3 12L11 77" stroke="#a78bfa" stroke-width="7"/></g>
+<g id="person">
+<path d="M44 38L61 41L62 58L51 67L41 54Z" fill="var(--shadow)"/>
+<path d="M39 9L56 5L68 17L69 26L76 33L69 37L68 48L54 54L40 43L35 27Z" fill="var(--skin)"/>
+<path d="M35 14L44 2L59 0L69 10L69 21L57 17L50 24L49 38L40 37L37 26L31 23Z" fill="var(--hair)"/>
+<path d="M64 28H67" stroke="#2e1065" stroke-width="1.8" stroke-linecap="round"/>
+<path d="M40 57L56 60L65 76L68 128L21 128L25 88L32 63Z" fill="var(--shirt)"/>
+<path d="M40 60L48 85L38 122L22 125L25 87L32 64Z" fill="var(--shade)"/>
+<path d="M53 63L67 68L72 97L91 91L96 100L66 112L57 102L46 77Z" fill="var(--shirt)"/>
+<path d="M89 91L105 86L113 90L107 96L95 100Z" fill="var(--skin)"/>
+<path d="M22 127L66 126L83 136L78 183L84 204L68 210L59 180L59 151L26 149Z" fill="#2e1065"/>
+<path d="M30 148L59 147L58 180L63 205L49 209L41 178L41 161L27 160Z" fill="#4c1d95"/>
+<path d="M48 204L62 203L68 212L81 215L80 221L48 220ZM69 204L81 202L89 211L98 214L98 220L69 220Z" fill="#1f1235"/>
+<path d="M25 128L65 128" stroke="#c4b5fd" stroke-width="2"/>
+</g></defs>
+<ellipse cx="300" cy="169" rx="293" ry="153" fill="#ede9fe" fill-opacity=".94"/>
+<path d="M25 299L154 287L303 293L451 284L577 301L449 311L167 313Z" fill="#c4b5fd"/>
+<g filter="url(#grain)">
+<use href="#chair" transform="translate(55 191) scale(.94 .74)"/>
+<g transform="translate(57 127) scale(.78)" style="--skin:#b98470;--shadow:#946050;--hair:#2e1065;--shirt:#6d28d9;--shade:#5b21b6"><path d="M35 17L51 0L64 5L61 44L48 72L28 67L31 33Z" fill="#2e1065"/><use href="#person"/><path d="M35 11L48 1L57 6L49 30L41 56L30 69L26 54L32 31Z" fill="#2e1065"/></g>
+<use href="#chair" transform="translate(251 191) scale(-.94 .74)"/>
+<g transform="translate(249 127) scale(-.78 .78)" style="--skin:#d6ac91;--shadow:#bd8c75;--hair:#57496e;--shirt:#fff;--shade:#ddd6fe"><use href="#person"/><path d="M35 14L43 4L56 2L68 11L68 18L56 14L49 23L40 28Z" fill="#a78bfa"/><path d="M51 28L66 27L67 35L54 36Z" stroke="#4c1d95" stroke-width="1.5"/></g>
+<path d="M289 279H311L307 301H293Z" fill="#6d28d9"/><path d="M300 280L300 248M300 275L287 251M301 266L315 244" stroke="#5b21b6" stroke-width="2"/><path d="M298 269L281 247L284 268L299 278Z" fill="#a78bfa"/><path d="M302 259L318 237L314 259L301 271Z" fill="#8b5cf6"/><path d="M298 258L293 239L303 253L301 268Z" fill="#c4b5fd"/>
+<use href="#chair" transform="translate(350 191) scale(.94 .74)"/>
+<g transform="translate(352 127) scale(.78)" style="--skin:#8f6056;--shadow:#71463f;--hair:#1f1235;--shirt:#8b5cf6;--shade:#6d28d9"><path d="M34 19L48 -2L64 5L65 30L53 58L33 63L29 44Z" fill="#1f1235"/><use href="#person"/><path d="M35 13L45 0L59 1L55 22L46 41L38 65L28 58L32 35Z" fill="#1f1235"/></g>
+<use href="#chair" transform="translate(553 191) scale(-.94 .74)"/>
+<g transform="translate(551 127) scale(-.78 .78)" style="--skin:#d9b397;--shadow:#bd947e;--hair:#2e1065;--shirt:#4c1d95;--shade:#3b0764"><use href="#person"/><path d="M33 17L32 8L42 -2L55 -1L65 4L70 14L65 21L56 17L50 22L44 18L39 26Z" fill="#2e1065"/></g>
+<ellipse cx="452" cy="223" rx="32" ry="7" fill="#6d28d9"/><path d="M452 228L437 299M452 228L468 299M452 228V296" stroke="#5b21b6" stroke-width="3.5" stroke-linecap="round"/>
+<path d="M434 212H445L443 223H436Z" fill="#fff"/><path d="M461 210H472L470 222H463Z" fill="#ede9fe"/><path d="M445 214H448V219H444M472 212H475V217H471" stroke="#fff" stroke-width="2"/><path d="M438 208L440 203M465 206L467 201" stroke="#a78bfa" stroke-width="1.5" stroke-linecap="round"/>
+</g></svg>
