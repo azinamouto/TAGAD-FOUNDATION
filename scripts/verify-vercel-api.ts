@@ -19,7 +19,7 @@ assert.equal(config.routes[2].dest, '/index.html');
 
 const listen = Server.prototype.listen;
 Server.prototype.listen = (() => { throw new Error('Function must not start a listener'); }) as typeof listen;
-const { default: handler } = await import('../api/index');
+const { default: handler } = await import('../api/index.js');
 const server = createServer((req, res) => {
   handler(req, res).catch(error => { console.error(error); res.statusCode = 500; res.end(); });
 });

@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { createApp } from '../backend/app';
+import { createApp } from './app';
 
 // Share initialization across concurrent requests in each warm function instance.
 let appPromise: ReturnType<typeof createApp> | undefined;
