@@ -16,6 +16,6 @@
     "allowImportingTsExtensions": true,
     "noEmit": true
   },
-  "include": ["server", "server.ts", "app.ts", "../api/**/*.ts"],
+  "include": ["server", "server.ts", "app.ts", "vercel.ts"],
   "exclude": ["node_modules", "dist"]
 }
