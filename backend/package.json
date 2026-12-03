@@ -7,10 +7,11 @@
   "scripts": {
     "dev": "tsx server.ts",
     "start": "node --import tsx scripts/start-production.mjs",
-    "build": "tsc",
-    "typecheck": "tsc --noEmit",
+    "build": "npm run db:generate && tsc",
+    "typecheck": "npm run db:generate && tsc --noEmit",
     "test": "tsx --test tests/**/*.test.ts",
     "posttest": "npm run build",
+    "db:generate": "prisma generate --schema=prisma/schema.prisma",
     "db:validate": "prisma validate",
     "db:seed": "prisma db seed",
     "db:migrate": "node scripts/migration-guidance.mjs",
