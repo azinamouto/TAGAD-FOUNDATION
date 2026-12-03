@@ -8,6 +8,7 @@
     "postinstall": "npm --prefix backend ci --include=dev",
     "dev": "tsx server.ts",
     "build": "npm --prefix frontend run build && npm run build:api",
+    "vercel-build": "npm --prefix backend run db:generate",
     "start": "NODE_ENV=production tsx server.ts",
     "dev:backend": "npm --prefix backend run dev",
     "dev:frontend": "npm --prefix frontend run dev",
