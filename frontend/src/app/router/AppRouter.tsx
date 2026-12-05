@@ -64,7 +64,7 @@ export const AppRouter: React.FC = () => {
             <Route path="/programs" element={<ProgramMonitoring />} />
             <Route path="/gad-plan" element={<GADPlan />} />
             <Route path="/accomplishments" element={<Accomplishments />} />
-            <Route path="/data-encoding" element={<BarangayStatistics encoding />} />
+            <Route path="/data-encoding" element={<BarangayStatistics key="encoding" encoding />} />
             <Route path="/barangay-statistics" element={<BarangayStatistics />} />
             <Route path="/barangay-statistics/records" element={<GadRecordManagement />} />
             <Route path="/beneficiaries" element={<DataEncoding />} />
@@ -86,7 +86,7 @@ export const AppRouter: React.FC = () => {
             <Route path="/admin/programs" element={<ProgramMonitoring />} />
             <Route path="/admin/gad-plan" element={<GADPlan />} />
             <Route path="/admin/accomplishments" element={<Accomplishments />} />
-            <Route path="/admin/data-encoding" element={<BarangayStatistics encoding />} />
+            <Route path="/admin/data-encoding" element={<BarangayStatistics key="encoding" encoding />} />
             <Route path="/admin/beneficiaries" element={<DataEncoding />} />
             <Route path="/admin/reports" element={<Reports />} />
             <Route
