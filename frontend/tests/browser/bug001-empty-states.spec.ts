@@ -42,12 +42,20 @@ test('empty selected data keeps missing observations and service errors distinct
 
 test('encoding controls and templates exist before the first record', async ({ page }) => {
   await setup(page); await page.goto('/data-encoding');
-  await expect(page.getByRole('heading', { name: 'Encode counts' })).toBeVisible();
+  const manual = page.getByRole('tab', { name: 'Manual Entry' });
+  const imports = page.getByRole('tab', { name: 'Import CSV/Excel' });
+  await expect(manual).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('button', { name: 'Create a source series' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Retry prerequisites' })).toBeEnabled();
+  await expect(page.getByLabel('Male count', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Preview manual entry' })).toBeDisabled();
+  await manual.press('ArrowRight');
+  await expect(imports).toBeFocused();
+  await imports.press('Enter');
   await expect(page.getByRole('button', { name: 'Download CSV template' })).toBeEnabled();
   await expect(page.getByRole('button', { name: 'Download XLSX template' })).toBeEnabled();
-  await expect(page.getByLabel('Male count', { exact: true })).toBeVisible();
-  await expect(page.getByLabel('Upload CSV or XLSX')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Preview manual entry' })).toBeDisabled();
+  await expect(page.getByLabel('Male count', { exact: true })).toHaveCount(0);
+  await expect(page.getByLabel('Upload CSV or XLSX')).toBeDisabled();
 });
 
 for (const hasSeries of [false, true]) {
