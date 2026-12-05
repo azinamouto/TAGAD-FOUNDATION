@@ -13,7 +13,7 @@ export function BarangaySelection({ options, value, onChange, disabled = false }
   const query = search.trim().toLocaleLowerCase();
   const visible = options.filter(option => `${option.name} ${option.code ?? ''}`.toLocaleLowerCase().includes(query));
   return <details className="barangay-picker">
-    <summary>{value === null ? 'All authorized barangays' : `${selected.length} barangays selected`} ? Change selection</summary>
+    <summary>{value === null ? 'All authorized barangays' : `${selected.length} barangays selected`} - Change selection</summary>
     <fieldset disabled={disabled} className="min-w-0 rounded-lg border p-4 space-y-3" aria-describedby={id}>
     <legend className="px-1 font-semibold">Barangay selection</legend>
     <label className="block space-y-1">Search barangays<Input type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search name or code" /></label>

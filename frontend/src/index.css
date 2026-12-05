@@ -392,3 +392,5 @@
   .gad-print-report .analytics-text-link { text-decoration: none; padding: 0; }
   .gad-print-report .gad-report-detail-controls { display: none !important; }
 }
+
+.workspace-content [data-slot="tabs-trigger"][aria-selected="false"] { color: var(--muted-foreground); }

@@ -69,24 +69,24 @@ export default function GadRecordManagement() {
     return () => { window.removeEventListener('focus', reload); window.removeEventListener('gad-statistics-saved', reload); };
   }, []);
   function filter(action: () => void) { action(); setPage(1); setBatchId(''); }
-  return <div className="analytics-dashboard min-w-0">
+  return <div className="analytics-dashboard management-page min-w-0">
     <header className="dashboard-intro"><div><p className="dashboard-eyebrow">GAD INTERNAL WORKSPACE</p><h1>Record management</h1>
-      <p className="mt-2 text-muted-foreground">Review persisted source-series counts and their provenance within your authorized office and barangay scope.</p>
+      <p className="mt-2 text-muted-foreground">Find recorded counts, source documents, and import batches within your account access.</p>
       <div className="mt-3 flex flex-wrap gap-4"><Link className="analytics-text-link" to="/data-encoding">Enter or import counts</Link><Link className="analytics-text-link" to="/dashboard">View dashboard</Link></div>
     </div></header>
-    <p className="rounded border p-4">Corrections are disabled pending approved correction roles, source ownership and review rules (D02, D08, D09). Existing records and counts are retained.</p>
+    <p className="rounded border p-4">Records are read-only. Corrections require approved roles, source ownership, and review rules. Existing counts are retained.</p>
     {contextError && <p role="alert">{contextError} <Button onClick={() => setContextRefresh(n => n + 1)}>Retry source series</Button></p>}
     {!context && !contextError && <p role="status">Loading source series…</p>}
     {context && <section className="analytics-panel space-y-4" aria-label="Record filters">
       <div className="grid gap-4 md:grid-cols-2">
-        <label>Source series<select className={fieldStyle} value={seriesId} onChange={e => filter(() => { setSeriesId(e.target.value); setBarangayId(''); setCluster(null); })}>
-          <option value="">Select one source series</option>{context.map(series => <option key={series.id} value={series.id}>{series.code} — {series.name}</option>)}
+        <label>Data source<select className={fieldStyle} value={seriesId} onChange={e => filter(() => { setSeriesId(e.target.value); setBarangayId(''); setCluster(null); })}>
+          <option value="">Select a data source</option>{context.map(series => <option key={series.id} value={series.id}>{series.code} — {series.name}</option>)}
         </select></label>
         <label>Reporting period<Input placeholder="All periods, or YYYY / YYYY-Q1 / YYYY-MM" value={period} onChange={e => filter(() => setPeriod(e.target.value))} /></label>
-        <label>Authorized barangay<select className={fieldStyle} value={barangayId} onChange={e => filter(() => setBarangayId(e.target.value))}>
+        <label>Barangay<select className={fieldStyle} value={barangayId} onChange={e => filter(() => setBarangayId(e.target.value))}>
           <option value="">All authorized barangays</option>{(options?.seriesId === seriesId ? options.rows : []).map(b => <option key={b.id} value={b.id}>{b.code} — {b.name}</option>)}
         </select></label>
-        <label>Entry origin<select className={fieldStyle} value={origin} onChange={e => filter(() => setOrigin(e.target.value))}>
+        <label>Entry method<select className={fieldStyle} value={origin} onChange={e => filter(() => setOrigin(e.target.value))}>
           <option value="">All recorded origins</option>{Object.entries(originLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select></label>
       </div>
@@ -95,10 +95,11 @@ export default function GadRecordManagement() {
         <Button type="submit">Search</Button>
         {search && <Button type="button" variant="outline" onClick={() => filter(() => { setSearch(''); setSearchDraft(''); })}>Clear search</Button>}
       </form>
+      {(period || barangayId || origin || search || cluster !== null || batchId) && <Button variant="outline" onClick={() => { setPeriod(''); setBarangayId(''); setOrigin(''); setSearch(''); setSearchDraft(''); setCluster(null); setBatchId(''); setPage(1); }}>Clear filters</Button>}
       {search && <p>Applied search: {search}</p>}
       {!validPeriod && <p role="alert">Use YYYY, YYYY-Q1 to Q4, or YYYY-MM. Leave blank for all periods.</p>}
       <p className="text-sm text-muted-foreground">Periods are matched exactly; records across periods are listed separately, never summed. Origin is based on the stored filename; no filename does not prove a legacy record was entered manually.</p>
-      {selectedSeries && <p className="break-words">Source reference: {selectedSeries.sourceReference}<br />Owning office reference: {selectedSeries.owningOfficeId}</p>}
+      {selectedSeries && <p className="break-words">Source document: {selectedSeries.sourceReference}<br />Owning office reference: {selectedSeries.owningOfficeId}</p>}
       {context.length === 0 && <p>No source series are available in your office scope.</p>}
     </section>}
     <section className="analytics-panel min-w-0 space-y-4" aria-label="Managed GAD records">
@@ -116,30 +117,30 @@ export default function GadRecordManagement() {
       {tableData && <>
         {data && <p role="status">{data.pagination.total} {mode === 'records' ? 'record(s)' : 'persisted batch(es)'} match the current filters.</p>}
         {!tableData.rows.length && <p>{selectedSeries ? 'No persisted records match these filters.' : context?.length === 0 ? 'No data yet. Create a source series to begin.' : 'Select a source series to load records.'} Missing records are not zero counts.</p>}<div className="max-w-full overflow-x-auto rounded border" role="region" aria-label={mode === 'records' ? 'Record table' : 'Import history table'} tabIndex={0}>
-          {mode === 'records' ? <table className="w-full text-left text-sm"><caption className="sr-only">Persisted GAD counts and creation evidence</caption>
-            <thead><tr>{['Barangay / period', 'Male', 'Female', 'Source and origin', 'Creation evidence'].map(title => <th className="p-3" scope="col" key={title}>{title}</th>)}</tr></thead>
+          {mode === 'records' ? <table className="analytics-table record-table"><caption className="sr-only">Persisted GAD counts and creation evidence</caption>
+            <thead><tr>{['Barangay / period', 'Male', 'Female', 'Total', 'Source and origin', 'Saved on / details'].map(title => <th className="p-3" scope="col" key={title}>{title}</th>)}</tr></thead>
             <tbody>{(tableData.rows as RecordRow[]).map(row => <tr className="border-t align-top" key={row.id}>
               <th scope="row" className="p-3 font-medium">{row.barangay.name}<br />{row.barangay.code}<br />{row.period}</th>
-              <td className="p-3 tabular-nums">{row.male.toLocaleString()}</td><td className="p-3 tabular-nums">{row.female.toLocaleString()}</td>
+              <td className="p-3 tabular-nums">{row.male.toLocaleString()}</td><td className="p-3 tabular-nums">{row.female.toLocaleString()}</td><td className="p-3 tabular-nums font-medium">{(row.male + row.female).toLocaleString()}</td>
               <td className="p-3"><div className="min-w-40 max-w-sm break-words">{row.sourceReference}<br />{originLabels[row.origin]}<br />{row.sourceFileName ?? 'No filename recorded'}</div></td>
-              <td className="p-3"><time dateTime={row.createdAt}>{timestamp(row.createdAt)}</time><details><summary className="cursor-pointer">Record provenance</summary><dl className="mt-2 max-w-sm break-all space-y-2">
+              <td className="p-3"><time dateTime={row.createdAt}>{timestamp(row.createdAt)}</time><details><summary className="cursor-pointer">Source and record details</summary><dl className="mt-2 max-w-sm break-all space-y-2">
                 <div><dt>Record ID</dt><dd>{row.id}</dd></div><div><dt>Batch ID</dt><dd>{row.batchId || 'Not recorded'}</dd></div>
                 <div><dt>Creator reference</dt><dd>{row.creatorId}</dd></div><div><dt>Stored update timestamp</dt><dd>{timestamp(row.updatedAt)}</dd></div>
                 <div><dt>Creation audit</dt><dd>{row.creationAudit ? <>{row.creationAudit.id}<br />Actor: {row.creationAudit.userId ?? 'Not available'}<br />{timestamp(row.creationAudit.createdAt)}</> : 'No creation audit available'}</dd></div>
               </dl><p className="mt-2 text-muted-foreground">This view shows creation evidence; correction versions are not available.</p></details></td>
-            </tr>)}</tbody></table> : <table className="w-full text-left text-sm"><caption className="sr-only">Persisted file-backed import activity in current scope</caption>
+            </tr>)}</tbody></table> : <table className="analytics-table record-table"><caption className="sr-only">Persisted file-backed import activity in current scope</caption>
             <thead><tr>{['Batch / files', 'Status', 'Matching records', 'Matching timestamps', 'Provenance'].map(title => <th className="p-3" scope="col" key={title}>{title}</th>)}</tr></thead>
             <tbody>{(tableData.rows as ImportRow[]).map(row => <tr className="border-t align-top" key={row.batchId}>
-              <th scope="row" className="p-3 font-medium"><div className="max-w-sm break-all">{row.batchId}{row.provenance.map((p, i) => <p key={i}>{p.sourceFileName}</p>)}</div></th>
+              <th scope="row" className="p-3 font-medium"><div className="max-w-sm break-all">{row.provenance.map((p, i) => <p key={i}>{p.sourceFileName}</p>)}<span className="text-sm font-normal text-muted-foreground">Batch: {row.batchId}</span></div></th>
               <td className="p-3">{row.status}</td><td className="p-3">{row.visibleRecords}</td>
               <td className="p-3">First: <time dateTime={row.firstCreatedAt}>{timestamp(row.firstCreatedAt)}</time><br />Last: <time dateTime={row.lastCreatedAt}>{timestamp(row.lastCreatedAt)}</time></td>
               <td className="p-3"><details><summary className="cursor-pointer">Creator references</summary>{row.provenance.map((p, i) => <p className="break-all" key={i}>{p.creatorId}</p>)}</details>
                 <Button variant="outline" onClick={() => { setBatchId(row.batchId); setMode('records'); setPage(1); }}>View batch records</Button></td>
             </tr>)}</tbody></table>}
         </div>
-        {data && <nav className="flex flex-wrap items-center gap-3" aria-label="Record pagination">
+        {data && <nav className="management-pagination" aria-label="Record pagination">
           <Button variant="outline" disabled={page <= 1} onClick={() => setPage(n => n - 1)}>Previous page</Button>
-          <span>Page {page} of {Math.max(1, data.pagination.totalPages)}</span>
+          <span aria-live="polite">Page {page} of {Math.max(1, data.pagination.totalPages)} - {data.pagination.total ? `${(page - 1) * 20 + 1}-${Math.min(page * 20, data.pagination.total)} of ${data.pagination.total}` : '0 results'}</span>
           <Button variant="outline" disabled={page >= data.pagination.totalPages} onClick={() => setPage(n => n + 1)}>Next page</Button>
         </nav>}
       </>}
