@@ -29,9 +29,9 @@ for (const width of [390, 1280]) {
     });
     await page.route('**/api/provisional-gad/commit', route => { commits++; return route.fulfill({ json: { data: { inserted: 1, batchId: 'fixture-batch' } } }); });
     await page.goto('/data-encoding');
-    await page.getByLabel('Source series', { exact: true }).selectOption(series.id);
+    await page.getByLabel('Data source', { exact: true }).selectOption(series.id);
     await page.getByLabel('Barangay', { exact: true }).selectOption('SYNTH-1');
-    await page.getByLabel('Reporting period', { exact: true }).fill('2026');
+    await page.getByRole('combobox', { name: 'Year', exact: true }).selectOption('2026');
     const male = page.getByLabel('Male count', { exact: true });
     await page.getByLabel('Female count', { exact: true }).fill('4');
     await page.getByLabel('Source/reference', { exact: true }).fill('Synthetic source');
@@ -52,7 +52,7 @@ for (const width of [390, 1280]) {
     await expect(page.getByText('Saved 1 provisional record.')).toBeVisible(); expect(commits).toBe(1);
     await expect(page.getByRole('link', { name: 'View saved batch records' })).toHaveAttribute('href', /batchId=fixture-batch/);
     await page.goto('/barangay-statistics');
-    await expect(page.getByText('1 eligible barangay(s) have no record', { exact: false })).toBeVisible();
+    await expect(page.getByText('1 missing records', { exact: false })).toBeVisible();
     await expect(page.getByRole('row', { name: /Synthetic B/ })).toContainText('No data');
     await expect(page.getByRole('img', { name: 'Male and female comparison chart' })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
@@ -65,8 +65,8 @@ for (const width of [390, 1280]) {
 test('CSV upload errors highlight rows and disable confirmation', async ({ page }) => {
   await setup(page);
   await page.route('**/api/provisional-gad/preview', route => route.fulfill({ json: { data: { rows: [row], sourceFileName: 'fixture.csv', confirmationToken: null, results: [{ rowNumber: 2, input: row, row, errors: ['A persisted entry already exists.'] }] } } }));
-  await page.goto('/data-encoding'); await page.getByLabel('Source series', { exact: true }).selectOption(series.id);
-  await page.getByRole('tab', { name: 'Import CSV/Excel' }).click();
+  await page.goto('/data-encoding'); await page.getByLabel('Data source', { exact: true }).selectOption(series.id);
+  await page.getByRole('tab', { name: 'CSV/Excel Import' }).click();
   await page.getByLabel('Upload CSV or XLSX').setInputFiles({ name: 'fixture.csv', mimeType: 'text/csv', buffer: Buffer.from('synthetic') });
   await expect(page.getByRole('region', { name: 'Entry preview' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Preview import' }).click();
@@ -78,7 +78,7 @@ test('viewer cannot encode; outages remove statistics', async ({ page }) => {
   await expect(page.getByText('Your account has read-only access.', { exact: false })).toBeVisible();
   await expect(page.getByRole('tablist', { name: 'Entry mode' })).toHaveCount(0);
   await page.getByRole('link', { name: 'View authorized statistics' }).click();
-  await page.getByLabel('Source series', { exact: true }).selectOption(series.id);
+  await page.getByLabel('Data source', { exact: true }).selectOption(series.id);
   await page.route('**/api/provisional-gad/statistics?*', route => route.fulfill({ status: 503, json: { error: { message: 'Storage unavailable' } } }));
   await page.getByLabel('Statistics reporting period').fill('2026');
   await expect(page.getByRole('alert')).toContainText('Storage unavailable');
@@ -86,7 +86,7 @@ test('viewer cannot encode; outages remove statistics', async ({ page }) => {
 });
 test('unverified roster blocks entry and expired session hides the workspace', async ({ page }) => {
   await setup(page, true, false); await page.goto('/data-encoding?seriesId=' + series.id);
-  await expect(page.getByText(/No eligible barangay roster/)).toBeVisible();
+  await expect(page.getByText('Ask an administrator to set up your barangay roster.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Preview manual entry' })).toBeDisabled();
   await page.route('**/api/auth/me', route => route.fulfill({ status: 401, json: {} }));
   await page.reload(); await expect(page.getByRole('alert')).toContainText('session has expired');
@@ -99,7 +99,8 @@ test('statistics show source provenance and keep empty counts missing', async ({
   await setup(page);
   await page.route('**/api/provisional-gad/statistics?*', route => route.fulfill({ json: { data: { series, period: '2026', rows: [], totals: null, missing: 2 } } }));
   await page.goto('/barangay-statistics');
-  await page.getByLabel('Source series', { exact: true }).selectOption(series.id);
+  await page.getByLabel('Data source', { exact: true }).selectOption(series.id);
+  await page.getByText('Source details and verification status', { exact: true }).click();
   const metadata = page.getByRole('region', { name: 'Selected source metadata' });
   await expect(metadata).toContainText('Synthetic only');
   await expect(metadata).toContainText('synthetic-office');
@@ -107,12 +108,12 @@ test('statistics show source provenance and keep empty counts missing', async ({
   await page.getByLabel('Statistics reporting period').fill('2026');
   const results = page.getByRole('region', { name: 'Persisted barangay statistics', exact: true });
   await expect(results).toContainText('Missing values are not zero');
-  await expect(results.locator('.stat-breakdown')).toContainText('No data');
+  await expect(results.locator('.summary-metrics')).toContainText('No data');
   await expect(page.getByRole('link', { name: 'Enter or import counts' })).toHaveAttribute('href', /\/data-encoding\?.*period=2026/);
-  await page.getByLabel('Source series', { exact: true }).selectOption('');
+  await page.getByLabel('Data source', { exact: true }).selectOption('');
   await expect(metadata).toHaveCount(0);
   await expect(results).not.toContainText('Missing values are not zero');
-  await page.getByLabel('Source series', { exact: true }).selectOption(series.id);
+  await page.getByLabel('Data source', { exact: true }).selectOption(series.id);
   await page.getByRole('link', { name: 'Enter or import counts' }).click();
-  await expect(page.getByLabel('Reporting period', { exact: true })).toHaveValue('2026');
+  await expect(page.getByRole('combobox', { name: 'Year', exact: true })).toHaveValue('2026');
 });
