@@ -22,6 +22,8 @@ const UserManagement: React.FC = () => {
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
   const [accountStatus, setAccountStatus] = useState('');
+  const [roleFilter, setRoleFilter] = useState('');
+  const [notice, setNotice] = useState('');
   const officeLabel = (office: any) => typeof office === 'string' ? office : office?.code || office?.name || '';
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -95,11 +97,11 @@ const UserManagement: React.FC = () => {
         const payload = { ...formData };
         if (!payload.password) delete (payload as any).password;
         await api.put(`/users/${editingId}`, payload);
-        toast.success('User updated successfully');
+        toast.success('User updated successfully'); setNotice('User account updated.');
       } else {
         if (!formData.password) throw new Error('Password is required');
         await api.post('/users', formData);
-        toast.success('User created successfully');
+        toast.success('User created successfully'); setNotice('User account created.');
       }
       setIsModalOpen(false);
       fetchUsers();
@@ -111,11 +113,12 @@ const UserManagement: React.FC = () => {
     }
   };
 
-  const visibleUsers = users.filter(u => (!accountStatus || (accountStatus === 'active' ? u.isActive === true : u.isActive === false)) && [u.name, u.fullName, u.email, u.role, officeLabel(u.office)].some(value => typeof value === 'string' && value.toLowerCase().includes(search.toLowerCase())));
+  const visibleUsers = users.filter(u => (!roleFilter || u.role === roleFilter) && (!accountStatus || (accountStatus === 'active' ? u.isActive === true : u.isActive === false)) && [u.name, u.fullName, u.email, u.role, officeLabel(u.office)].some(value => typeof value === 'string' && value.toLowerCase().includes(search.trim().toLowerCase())));
   return (
     <div className="analytics-dashboard management-page">
       <div className="dashboard-intro">
         <div>
+          <p className="dashboard-eyebrow">GAD INTERNAL WORKSPACE</p>
           <h1 className="text-3xl font-bold tracking-tight text-foreground">User Management</h1>
           <p className="text-sm font-medium text-muted-foreground">Manage system access and roles</p>
         </div>
@@ -127,10 +130,12 @@ const UserManagement: React.FC = () => {
       </div>
 
       <section className="analytics-notice" aria-label="Account data scope"><p>Source: system accounts available to your role. Office and account status reflect stored assignments; they do not confirm LGU designation or institutional approval.</p></section>
+      {notice && <p role="status" className="rounded border border-primary/30 bg-primary/5 p-4">{notice}</p>}
       <div className="management-filters">
-        <label>Search users<Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Name, email, role or office" /></label>
+        <label>Search users<Input type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Name, email, role or office" /></label>
         <label>Account status<select aria-label="Account status" value={accountStatus} onChange={e => setAccountStatus(e.target.value)}><option value="">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option></select></label>
-        {(search || accountStatus) && <Button variant="outline" onClick={() => { setSearch(''); setAccountStatus(''); }}>Clear filters</Button>}
+        <label>Role<select value={roleFilter} onChange={e => setRoleFilter(e.target.value)}><option value="">All roles</option>{[...new Set(users.map(u => u.role).filter(Boolean))].sort().map(role => <option key={role} value={role}>{String(role).replaceAll('_', ' ').toLowerCase().replace(/\b\w/g, letter => letter.toUpperCase())}</option>)}</select></label>
+        {(search || accountStatus || roleFilter) && <Button variant="outline" onClick={() => { setSearch(''); setAccountStatus(''); setRoleFilter(''); }}>Clear filters</Button>}
       </div>
       <Card className="border-border shadow-sm bg-card rounded-xl overflow-hidden">
         <header className="px-8 py-6 border-b border-border flex items-center justify-between bg-card">
@@ -146,7 +151,7 @@ const UserManagement: React.FC = () => {
           {loading ? (
             <p role="status" className="p-6">Loading user accounts...</p>
           ) : error ? <div role="alert" className="management-error"><p>{error}</p><Button variant="outline" onClick={fetchUsers}>Retry users</Button></div> : (
-            <Table aria-label="System users" className="analytics-table">
+            <Table aria-label="System users" className="analytics-table user-table">
               <TableHeader className="bg-muted/50">
                 <TableRow className="border-none">
                   <TableHead className="text-sm font-bold uppercase tracking-normal py-4 pl-8 text-muted-foreground">Name</TableHead>
@@ -161,13 +166,13 @@ const UserManagement: React.FC = () => {
                 {visibleUsers.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={isAdmin ? 6 : 5} className="text-center py-20 text-muted-foreground italic text-sm">
-                      No users match the current selection.
+                      {users.length ? 'No users match these filters. Clear filters to see all available accounts.' : 'No user accounts are available.'}
                     </TableCell>
                   </TableRow>
                 ) : (
                   visibleUsers.map((u) => {
                     const roleUpper = (u.role || '').toUpperCase();
-                    const officeName = officeLabel(u.office) || 'Not recorded';
+                    const officeName = typeof u.office === 'object' && u.office?.name ? `${u.office.name}${u.office.code ? ` (${u.office.code})` : ''}` : officeLabel(u.office) || 'Not recorded';
                     const isActive = u.isActive === true;
                     return (
                       <TableRow key={u.id} className="hover:bg-muted/50 border-b border-border last:border-0 transition-colors group">
@@ -193,8 +198,8 @@ const UserManagement: React.FC = () => {
                         </TableCell>
                         {isAdmin && (
                           <TableCell className="text-right py-5 pr-8">
-                            <Button variant="ghost" size="icon" aria-label={'Edit user ' + (u.name || u.fullName || u.email)} onClick={() => handleEdit(u)} className="h-9 w-9 text-primary hover:bg-card hover:shadow-sm ">
-                              <UserCog className="h-4 w-4" />
+                            <Button variant="ghost" aria-label={'Edit user ' + (u.name || u.fullName || u.email)} onClick={() => handleEdit(u)} className="text-primary hover:bg-card">
+                              <UserCog className="h-4 w-4" /> Edit
                             </Button>
                           </TableCell>
                         )}
@@ -220,15 +225,15 @@ const UserManagement: React.FC = () => {
             <fieldset disabled={isSubmitting} className="space-y-6 min-w-0">
             <div className="space-y-2">
               <Label htmlFor="name" className="text-sm font-semibold text-foreground">Full Name <span className="text-red-500">*</span></Label>
-              <Input id="name" className="rounded-lg border-input py-6" value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} placeholder="e.g. Juan De La Cruz" required />
+              <Input autoComplete="name" id="name" className="rounded-lg border-input py-6" value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} placeholder="e.g. Juan De La Cruz" required />
             </div>
             <div className="space-y-2">
               <Label htmlFor="email" className="text-sm font-semibold text-foreground">Email Address <span className="text-red-500">*</span></Label>
-              <Input id="email" type="email" className="rounded-lg border-input py-6" value={formData.email} onChange={e => setFormData({...formData, email: e.target.value})} placeholder="juan@talibon.gov.ph" required />
+              <Input autoComplete="email" id="email" type="email" className="rounded-lg border-input py-6" value={formData.email} onChange={e => setFormData({...formData, email: e.target.value})} placeholder="juan@talibon.gov.ph" required />
             </div>
             <div className="space-y-2">
               <Label htmlFor="password" className="text-sm font-semibold text-foreground">{editingId ? 'New Password (leave blank to keep current)' : 'Password'}</Label>
-              <Input id="password" type="password" className="rounded-lg border-input py-6" value={formData.password} onChange={e => setFormData({...formData, password: e.target.value})} required={!editingId} />
+              <Input autoComplete="new-password" id="password" type="password" className="rounded-lg border-input py-6" value={formData.password} onChange={e => setFormData({...formData, password: e.target.value})} required={!editingId} />
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pb-2">
               <div className="space-y-2">
@@ -264,7 +269,7 @@ const UserManagement: React.FC = () => {
             <DialogFooter className="pt-6 gap-3">
               <Button type="button" variant="ghost" onClick={() => setIsModalOpen(false)} className="rounded-lg text-muted-foreground font-semibold">Cancel</Button>
               <Button type="submit" className="bg-primary hover:bg-primary text-white rounded-lg shadow-sm font-bold min-w-[140px]" disabled={isSubmitting}>
-                {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : 'Save User'}
+                {isSubmitting ? <><Loader2 className="h-4 w-4 animate-spin mr-2" />Saving...</> : 'Save User'}
               </Button>
             </DialogFooter>
             </fieldset>

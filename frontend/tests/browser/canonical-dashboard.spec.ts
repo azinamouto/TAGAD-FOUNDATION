@@ -17,9 +17,9 @@ test('canonical dashboard clears stale results, retries and keeps export selecti
   await page.goto('/dashboard');
   const panel = page.locator('.provisional-statistics');
   await expect(panel.getByRole('button', { name: 'Export CSV' })).toBeDisabled();
-  await panel.getByLabel('Source series', { exact: true }).selectOption(series.id);
+  await panel.getByLabel('Data source', { exact: true }).selectOption(series.id);
   await panel.getByLabel('Statistics reporting period').fill('2026');
-  await expect(panel.getByLabel('Canonical summary')).toContainText('0');
+  await expect(panel.getByLabel('Recorded counts summary')).toContainText('0');
   await expect(panel).not.toContainText('999');
   await panel.locator('.recharts-bar-rectangle').last().hover();
   await page.setViewportSize({ width: 390, height: 844 });
@@ -28,10 +28,10 @@ test('canonical dashboard clears stale results, retries and keeps export selecti
   await panel.getByLabel('Statistics reporting period').fill('2025');
   await expect(panel.getByRole('alert')).toContainText('Synthetic storage outage');
   await expect(panel.getByRole('button', { name: 'Export CSV' })).toBeDisabled();
-  await expect(panel.getByLabel('Canonical summary')).toHaveCount(0);
+  await expect(panel.getByLabel('Recorded counts summary')).toHaveCount(0);
   fail = false;
   await panel.getByRole('button', { name: 'Retry statistics' }).click();
-  await expect(panel.getByLabel('Canonical summary')).toContainText('4');
+  await expect(panel.getByLabel('Recorded counts summary')).toContainText('4');
   await page.route('**/api/provisional-gad/export?*', async r => {
     const params = new URL(r.request().url()).searchParams;
     expect(params.get('seriesId')).toBe(series.id); expect(params.get('period')).toBe('2025');
@@ -39,7 +39,7 @@ test('canonical dashboard clears stale results, retries and keeps export selecti
   });
   await panel.getByRole('button', { name: 'Export CSV' }).click();
   await expect(panel.getByRole('alert')).toContainText('Synthetic export unavailable');
-  await panel.getByLabel('Source series', { exact: true }).selectOption('');
-  await expect(panel.getByLabel('Canonical summary')).toHaveCount(0);
+  await panel.getByLabel('Data source', { exact: true }).selectOption('');
+  await expect(panel.getByLabel('Recorded counts summary')).toHaveCount(0);
   await expect(panel.getByRole('button', { name: 'Export CSV' })).toBeDisabled();
 });

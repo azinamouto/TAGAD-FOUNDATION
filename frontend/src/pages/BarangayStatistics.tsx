@@ -189,42 +189,41 @@ export default function BarangayStatistics({ dashboard = false, encoding = false
   const recordsLink = (barangayId?: string) => '/barangay-statistics/records?' + new URLSearchParams({ seriesId, ...(period ? { period } : {}), ...(barangayId ? { barangayId } : barangayIds === null ? {} : { barangayIds: JSON.stringify(barangayIds) }) });
   return <div className={'analytics-dashboard provisional-statistics min-w-0' + (report ? ' gad-print-report' : '')}>
     <header className="dashboard-intro"><div><p className="dashboard-eyebrow">GAD INTERNAL WORKSPACE</p><h1>{dashboard ? 'Dashboard' : encoding ? 'Data Encoding' : report ? 'GAD-SDD Reports' : 'Barangay Statistics'}</h1>
-      <p className="mt-2 text-muted-foreground">{encoding ? 'Enter male and female counts from your office records. Saved statistics remain provisional.' : 'Provisional male/female counts from identified sources. These are not official population totals or approved LGU statistics. These counts are separate from the beneficiary registry and do not establish program participation.'}</p></div></header>
+      <p className="mt-2 text-muted-foreground">{encoding ? 'Enter male and female counts from your office records. Saved statistics remain provisional.' : 'Review male and female counts by source, period, and barangay. Counts remain provisional and are not official population totals or approved LGU statistics.'}</p></div></header>
     {error && <div role="alert" ref={encoding ? feedback : undefined} tabIndex={encoding ? -1 : undefined} className="rounded border border-destructive p-3">{error} {!context && <Button onClick={() => run(loadContext)}>Retry</Button>}</div>}
     {notice && <div role="status" ref={feedback} tabIndex={-1} className="rounded border border-primary/30 bg-primary/5 p-3">{notice} {savedBatch && <Link className="analytics-text-link" to={'/barangay-statistics/records?' + new URLSearchParams(savedBatch)}>View saved batch records</Link>}</div>}
     {!context && !error && <p role="status">Loading source series and references…</p>}
     {context && <>
       {!encoding && <Card className="gad-report-controls"><CardContent className="pt-6 space-y-4">
         <div className="grid gap-4 md:grid-cols-2">
-          <label className="space-y-1">Source series<select aria-label="Source series" className={fieldStyle} value={seriesId} disabled={busy} onChange={e => { setSeriesId(e.target.value); setBarangayIds(null); setPreview(null); setNotice(''); }}>
-            <option value="">Select one source series</option>{context.series.map(s => <option key={s.id} value={s.id}>{s.code} — {s.name}</option>)}
+          <label className="space-y-1">Data source<select aria-label="Data source" className={fieldStyle} value={seriesId} disabled={busy} onChange={e => { setSeriesId(e.target.value); setBarangayIds(null); setPreview(null); setNotice(''); }}>
+            <option value="">Select a data source</option>{context.series.map(s => <option key={s.id} value={s.id}>{s.code} — {s.name}</option>)}
           </select></label>
-          <label className="space-y-1">Statistics reporting period<Input aria-label="Statistics reporting period" list={periodListId} placeholder="YYYY, YYYY-Q1, or YYYY-MM" value={period} disabled={busy} onChange={e => { setPeriod(e.target.value); setBarangayIds(null); }} /><datalist id={periodListId}>{periods.map(p => <option key={p} value={p} />)}</datalist></label>
+          <label className="space-y-1">Reporting period<Input aria-label="Statistics reporting period" list={periodListId} placeholder="e.g. 2026 or 2026-Q1" value={period} disabled={busy || !seriesId} onChange={e => { setPeriod(e.target.value); setBarangayIds(null); }} /><datalist id={periodListId}>{periods.map(p => <option key={p} value={p} />)}</datalist></label>
         </div>
-        <p className="text-sm text-muted-foreground">Choose a recorded period or enter an exact period to check for missing data.</p>
+        <p className="text-sm text-muted-foreground">Choose a recorded period or enter a year (2026), quarter (2026-Q1), or month (2026-01). Periods are shown separately.</p>
         {periodsError && <p role="alert">Could not load recorded periods. <Button variant="outline" onClick={() => setRefresh(n => n + 1)}>Retry periods</Button></p>}
-        <p className="text-sm text-muted-foreground">Only one source series and one exact reporting period are shown at a time. Annual, quarterly and monthly labels are kept separate.</p>
         {period && !/^\d{4}(?:-(?:Q[1-4]|0[1-9]|1[0-2]))?$/.test(period) && <p role="alert">Use YYYY, YYYY-Q1 to Q4, or YYYY-MM for the reporting period.</p>}
-        {selectedSeries && <section className="source-metadata" aria-label="Selected source metadata"><dl>
+        {selectedSeries && <details><summary className="cursor-pointer text-primary">Source details and verification status</summary><section className="source-metadata" aria-label="Selected source metadata"><dl>
           <div><dt>Source reference</dt><dd>{selectedSeries.sourceReference || 'Not supplied'}</dd></div>
-          <div><dt>Owning office reference</dt><dd>{selectedSeries.owningOfficeId || 'Not supplied'}</dd></div>
+          <div><dt>Office reference</dt><dd>{selectedSeries.owningOfficeId || 'Not supplied'}</dd></div>
           <div><dt>Verification status</dt><dd>Provisional; not approved LGU statistics.</dd></div>
-          <div><dt>Reporting scope</dt><dd>One source series and exact period, within your account access. Last update time is not supplied.</dd></div>
-        </dl></section>}
+          <div><dt>Reporting scope</dt><dd>One source and exact period within your account access. Separate from the beneficiary registry; counts do not establish program participation. Last update time is not supplied.</dd></div>
+        </dl></section></details>}
         {context.series.length === 0 && <p role="status">No source series are available in your office scope.</p>}
       </CardContent></Card>}
       {!encoding && context.references.length === 0 && <p role="status" className="rounded border p-4">No eligible barangay roster references are available in your scope. Entry is unavailable until a custodian supplies roster evidence. Seed records and map verification do not establish approval.</p>}
       {!encoding && context.references.some(r => r.isSynthetic) && <p role="status" className="rounded border p-4">Synthetic test fixtures only — these references are not official LGU barangays.</p>}
-      {!encoding && <section className="analytics-panel space-y-4" aria-label="Persisted barangay statistics">
+      {!encoding && <section className="analytics-panel space-y-4" aria-busy={statsLoading || busy} aria-label="Persisted barangay statistics">
         {available?.key === datasetKey && <div className="gad-report-controls"><BarangaySelection key={datasetKey} options={available.options} value={barangayIds} disabled={busy} onChange={setBarangayIds} /></div>}
-        <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-semibold">{dashboard ? 'Canonical GAD-SDD counts' : 'Persisted barangay statistics'}</h2>
+        <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-semibold">{dashboard ? 'Recorded GAD-SDD counts' : report ? 'Report preview' : 'Barangay comparison'}</h2>
         <div className="flex flex-wrap gap-3 gad-report-controls">
           <Link className="analytics-text-link" to={recordsLink(barangayIds?.length === 1 ? barangayIds[0] : undefined)}>Record management</Link>
           {context.canWrite && <Link className="analytics-text-link" to={'/data-encoding?' + selectionQuery}>Enter or import counts</Link>}
           <Link className="analytics-text-link" to={(report ? '/barangay-statistics?' : '/reports?') + selectionQuery}>{report ? 'View statistics' : 'Open report'}</Link>
           {dashboard && <Link className="analytics-text-link" to={'/barangay-statistics?' + selectionQuery}>View barangay statistics</Link>}
           {report && <Button variant="outline" disabled={!stats || statsLoading || busy} onClick={() => window.print()}>Print report</Button>}
-          <Button variant="outline" disabled={!stats || statsLoading || busy} onClick={() => run(async () => {
+          <Button variant={report ? "default" : "outline"} disabled={!stats || statsLoading || busy} onClick={() => run(async () => {
             try {
               const r = await api.get('/provisional-gad/export', { params: { seriesId, period, ...barangayParams, format: 'csv' }, responseType: 'blob' });
               const url = URL.createObjectURL(r.data); const a = document.createElement('a');
@@ -243,25 +242,27 @@ export default function BarangayStatistics({ dashboard = false, encoding = false
         {statsError && <p role="alert">{statsError} <Button variant="outline" onClick={() => setRefresh(n => n + 1)}>Retry statistics</Button></p>}
         {!stats && !statsLoading && !statsError && (!seriesId || !period) && <EmptyStatistics dashboard={dashboard} noSources={context.series.length === 0} />}
         {stats && <>
-          <section className="space-y-2" aria-label="Report scope">
+          <dl className="summary-metrics" aria-label="Recorded counts summary">{(['total', 'male', 'female'] as const).map(k => <div className={k === 'total' ? 'summary-total' : undefined} key={k}><dt>{k === 'total' ? 'Total recorded' : k === 'male' ? 'Male' : 'Female'}</dt><dd>{display(stats.totals?.[k])}</dd></div>)}</dl>
+          <section className="report-scope space-y-2" aria-label="Report scope">
             <h3 className="font-semibold">{barangayIds === null ? 'Municipal overview within authorized scope' : barangayIds.length === 1 ? 'Individual barangay statistics' : 'Selected barangay comparison'}</h3>
             <p>Source: {selectedSeries?.code}: {selectedSeries?.name}. Reference: {selectedSeries?.sourceReference}</p>
             <p>Reporting period: {stats.period}. Selection: {barangayIds === null ? 'All available authorized barangays' : stats.rows.map(row => row.name).join(', ') || 'None'}.</p>
-            <p>Provisional working report for Talibon. Counts cover recorded rows in your access scope and are not official municipal population totals.</p>
           </section>
           {barangayIds?.length === 0 ? <p role="status">No barangays selected. Select one or more barangays to view counts. The export contains an empty summary only.</p> : stats.totals === null && <p role="status">No recorded counts for this source and period. Missing values are not zero.</p>}
-          <div className="stat-breakdown" aria-label="Canonical summary">{(['male', 'female', 'total'] as const).map(k => <div className="min-w-24 rounded-lg border bg-card p-4" key={k}><p className="capitalize">{k}</p><p className="text-2xl font-semibold tabular-nums">{display(stats.totals?.[k] ?? (dashboard ? 0 : null))}</p>{stats.totals === null && <p>No recorded data</p>}</div>)}</div>
-          <p>{stats.coverage?.recordedEligible ?? stats.rows.filter(r => r.eligible && r.total !== null).length} of {stats.coverage?.eligible ?? stats.rows.filter(r => r.eligible).length} selected eligible barangays recorded within your authorized {stats.scope?.barangayId ? 'barangay' : 'office'} scope.</p>
-          {stats.totals && <p>Recorded distribution: male {stats.totals.total ? (stats.totals.male / stats.totals.total * 100).toFixed(1) + '%' : 'not applicable (zero total)'}; female {stats.totals.total ? (stats.totals.female / stats.totals.total * 100).toFixed(1) + '%' : 'not applicable (zero total)'}. Percentages describe recorded counts only.</p>}
-          <p>{stats.missing} eligible barangay(s) have no record for this selection. Totals cover recorded rows only.</p>
-          {stats.missing > 0 && <p role="status">Incomplete coverage: these totals do not represent all barangays in Talibon.</p>}
+          <div className="coverage-summary">
+            <p><strong>{stats.coverage?.recordedEligible ?? stats.rows.filter(r => r.eligible && r.total !== null).length} of {stats.coverage?.eligible ?? stats.rows.filter(r => r.eligible).length}</strong> eligible barangays recorded</p>
+            <p><strong>{stats.missing}</strong> missing records</p>
+            {stats.missing > 0 && <a className="analytics-text-link gad-report-detail-controls" href="#counts-table">Review missing barangays</a>}
+          </div>
+          {stats.missing > 0 && <p role="status">Incomplete coverage: totals cover recorded rows only and do not represent all barangays in Talibon.</p>}
+          {stats.totals && <p className="text-muted-foreground">Recorded distribution: male {stats.totals.total ? (stats.totals.male / stats.totals.total * 100).toFixed(1) + '%' : 'not applicable (zero total)'}; female {stats.totals.total ? (stats.totals.female / stats.totals.total * 100).toFixed(1) + '%' : 'not applicable (zero total)'}. Missing records are not zero counts.</p>}
           {!!stats.coverage?.inactiveRecorded && <p>{stats.coverage.inactiveRecorded} recorded barangay(s) have inactive references and remain included in totals.</p>}
           <p className="text-sm text-muted-foreground">Coverage describes available roster evidence in your scope; it does not certify a complete municipality-wide roster or population estimate.</p>
           {stats.rows.some(r => r.total !== null) && <div className="overflow-hidden gad-report-chart" aria-label="Male and female comparison chart" role="img" style={{ width: '100%', height: Math.max(250, stats.rows.filter(r => r.total !== null).length * 45) }}>
-            <ResponsiveContainer><BarChart layout="vertical" data={stats.rows.filter(r => r.total !== null)}><XAxis type="number" allowDecimals={false} /><YAxis type="category" dataKey="name" width={110} /><Tooltip /><Legend /><Bar dataKey="male" name="Male" fill="var(--chart-1)" isAnimationActive={false} /><Bar dataKey="female" name="Female" fill="var(--chart-2)" isAnimationActive={false} /></BarChart></ResponsiveContainer>
+            <ResponsiveContainer><BarChart layout="vertical" data={stats.rows.filter(r => r.total !== null)}><XAxis type="number" allowDecimals={false} /><YAxis type="category" dataKey="name" width={100} tick={{ fontSize: 12 }} tickFormatter={(name: string) => name.length > 15 ? name.slice(0, 14) + "..." : name} /><Tooltip formatter={(value) => Number(value).toLocaleString()} /><Legend /><Bar dataKey="male" name="Male" fill="var(--chart-1)" isAnimationActive={false} /><Bar dataKey="female" name="Female" fill="var(--chart-2)" isAnimationActive={false} /></BarChart></ResponsiveContainer>
           </div>}
-          {!stats.rows.some(r => r.total !== null) && <section className="analytics-empty gad-report-chart min-h-48" aria-label="Male and female comparison chart">No recorded data for this selection. Missing observations are not zero counts.</section>}
-          <div className="table-scroll" role="region" aria-label="Provisional counts table" tabIndex={0}><table className="analytics-table"><caption className="text-left mb-2">Counts for {stats.period}; missing values remain “No data”.</caption><thead><tr>{['Barangay', 'Male', 'Female', 'Total', 'Source/reference'].map(c => <th scope="col" className={c === 'Barangay' || c === 'Source/reference' ? undefined : 'numeric'} key={c}>{c}</th>)}</tr></thead><tbody>
+          {!stats.rows.some(r => r.total !== null) && <section className="analytics-empty gad-report-chart" aria-label="Male and female comparison chart">No recorded data for this selection. Missing observations are not zero counts.</section>}
+          <div id="counts-table" className="table-scroll" role="region" aria-label="Provisional counts table" tabIndex={0}><table className="analytics-table"><caption className="text-left mb-2">Counts for {stats.period}; missing values remain “No data”.</caption><thead><tr>{['Barangay', 'Male', 'Female', 'Total', 'Source/reference'].map(c => <th scope="col" className={c === 'Barangay' || c === 'Source/reference' ? undefined : 'numeric'} key={c}>{c}</th>)}</tr></thead><tbody>
             {stats.rows.map(r => <tr key={r.barangayId} className="border-t"><th scope="row">{r.isSynthetic ? '[Synthetic] ' : ''}<Link className="analytics-text-link" to={recordsLink(r.barangayId)}>{r.name}</Link>{!r.eligible && ' (reference inactive)'}</th><td className="numeric">{display(r.male)}</td><td className="numeric">{display(r.female)}</td><td className="numeric">{display(r.total)}</td><td className="max-w-xs break-words">{r.sourceReference ?? 'No data'}</td></tr>)}
             {!stats.rows.length && <tr><td colSpan={5}>No data yet for this selection. No barangay observations have been recorded.</td></tr>}
           </tbody></table></div>
@@ -280,7 +281,7 @@ export default function BarangayStatistics({ dashboard = false, encoding = false
           </TabsList>
           <div className="space-y-3">
             {context.series.length ? <div className="grid gap-1 sm:max-w-lg">
-              <label htmlFor="encoding-source" className="font-medium">Source series</label>
+              <label htmlFor="encoding-source" className="font-medium">Data source</label>
               <select id="encoding-source" className={encodingSelect} value={seriesId} disabled={busy} aria-describedby={!selectedSeries ? 'encoding-source-help' : undefined} onChange={event => selectSource(event.target.value)}>
                 <option value="">Select a source series</option>{context.series.map(series => <option key={series.id} value={series.id}>{series.code} — {series.name}</option>)}
               </select>
@@ -298,9 +299,9 @@ export default function BarangayStatistics({ dashboard = false, encoding = false
             }}>
               <fieldset disabled={busy} className="grid min-w-0 gap-3">
                 <label>Source code<Input className={encodingField} placeholder="e.g. OFFICE-2026" required pattern="[A-Z0-9][A-Z0-9_\-]{1,79}" maxLength={80} value={seriesForm.code} onChange={event => setSeriesForm({ ...seriesForm, code: event.target.value.toUpperCase() })} /></label>
-                <label>Series name<Input className={encodingField} required maxLength={200} value={seriesForm.name} onChange={event => setSeriesForm({ ...seriesForm, name: event.target.value })} /></label>
-                <label>Series source/reference<Input className={encodingField} required maxLength={1000} value={seriesForm.sourceReference} onChange={event => setSeriesForm({ ...seriesForm, sourceReference: event.target.value })} /></label>
-                <Button type="submit" className="h-11 justify-self-start">Create series</Button>
+                <label>Source name<Input className={encodingField} required maxLength={200} value={seriesForm.name} onChange={event => setSeriesForm({ ...seriesForm, name: event.target.value })} /></label>
+                <label>Source document or reference<Input className={encodingField} required maxLength={1000} value={seriesForm.sourceReference} onChange={event => setSeriesForm({ ...seriesForm, sourceReference: event.target.value })} /></label>
+                <Button type="submit" className="h-11 justify-self-start">Create source</Button>
               </fieldset>
             </form>}
           </div>
@@ -386,7 +387,14 @@ export default function BarangayStatistics({ dashboard = false, encoding = false
             <form onSubmit={upload} className="space-y-2 rounded-lg border bg-muted/30 p-4">
               <h3 className="font-semibold"><label htmlFor="encoding-file">Upload CSV or XLSX</label></h3>
               <p id="encoding-file-help" className="text-muted-foreground">Up to 1,000 rows and 2 MB. For Excel, use one worksheet with plain values.</p>
-              <Input id="encoding-file" key={fileKey} type="file" className="h-11 py-2 file:mr-3" accept=".csv,.xlsx" disabled={busy || !canEnter} aria-describedby="encoding-file-help" onChange={event => { setFile(event.target.files?.[0] ?? null); clearPreview(); }} />
+              <Input id="encoding-file" key={fileKey} type="file" className="h-auto min-h-11 py-2 file:mr-3" accept=".csv,.xlsx" disabled={busy || !canEnter} aria-describedby="encoding-file-help" onChange={event => {
+                clearPreview();
+                const next = event.target.files?.[0] ?? null;
+                if (next && (!/\.(csv|xlsx)$/i.test(next.name) || next.size > 2 * 1024 * 1024)) {
+                  setFile(null); setError('Choose a CSV or XLSX file no larger than 2 MB.'); event.target.value = ''; return;
+                }
+                setFile(next);
+              }} />
               <Button type="submit" className="h-11 w-full sm:w-auto" disabled={busy || !canEnter || !file}>Preview import</Button>
             </form>
           </TabsContent>
@@ -404,7 +412,7 @@ export default function BarangayStatistics({ dashboard = false, encoding = false
               <td>{result.row ? display(Number(row.male) + Number(row.female)) : '—'}</td><td className="max-w-xs wrap-anywhere">{String(row.source_reference ?? '')}</td><td>{result.errors.join(' ') || 'Valid'}</td></tr>; })}</tbody>
           </table></div>
           {!preview.confirmationToken && <p role="alert">Fix the highlighted rows and preview again. Nothing can be saved while errors remain.</p>}
-          <Button className="h-11 w-full sm:w-auto" disabled={busy || !canEnter || !preview.confirmationToken || !!badRows} onClick={commit}>Confirm and save {preview.results.length} {preview.results.length === 1 ? 'record' : 'records'}</Button>
+          <Button className="h-11 w-full sm:w-auto" disabled={busy || !canEnter || !preview.confirmationToken || !!badRows} onClick={commit}>{busy ? 'Saving records...' : `Confirm and save ${preview.results.length} ${preview.results.length === 1 ? 'record' : 'records'}`}</Button>
         </section>}
       </CardContent></Card>}
 
