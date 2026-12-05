@@ -43,10 +43,11 @@ test('empty selected data keeps missing observations and service errors distinct
 test('encoding controls and templates exist before the first record', async ({ page }) => {
   await setup(page); await page.goto('/data-encoding');
   const manual = page.getByRole('tab', { name: 'Manual Entry' });
-  const imports = page.getByRole('tab', { name: 'Import CSV/Excel' });
+  const imports = page.getByRole('tab', { name: 'CSV/Excel Import' });
   await expect(manual).toHaveAttribute('aria-selected', 'true');
-  await expect(page.getByRole('button', { name: 'Create a source series' })).toBeEnabled();
-  await expect(page.getByRole('button', { name: 'Retry prerequisites' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Add source' })).toBeEnabled();
+  await expect(page.getByText('Ask an administrator to set up your barangay roster.')).toBeVisible();
+  await expect(page.getByLabel('Year', { exact: true })).toBeEnabled();
   await expect(page.getByLabel('Male count', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Preview manual entry' })).toBeDisabled();
   await manual.press('ArrowRight');
@@ -56,6 +57,39 @@ test('encoding controls and templates exist before the first record', async ({ p
   await expect(page.getByRole('button', { name: 'Download XLSX template' })).toBeEnabled();
   await expect(page.getByLabel('Male count', { exact: true })).toHaveCount(0);
   await expect(page.getByLabel('Upload CSV or XLSX')).toBeDisabled();
+});
+
+test('administrator can set up roster, search barangays and preview canonical periods', async ({ page }) => {
+  await setup(page, true);
+  let ready = false;
+  await page.route('**/api/provisional-gad/context', r => r.fulfill({ json: { data: {
+    series: [series], canWrite: true, canManageRoster: true,
+    references: ready ? [{ barangayId: 'b', isSynthetic: false, barangay: { name: 'Bagacay', code: '0701243001' } }] : [],
+  } } }));
+  await page.route('**/api/provisional-gad/roster', async r => {
+    expect(r.request().postDataJSON()).toEqual({ evidence: 'Approval 123' });
+    ready = true; await r.fulfill({ json: { data: { activated: 1, checked: 1 } } });
+  });
+  await page.route('**/api/provisional-gad/preview', async r => {
+    const body = r.request().postDataJSON();
+    expect(body.seriesId).toBe('source');
+    expect(body.rows[0]).toMatchObject({ barangay_code: '0701243001', period: '2026-Q2', male: '12', female: '13', source_reference: 'Test only' });
+    await r.fulfill({ json: { data: { rows: body.rows, results: [{ rowNumber: 1, input: body.rows[0], row: body.rows[0], errors: [] }], confirmationToken: 'preview', sourceFileName: null } } });
+  });
+  await page.goto('/data-encoding');
+  await page.getByLabel('Roster approval document or reference').fill('Approval 123');
+  await page.getByRole('button', { name: 'Set up verified roster' }).click();
+  await expect(page.getByRole('status')).toContainText('Roster ready');
+  await page.getByLabel('Source series', { exact: true }).selectOption('source');
+  await page.getByLabel('Search barangays').fill('Bagacay');
+  await page.getByLabel('Barangay', { exact: true }).selectOption('0701243001');
+  await page.getByLabel('Period type').selectOption('quarter');
+  await page.getByLabel('Year', { exact: true }).selectOption('2026');
+  await page.getByLabel('Quarter', { exact: true }).selectOption('Q2');
+  await page.getByLabel('Male count', { exact: true }).fill('12');
+  await page.getByLabel('Female count', { exact: true }).fill('13');
+  await page.getByRole('button', { name: 'Preview manual entry' }).click();
+  await expect(page.getByRole('button', { name: 'Confirm and save 1 record' })).toBeEnabled();
 });
 
 for (const hasSeries of [false, true]) {

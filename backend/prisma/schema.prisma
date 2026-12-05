@@ -584,7 +584,7 @@ model ProvisionalGadSeries {
   @@map("tagad_provisional_gad_series")
 }
 
-// Evidence must be provisioned by a custodian; no UI/API can approve a roster.
+// Evidence is provisioned through the audited administrator roster setup workflow.
 // Synthetic references are accepted only with NODE_ENV=test.
 model ProvisionalGadReference {
   barangayId String @id @map("barangay_id") @db.Uuid

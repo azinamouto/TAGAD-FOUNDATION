@@ -22,7 +22,7 @@ const encodingField = 'h-11 min-w-0';
 const encodingSelect = `${fieldStyle} ${encodingField} focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50 aria-invalid:border-destructive`;
 const periodPattern = /^\d{4}(?:-(?:Q[1-4]|0[1-9]|1[0-2]))?$/;
 const periodExamples = 'Annual: 2026 · Quarterly: 2026-Q1 · Monthly: 2026-01';
-const emptyEntry = { barangay_code: '', period: '', male: '', female: '', source_reference: '' };
+const emptyEntry = { barangay_code: '', period: String(new Date().getFullYear()), male: '', female: '', source_reference: '' };
 const emptySeries = { code: '', name: '', sourceReference: '' };
 const validCount = (value: string) => /^\d+$/.test(value) && Number(value) <= 2147483647;
 
@@ -36,10 +36,12 @@ export default function BarangayStatistics({ dashboard = false, encoding = false
   };
   const [periods, setPeriods] = useState<string[]>([]);
   const [periodsError, setPeriodsError] = useState('');
-  const [context, setContext] = useState<{ series: Series[]; references: Reference[]; canWrite: boolean } | null>(null);
+  const [context, setContext] = useState<{ series: Series[]; references: Reference[]; canWrite: boolean; canManageRoster?: boolean } | null>(null);
+  const [barangaySearch, setBarangaySearch] = useState('');
+  const [rosterEvidence, setRosterEvidence] = useState('');
   const [seriesId, setSeriesId] = useState<string>(() => searchParams.get('seriesId') ?? savedSelection().seriesId ?? '');
   const [period, setPeriod] = useState<string>(() => searchParams.get('period') ?? (encoding && searchParams.has('seriesId') ? '' : savedSelection().period ?? ''));
-  const [form, setForm] = useState(() => ({ ...emptyEntry, period: encoding && seriesId && periodPattern.test(period) ? period : '' }));
+  const [form, setForm] = useState(() => ({ ...emptyEntry, period: encoding && seriesId && periodPattern.test(period) ? period : emptyEntry.period }));
   const [seriesForm, setSeriesForm] = useState(emptySeries);
   const [creatingSeries, setCreatingSeries] = useState(false);
   const [mode, setMode] = useState<'manual' | 'import'>('manual');
@@ -138,9 +140,9 @@ export default function BarangayStatistics({ dashboard = false, encoding = false
   function fieldError(key: keyof Row) {
     return manualAttempted && manualErrors[key] && <p id={`encoding-${key}-error`} className="text-sm text-destructive">{manualErrors[key]}</p>;
   }
-  function selectSource(id: string) {
+  function selectSource(id: string, sourceReference = context?.series.find(s => s.id === id)?.sourceReference ?? '') {
     setSeriesId(id); setPeriod(''); setPeriods([]); setPeriodsError(''); setBarangayIds(null);
-    setForm(emptyEntry); setManualAttempted(false); setFile(null); setFileKey(n => n + 1); setSavedBatch(null); clearPreview();
+    setForm({ ...emptyEntry, source_reference: sourceReference }); setBarangaySearch(''); setManualAttempted(false); setFile(null); setFileKey(n => n + 1); setSavedBatch(null); clearPreview();
   }
   function edit(key: keyof Row, value: string) { setForm(form => ({ ...form, [key]: value })); clearPreview(); }
   async function manualPreview(event: React.FormEvent<HTMLFormElement>) {
@@ -177,7 +179,7 @@ export default function BarangayStatistics({ dashboard = false, encoding = false
       const savedPeriods = [...new Set(preview.rows.map(row => row.period))];
       if (savedPeriods.length === 1) { setPeriod(savedPeriods[0]); setBarangayIds(null); }
       setSavedBatch({ seriesId, batchId: r.data.data.batchId });
-      if (mode === 'manual') setForm({ ...emptyEntry, period: savedPeriods[0] ?? '' });
+      if (mode === 'manual') setForm({ ...emptyEntry, period: savedPeriods[0] ?? emptyEntry.period, source_reference: form.source_reference });
       const inserted = r.data.data.inserted;
       setPreview(null); setNotice(`Saved ${inserted} provisional ${inserted === 1 ? 'record' : 'records'}.`);
       window.dispatchEvent(new Event('gad-statistics-saved')); setFile(null); setFileKey(n => n + 1);
@@ -187,7 +189,7 @@ export default function BarangayStatistics({ dashboard = false, encoding = false
   const recordsLink = (barangayId?: string) => '/barangay-statistics/records?' + new URLSearchParams({ seriesId, ...(period ? { period } : {}), ...(barangayId ? { barangayId } : barangayIds === null ? {} : { barangayIds: JSON.stringify(barangayIds) }) });
   return <div className={'analytics-dashboard provisional-statistics min-w-0' + (report ? ' gad-print-report' : '')}>
     <header className="dashboard-intro"><div><p className="dashboard-eyebrow">GAD INTERNAL WORKSPACE</p><h1>{dashboard ? 'Dashboard' : encoding ? 'Data Encoding' : report ? 'GAD-SDD Reports' : 'Barangay Statistics'}</h1>
-      <p className="mt-2 text-muted-foreground">{encoding ? 'Record provisional GAD-SDD counts. These are not official population totals or approved LGU statistics.' : 'Provisional male/female counts from identified sources. These are not official population totals or approved LGU statistics. These counts are separate from the beneficiary registry and do not establish program participation.'}</p></div></header>
+      <p className="mt-2 text-muted-foreground">{encoding ? 'Enter male and female counts from your office records. Saved statistics remain provisional.' : 'Provisional male/female counts from identified sources. These are not official population totals or approved LGU statistics. These counts are separate from the beneficiary registry and do not establish program participation.'}</p></div></header>
     {error && <div role="alert" ref={encoding ? feedback : undefined} tabIndex={encoding ? -1 : undefined} className="rounded border border-destructive p-3">{error} {!context && <Button onClick={() => run(loadContext)}>Retry</Button>}</div>}
     {notice && <div role="status" ref={feedback} tabIndex={-1} className="rounded border border-primary/30 bg-primary/5 p-3">{notice} {savedBatch && <Link className="analytics-text-link" to={'/barangay-statistics/records?' + new URLSearchParams(savedBatch)}>View saved batch records</Link>}</div>}
     {!context && !error && <p role="status">Loading source series and references…</p>}
@@ -274,7 +276,7 @@ export default function BarangayStatistics({ dashboard = false, encoding = false
         }} className="gap-5">
           <TabsList aria-label="Entry mode" className="grid w-full grid-cols-2 group-data-horizontal/tabs:h-11 sm:w-fit">
             <TabsTrigger value="manual" disabled={busy} className="px-2 data-active:text-primary sm:px-5">Manual Entry</TabsTrigger>
-            <TabsTrigger value="import" disabled={busy} className="px-2 data-active:text-primary sm:px-5">Import CSV/Excel</TabsTrigger>
+            <TabsTrigger value="import" disabled={busy} className="px-2 data-active:text-primary sm:px-5">CSV/Excel Import</TabsTrigger>
           </TabsList>
           <div className="space-y-3">
             {context.series.length ? <div className="grid gap-1 sm:max-w-lg">
@@ -282,48 +284,67 @@ export default function BarangayStatistics({ dashboard = false, encoding = false
               <select id="encoding-source" className={encodingSelect} value={seriesId} disabled={busy} aria-describedby={!selectedSeries ? 'encoding-source-help' : undefined} onChange={event => selectSource(event.target.value)}>
                 <option value="">Select a source series</option>{context.series.map(series => <option key={series.id} value={series.id}>{series.code} — {series.name}</option>)}
               </select>
-              {!selectedSeries && <p id="encoding-source-help" className="text-muted-foreground">Select a source series to enable {mode === 'manual' ? 'manual entry' : 'upload'}.</p>}
+              {!selectedSeries && <p id="encoding-source-help" className="text-muted-foreground">Choose the source for these counts.</p>}
             </div> : <p className="font-medium">No source series in your office. Create one to get started.</p>}
-            <Button variant="outline" aria-expanded={creatingSeries} disabled={busy} onClick={() => setCreatingSeries(open => !open)}>{creatingSeries ? 'Hide source form' : 'Create a source series'}</Button>
+            <Button variant="outline" aria-expanded={creatingSeries} disabled={busy} onClick={() => setCreatingSeries(open => !open)}>{creatingSeries ? 'Hide source form' : 'Add source'}</Button>
             {creatingSeries && <form className="grid gap-3 rounded-lg border bg-muted/30 p-4 sm:max-w-lg" onSubmit={event => {
               event.preventDefault();
               if (busy) return;
               run(async () => {
                 const response = await api.post('/provisional-gad/series', seriesForm);
-                await loadContext(); selectSource(response.data.data.id); setSeriesForm(emptySeries); setCreatingSeries(false);
+                await loadContext(); selectSource(response.data.data.id, seriesForm.sourceReference); setSeriesForm(emptySeries); setCreatingSeries(false);
                 setNotice('Source series created for your assigned office.');
               });
             }}>
               <fieldset disabled={busy} className="grid min-w-0 gap-3">
-                <label>Series code<Input className={encodingField} required pattern="[A-Z0-9][A-Z0-9_\-]{1,79}" maxLength={80} value={seriesForm.code} onChange={event => setSeriesForm({ ...seriesForm, code: event.target.value })} /></label>
-                <p className="text-muted-foreground">Use 2–80 characters: uppercase letters, digits, hyphens, or underscores. Start with a letter or digit.</p>
+                <label>Source code<Input className={encodingField} placeholder="e.g. OFFICE-2026" required pattern="[A-Z0-9][A-Z0-9_\-]{1,79}" maxLength={80} value={seriesForm.code} onChange={event => setSeriesForm({ ...seriesForm, code: event.target.value.toUpperCase() })} /></label>
                 <label>Series name<Input className={encodingField} required maxLength={200} value={seriesForm.name} onChange={event => setSeriesForm({ ...seriesForm, name: event.target.value })} /></label>
                 <label>Series source/reference<Input className={encodingField} required maxLength={1000} value={seriesForm.sourceReference} onChange={event => setSeriesForm({ ...seriesForm, sourceReference: event.target.value })} /></label>
                 <Button type="submit" className="h-11 justify-self-start">Create series</Button>
               </fieldset>
             </form>}
           </div>
-          {!context.references.length && <div className="space-y-2 rounded-lg border bg-muted/30 p-4">
-            <p className="font-medium">No eligible barangay roster is available.</p>
-            <p id="encoding-roster-help">Ask your data custodian to register the approved roster for your scope, then retry here.</p>
-            <Button variant="outline" disabled={busy} onClick={() => run(loadContext)}>Retry prerequisites</Button>
-          </div>}
-          {context.references.some(reference => reference.isSynthetic) && <p className="text-muted-foreground">Synthetic references are test fixtures, not official LGU barangays.</p>}
+          {context.canManageRoster && <details className="rounded-lg border p-3" open={!context.references.length || undefined}>
+            <summary className="cursor-pointer font-medium">Set up Talibon barangay roster</summary>
+            <form className="mt-3 grid gap-3" onSubmit={event => {
+              event.preventDefault();
+              if (busy) return;
+              run(async () => {
+                const response = await api.post('/provisional-gad/roster', { evidence: rosterEvidence });
+                await loadContext(); setRosterEvidence('');
+                setNotice(`Roster ready: ${response.data.data.checked} barangays checked; ${response.data.data.activated} activated.`);
+              });
+            }}>
+              <p className="text-sm text-muted-foreground">Use the <a className="underline" href="https://psa.gov.ph/classification/psgc/barangays/0701243000" target="_blank" rel="noreferrer">PSA PSGC directory</a>. Existing records are reused. Approval and changes are audited.</p>
+              <label>Roster approval document or reference<Input required maxLength={700} disabled={busy} value={rosterEvidence} onChange={event => setRosterEvidence(event.target.value)} /></label>
+              <Button disabled={busy} type="submit" className="justify-self-start">Set up verified roster</Button>
+            </form>
+          </details>}
+          {!context.references.length && !context.canManageRoster && <p id="encoding-roster-help" role="status">Ask an administrator to set up your barangay roster.</p>}
           <TabsContent value="manual" className="min-w-0 border-t pt-5">
             <form onSubmit={manualPreview} noValidate>
-              <fieldset disabled={busy || !canEnter} aria-describedby={!context.references.length ? 'encoding-roster-help' : context.series.length && !selectedSeries ? 'encoding-source-help' : undefined} className="grid min-w-0 gap-4 sm:grid-cols-2">
+              <fieldset disabled={busy} aria-describedby={!context.references.length && !context.canManageRoster ? 'encoding-roster-help' : context.series.length && !selectedSeries ? 'encoding-source-help' : undefined} className="grid min-w-0 gap-4 sm:grid-cols-2">
                 <div className="grid gap-1 self-start">
                   <label htmlFor="encoding-barangay_code" className="font-medium">Barangay</label>
+                  <Input aria-label="Search barangays" type="search" placeholder="Search name or code" value={barangaySearch} onChange={event => setBarangaySearch(event.target.value)} />
                   <select {...fieldFeedback('barangay_code')} className={encodingSelect} required value={form.barangay_code} onChange={event => edit('barangay_code', event.target.value)}>
-                    <option value="">Select a barangay</option>{context.references.map(reference => <option key={reference.barangayId} value={reference.barangay.code}>{reference.isSynthetic ? '[Synthetic] ' : ''}{reference.barangay.name} ({reference.barangay.code})</option>)}
+                    <option value="">Select a barangay</option>{context.references.filter(reference => reference.barangay.code === form.barangay_code || `${reference.barangay.name} ${reference.barangay.code}`.toLocaleLowerCase().includes(barangaySearch.trim().toLocaleLowerCase())).map(reference => <option key={reference.barangayId} value={reference.barangay.code}>{reference.isSynthetic ? '[Synthetic] ' : ''}{reference.barangay.name} ({reference.barangay.code})</option>)}
                   </select>
                   {fieldError('barangay_code')}
                 </div>
                 <div className="grid gap-1">
                   <label htmlFor="encoding-period" className="font-medium">Reporting period</label>
-                  <Input {...fieldFeedback('period', 'encoding-period-help')} className={encodingField} required list={periodListId} placeholder="YYYY / YYYY-Qn / YYYY-MM" value={form.period} onChange={event => edit('period', event.target.value)} />
-                  <datalist id={periodListId}>{periods.map(recorded => <option key={recorded} value={recorded} label={recorded.includes('-Q') ? 'Quarterly' : recorded.includes('-') ? 'Monthly' : 'Annual'} />)}</datalist>
-                  <p id="encoding-period-help" className="text-muted-foreground">{periodExamples}</p>
+                  <div className="flex flex-wrap gap-2">
+                    <select aria-label="Period type" className={encodingSelect} value={form.period.includes('-Q') ? 'quarter' : form.period.includes('-') ? 'month' : 'year'} onChange={event => edit('period', (form.period.slice(0, 4) || emptyEntry.period) + (event.target.value === 'quarter' ? '-Q1' : event.target.value === 'month' ? '-01' : ''))}>
+                      <option value="year">Year</option><option value="quarter">Quarter</option><option value="month">Month</option>
+                    </select>
+                    <select {...fieldFeedback('period')} aria-label="Year" className={encodingSelect} value={form.period.slice(0, 4)} onChange={event => edit('period', event.target.value + form.period.slice(4))}>
+                      {[...new Set([emptyEntry.period, form.period.slice(0, 4), ...Array.from({ length: 127 }, (_, i) => String(Number(emptyEntry.period) + 1 - i))])].filter(Boolean).sort().reverse().map(year => <option key={year}>{year}</option>)}
+                    </select>
+                    {form.period.includes('-') && <select aria-label={form.period.includes('-Q') ? 'Quarter' : 'Month'} className={encodingSelect} value={form.period.slice(5)} onChange={event => edit('period', form.period.slice(0, 5) + event.target.value)}>
+                      {(form.period.includes('-Q') ? ['Q1', 'Q2', 'Q3', 'Q4'] : Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, '0'))).map(value => <option key={value} value={value}>{value.startsWith('Q') ? value : new Date(2000, Number(value) - 1).toLocaleString('en', { month: 'long' })}</option>)}
+                    </select>}
+                  </div>
                   {fieldError('period')}
                 </div>
                 {(['male', 'female'] as const).map(count => <div key={count} className="grid gap-1 self-start">
@@ -339,7 +360,7 @@ export default function BarangayStatistics({ dashboard = false, encoding = false
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-primary/5 p-3 sm:col-span-2">
                   <p aria-live="polite" aria-atomic="true">Total: <strong className="tabular-nums">{total === null ? '—' : display(total)}</strong></p>
-                  <Button type="submit" className="h-11 w-full sm:w-auto">Preview manual entry</Button>
+                  <Button type="submit" disabled={busy || !canEnter} className="h-11 w-full sm:w-auto">Preview manual entry</Button>
                 </div>
               </fieldset>
               {periodsError && <p className="mt-2 text-muted-foreground">Could not load recorded periods. You can still enter one.</p>}

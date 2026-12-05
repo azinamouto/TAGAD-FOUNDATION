@@ -10,6 +10,7 @@ import { parseCsv } from '../lib/csvParser';
 import { AuditService } from './AuditService';
 import { statisticsCsv } from '../lib/gadStatisticsCsv';
 import { validateBarangayIds } from '../lib/gadBarangaySelection';
+import { TALIBON_ROSTER, TALIBON_PSGC_SOURCE, rosterName } from '../lib/talibonRoster';
 import { managementFilters, entryOrigin } from '../lib/gadManagement';
 
 export const COLUMNS = ['barangay_code', 'period', 'male', 'female', 'source_reference'];
@@ -152,7 +153,40 @@ export class ProvisionalGadService {
       this.db.provisionalGadSeries.findMany({ where: { owningOfficeId: actor.officeId }, orderBy: { name: 'asc' } }),
       this.references(this.db, actor),
     ]);
-    return { series, references, canWrite: actor.role !== 'VIEWER', owningOfficeId: actor.officeId };
+    return { series, references, canManageRoster: ['ADMIN', 'SUPER_ADMIN'].includes(actor.role), canWrite: actor.role !== 'VIEWER', owningOfficeId: actor.officeId };
+  }
+  async setupRoster(actorId: string, input: unknown, req?: Request) {
+    const parsed = z.object({ evidence: z.string().trim().min(1).max(700) }).strict().safeParse(input);
+    if (!parsed.success) throw new ValidationError('Provide the roster approval document or reference.');
+    return this.db.$transaction(async tx => {
+      const actor = await this.actor(tx, actorId, true);
+      if (!['ADMIN', 'SUPER_ADMIN'].includes(actor.role)) throw new ForbiddenError('Only administrators can set up roster evidence.');
+      const existing = await tx.barangay.findMany();
+      const scoped = actor.barangayId ? existing.find(b => b.id === actor.barangayId) : null;
+      const roster = TALIBON_ROSTER.filter(r => !actor.barangayId || (scoped && (rosterName(scoped.name) === rosterName(r.name) || [r.code, r.correspondenceCode].includes(scoped.code))));
+      if (!roster.length) throw new ValidationError('Your assigned barangay does not match the PSA Talibon roster. Contact the municipal administrator.');
+      let activated = 0;
+      for (const item of roster) {
+        const matches = existing.filter(b => rosterName(b.name) === rosterName(item.name) || [item.code, item.correspondenceCode].includes(b.code));
+        if (matches.length > 1 || (matches[0] && rosterName(matches[0].name) !== rosterName(item.name))) throw new ConflictError(`Resolve conflicting barangay records for ${item.name} before setup.`);
+        const before = matches[0] ?? null;
+        if (actor.barangayId && before?.id !== actor.barangayId) throw new ForbiddenError('Barangay is outside your assigned scope.');
+        const barangay = before
+          ? before.code === item.code && before.name === item.name ? before : await tx.barangay.update({ where: { id: before.id }, data: { code: item.code, name: item.name } })
+          : await tx.barangay.create({ data: { code: item.code, name: item.name } });
+        const previous = await tx.provisionalGadReference.findUnique({ where: { barangayId: barangay.id } });
+        // Keep active approved evidence; repeated setup is idempotent.
+        if (previous?.isActive && !previous.isSynthetic) {
+          if (before?.code !== barangay.code || before?.name !== barangay.name) await AuditService.logActionTx(tx, { userId: actor.id, action: 'PROVISIONAL_GAD_ROSTER_CODE_UPDATED', entityType: 'Barangay', entityId: barangay.id, beforeState: before, afterState: barangay, req });
+          continue;
+        }
+        const evidence = `${TALIBON_PSGC_SOURCE}; administrator approval: ${parsed.data.evidence}`;
+        const reference = await tx.provisionalGadReference.upsert({ where: { barangayId: barangay.id }, create: { barangayId: barangay.id, evidence, isActive: true, isSynthetic: false }, update: { evidence, isActive: true, isSynthetic: false } });
+        await AuditService.logActionTx(tx, { userId: actor.id, action: 'PROVISIONAL_GAD_ROSTER_SETUP', entityType: 'ProvisionalGadReference', entityId: barangay.id, beforeState: { barangay: before, reference: previous }, afterState: { barangay, reference }, req });
+        activated++;
+      }
+      return { activated, checked: roster.length };
+    }, { isolationLevel: 'Serializable', timeout: 30000 });
   }
   async createSeries(actorId: string, input: unknown, req?: Request) {
     const parsed = seriesSchema.safeParse(input);

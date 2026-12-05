@@ -28,6 +28,10 @@ router.get('/context', async (req: AuthenticatedRequest, res) => {
   try { sendSuccess(res, await provisionalGadService.context(req.user!.id)); }
   catch (error) { sendError(res, provisionalError(error)); }
 });
+router.post('/roster', async (req: AuthenticatedRequest, res) => {
+  try { sendSuccess(res, await provisionalGadService.setupRoster(req.user!.id, req.body, req)); }
+  catch (error) { sendError(res, provisionalError(error)); }
+});
 router.post('/series', async (req: AuthenticatedRequest, res) => {
   try { sendSuccess(res, await provisionalGadService.createSeries(req.user!.id, req.body, req)); }
   catch (error) { sendError(res, provisionalError(error)); }
