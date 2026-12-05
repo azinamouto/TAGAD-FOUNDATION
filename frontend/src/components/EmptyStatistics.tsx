@@ -2,9 +2,9 @@
 export function EmptyStatistics({ dashboard, noSources }: { dashboard: boolean; noSources: boolean }) {
   const message = noSources ? 'No data yet. No source series are available in your authorized scope.' : 'Select a source series and reporting period to view statistics.';
   return <>
-    {dashboard && noSources && <div className="stat-breakdown" aria-label="Canonical summary">
+    {dashboard && noSources && <div className="stat-breakdown" aria-label="Recorded counts summary">
       {['Male', 'Female', 'Total'].map(label => <div className="rounded-lg border bg-card p-4" key={label}>
-        <p>{label}</p><p className="text-2xl font-semibold tabular-nums">0</p><p>No recorded data</p>
+        <p>{label}</p><p className="text-2xl font-semibold tabular-nums">No data</p><p>No recorded data</p>
       </div>)}
       <p>These cards summarize recorded data only; missing barangay observations are not zero counts.</p>
     </div>}
