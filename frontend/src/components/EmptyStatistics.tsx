@@ -1,19 +1,48 @@
+import { Link } from 'react-router-dom';
+import { PenLine } from 'lucide-react';
+import { buttonVariants } from './ui/button';
+import { EmptyState, StatSummaryGrid } from './workspace';
+
 /** Layout for a successfully loaded empty context, never for a failed request. */
-export function EmptyStatistics({ dashboard, noSources }: { dashboard: boolean; noSources: boolean }) {
-  const message = noSources ? 'No data yet. No source series are available in your authorized scope.' : 'Select a source series and reporting period to view statistics.';
-  return <>
-    {dashboard && noSources && <div className="stat-breakdown" aria-label="Canonical summary">
-      {['Male', 'Female', 'Total'].map(label => <div className="rounded-lg border bg-card p-4" key={label}>
-        <p>{label}</p><p className="text-2xl font-semibold tabular-nums">0</p><p>No recorded data</p>
-      </div>)}
-      <p>These cards summarize recorded data only; missing barangay observations are not zero counts.</p>
-    </div>}
-    <section className="analytics-empty gad-report-chart min-h-48" aria-label="Male and female comparison chart"><p>{message}</p></section>
-    <div className="table-scroll" role="region" aria-label="Provisional counts table" tabIndex={0}>
-      <table className="analytics-table"><caption>GAD-SDD counts within your authorized scope</caption>
-        <thead><tr>{['Barangay', 'Male', 'Female', 'Total', 'Source/reference'].map(label => <th scope="col" key={label}>{label}</th>)}</tr></thead>
-        <tbody><tr><td colSpan={5}>{message} No statistics are available for this selection.</td></tr></tbody>
-      </table>
+export function EmptyStatistics({
+  dashboard,
+  noSources,
+  canWrite = false,
+}: {
+  dashboard: boolean;
+  noSources: boolean;
+  canWrite?: boolean;
+}) {
+  const title = noSources
+    ? 'No source series in your office scope'
+    : 'Select a source series and reporting period';
+  const description = noSources
+    ? 'Create a series in Data Encoding to start recording counts. Barangays without data stay marked “No data”, never zero.'
+    : 'Choose one source series and an exact reporting period above to view statistics.';
+
+  return (
+    <div className="space-y-5">
+      {dashboard && noSources && (
+        <StatSummaryGrid totals={null} recordedCount={0} eligibleCount={0} emptyDashboard />
+      )}
+      <EmptyState
+        title={title}
+        description={description}
+        action={
+          noSources && canWrite ? (
+            <Link
+              to="/data-encoding"
+              className={buttonVariants({
+                className:
+                  'min-h-[44px] rounded-lg bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white px-5 font-medium',
+              })}
+            >
+              <PenLine className="h-4 w-4 mr-2" aria-hidden="true" />
+              Go to Data Encoding
+            </Link>
+          ) : undefined
+        }
+      />
     </div>
-  </>;
+  );
 }
