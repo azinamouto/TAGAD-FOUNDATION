@@ -42,18 +42,20 @@ export function StatSummaryGrid({
     return emptyDashboard ? '0' : 'No data';
   };
   const isMuted = totals === null;
-  const sub = totals === null ? 'No recorded data' : undefined;
+  const countSub = emptyDashboard && totals === null ? 'No recorded data' : undefined;
+  const coverageSub =
+    !emptyDashboard && totals === null ? 'No recorded data' : 'eligible barangays recorded';
 
   return (
     <div className="stat-breakdown" aria-label="Canonical summary">
-      <StatCard label="Male" value={formatCount(totals?.male)} subtext={sub} muted={isMuted} />
-      <StatCard label="Female" value={formatCount(totals?.female)} subtext={sub} muted={isMuted} />
-      <StatCard label="Total" value={formatCount(totals?.total)} subtext={sub} muted={isMuted} />
+      <StatCard label="Male" value={formatCount(totals?.male)} subtext={countSub} muted={isMuted} />
+      <StatCard label="Female" value={formatCount(totals?.female)} subtext={countSub} muted={isMuted} />
+      <StatCard label="Total" value={formatCount(totals?.total)} subtext={countSub} muted={isMuted} />
       <StatCard
         label="Coverage"
         value={`${recordedCount} of ${eligibleCount}`}
-        subtext="eligible barangays recorded"
-        muted={eligibleCount === 0}
+        subtext={coverageSub}
+        muted={eligibleCount === 0 || isMuted}
       />
     </div>
   );

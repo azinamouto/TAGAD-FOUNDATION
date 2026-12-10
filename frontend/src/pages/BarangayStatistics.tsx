@@ -387,13 +387,13 @@ export default function BarangayStatistics({
         <div className="space-y-5">
           {!report && (
             <section className="space-y-1 text-sm" aria-label="Report scope">
-              <h3 className="font-semibold text-[var(--foreground)]">
+              <h2 className="font-semibold text-[var(--foreground)]">
                 {barangayIds === null
                   ? 'Municipal overview within authorized scope'
                   : barangayIds.length === 1
                     ? 'Individual barangay statistics'
                     : 'Selected barangay comparison'}
-              </h3>
+              </h2>
               <p className="text-[var(--muted-foreground)]">
                 Source: {selectedSeries?.code}: {selectedSeries?.name}. Reference: {selectedSeries?.sourceReference}
               </p>
@@ -526,7 +526,7 @@ export default function BarangayStatistics({
                     <td className="max-w-xs break-words">{r.sourceReference ?? 'No data'}</td>
                   </tr>
                 ))}
-                {!stats.rows.length && (
+                {!stats.rows.length && barangayIds?.length !== 0 && (
                   <tr>
                     <td colSpan={5} className="text-[var(--muted-foreground)]">
                       No data yet for this selection. No barangay observations have been recorded.
@@ -765,6 +765,17 @@ export default function BarangayStatistics({
           {/* Dashboard */}
           {dashboard && (
             <section className="space-y-4" aria-label="Persisted barangay statistics">
+              {available?.key === datasetKey && (
+                <div className="gad-report-controls">
+                  <BarangaySelection
+                    key={datasetKey}
+                    options={available.options}
+                    value={barangayIds}
+                    disabled={busy}
+                    onChange={setBarangayIds}
+                  />
+                </div>
+              )}
               {renderStatsResults()}
             </section>
           )}
@@ -825,30 +836,38 @@ export default function BarangayStatistics({
                   {statsError}
                 </Callout>
               ) : (
-                <div className="table-scroll" role="region" aria-label="Provisional counts table" tabIndex={0}>
-                  <table className="analytics-table">
-                    <caption className="sr-only">GAD-SDD counts within your authorized scope</caption>
-                    <thead>
-                      <tr>
-                        {['Barangay', 'Male', 'Female', 'Total', 'Source/reference'].map((c) => (
-                          <th
-                            scope="col"
-                            className={c === 'Barangay' || c === 'Source/reference' ? undefined : 'numeric'}
-                            key={c}
-                          >
-                            {c}
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr>
-                        <td colSpan={5} className="text-[var(--muted-foreground)]">
-                          No data. Select a source series and period to build the report.
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
+                <div className="space-y-4">
+                  <section
+                    className="analytics-empty gad-report-chart rounded-xl border border-[var(--border)] bg-white p-6 text-center text-sm"
+                    aria-label="Male and female comparison chart"
+                  >
+                    No data yet. Select a source series and period to build the report.
+                  </section>
+                  <div className="table-scroll" role="region" aria-label="Provisional counts table" tabIndex={0}>
+                    <table className="analytics-table">
+                      <caption className="sr-only">GAD-SDD counts within your authorized scope</caption>
+                      <thead>
+                        <tr>
+                          {['Barangay', 'Male', 'Female', 'Total', 'Source/reference'].map((c) => (
+                            <th
+                              scope="col"
+                              className={c === 'Barangay' || c === 'Source/reference' ? undefined : 'numeric'}
+                              key={c}
+                            >
+                              {c}
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td colSpan={5} className="text-[var(--muted-foreground)]">
+                            No data. Select a source series and period to build the report. No statistics are available.
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
               )}
             </section>
@@ -871,6 +890,7 @@ export default function BarangayStatistics({
 
           {encoding && context.canWrite && (
             <div className="space-y-5">
+              <h2 className="sr-only">Encode counts</h2>
               <div className="grid gap-5 lg:grid-cols-2 items-start">
                 <Card className="border-[var(--border)] bg-white rounded-xl shadow-none">
                   <CardContent className="p-5 space-y-4">
