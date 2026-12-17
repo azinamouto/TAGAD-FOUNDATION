@@ -15,6 +15,8 @@ In Vercel Production and the intended Preview environments, configure:
 - Vercel builds use same-origin `/api`. Exact Vercel deployment, branch and production hostnames are allowed when provided by Vercel. List any custom domains in `CORS_ORIGINS`.
 - Keep the same strong `JWT_SECRET` across instances within one environment. A separate HMAC key derived from it lets the server verify a preview on another instance. Rotating the secret invalidates pending previews.
 
+On local Windows builds, the backend reuses a generated client only when the schema, installed package versions and engine binary match. This avoids replacing the DLL held by a running dev server. After schema or engine changes, stop the local server and run `npm --prefix backend run db:generate`. Vercel and CI always regenerate.
+
 Root postinstall installs backend runtime dependencies. The existing backend
 build check generates Prisma Client; function configuration explicitly includes
 its generated client/engine. Use Vercel's Linux build, not a Windows prebuilt
