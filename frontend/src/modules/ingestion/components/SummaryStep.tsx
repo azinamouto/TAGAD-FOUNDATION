@@ -63,17 +63,17 @@ export const SummaryStep: React.FC<SummaryStepProps> = ({
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
-    toast.success('Zero-PII error report downloaded');
+    toast.success('Error report downloaded');
   };
 
   return (
     <div className="space-y-6 text-left">
       {/* Success Banner */}
       <div className="text-center space-y-2">
-        <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto shadow-sm">
+        <div className="w-16 h-16 rounded-full bg-violet-100 text-violet-600 flex items-center justify-center mx-auto shadow-sm">
           <CheckCircle2 className="w-8 h-8" />
         </div>
-        <h3 className="text-xl font-bold text-[#111827]">Dataset Ingestion Complete</h3>
+        <h3 className="text-xl font-bold text-[#111827]">Import complete</h3>
         <p className="text-xs text-[#6B7280]">
           The {DATASET_TYPE_LABELS[summary.datasetType]?.label || 'dataset'} has been processed and saved.
         </p>
@@ -90,13 +90,13 @@ export const SummaryStep: React.FC<SummaryStepProps> = ({
         <div className="flex items-center gap-3">
           <button
             onClick={handleCopyBatchId}
-            className="flex items-center gap-1 text-[11px] text-[#6366F1] font-semibold hover:underline"
+            className="flex items-center gap-1 text-xs text-primary font-semibold hover:underline"
           >
             {copiedBatchId ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
             {copiedBatchId ? 'Copied' : 'Copy ID'}
           </button>
           <span className="text-foreground">|</span>
-          <span className="text-muted-foreground flex items-center gap-1 text-[11px]">
+          <span className="text-muted-foreground flex items-center gap-1 text-xs">
             <Clock className="w-3.5 h-3.5 text-muted-foreground" />
             {summary.processingTimeMs} ms
           </span>
@@ -106,23 +106,23 @@ export const SummaryStep: React.FC<SummaryStepProps> = ({
       {/* Metrics Summary Grid */}
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-center">
         <div className="p-3 bg-muted border border-border rounded-xl">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block">Total Rows</span>
+          <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground block">Total Rows</span>
           <span className="text-lg font-bold text-foreground">{summary.totalRows.toLocaleString()}</span>
         </div>
-        <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 block">Inserted</span>
-          <span className="text-lg font-bold text-emerald-800">{summary.insertedCount.toLocaleString()}</span>
+        <div className="p-3 bg-violet-50 border border-violet-200 rounded-xl">
+          <span className="text-xs font-bold uppercase tracking-wider text-violet-700 block">Inserted</span>
+          <span className="text-lg font-bold text-violet-800">{summary.insertedCount.toLocaleString()}</span>
         </div>
         <div className="p-3 bg-blue-50 border border-blue-200 rounded-xl">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-blue-700 block">Updated</span>
+          <span className="text-xs font-bold uppercase tracking-wider text-blue-700 block">Updated</span>
           <span className="text-lg font-bold text-blue-800">{summary.updatedCount.toLocaleString()}</span>
         </div>
         <div className="p-3 bg-accent border border-primary rounded-xl">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-[#4F46E5] block">Skipped</span>
+          <span className="text-xs font-bold uppercase tracking-wider text-primary block">Skipped</span>
           <span className="text-lg font-bold text-primary">{summary.skippedCount.toLocaleString()}</span>
         </div>
         <div className="p-3 bg-red-50 border border-red-200 rounded-xl col-span-2 sm:col-span-1">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-red-700 block">Errors</span>
+          <span className="text-xs font-bold uppercase tracking-wider text-red-700 block">Errors</span>
           <span className="text-lg font-bold text-red-800">{summary.errorCount.toLocaleString()}</span>
         </div>
       </div>
@@ -135,8 +135,8 @@ export const SummaryStep: React.FC<SummaryStepProps> = ({
               <AlertCircle className="w-5 h-5 text-red-600 shrink-0" />
               <div>
                 <p className="font-bold text-red-900">{summary.errorCount} Rows Were Skipped Due to Validation Errors</p>
-                <p className="text-[11px] text-red-700">
-                  Download a structured, Zero-PII diagnostics report with exact line numbers and reasons.
+                <p className="text-xs text-red-700">
+                  Download a list of errors with row numbers and reasons.
                 </p>
               </div>
             </div>
@@ -169,9 +169,9 @@ export const SummaryStep: React.FC<SummaryStepProps> = ({
         <Button
           type="button"
           onClick={onClose}
-          className="w-full sm:w-auto bg-[#6366F1] hover:bg-[#4F46E5] text-white rounded-lg font-bold px-8 py-2 shadow-xs text-xs"
+          className="w-full sm:w-auto bg-primary hover:bg-violet-800 text-white rounded-lg font-bold px-8 py-2 shadow-xs text-xs"
         >
-          Done / View Ingested Records
+          View saved records
         </Button>
       </div>
     </div>

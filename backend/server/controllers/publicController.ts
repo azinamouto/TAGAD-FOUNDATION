@@ -69,7 +69,7 @@ export const getPublicGADPlans = async (req: Request, res: Response) => {
 export const getPublicOffices = async (req: Request, res: Response) => {
   try {
     const offices = await OfficeService.getOffices(true);
-    return sendSuccess(res, offices);
+    return sendSuccess(res, offices.map(({ id, code, name }) => ({ id, code, officeName: name })));
   } catch (error: any) {
     return sendError(res, error, error.statusCode || 500);
   }

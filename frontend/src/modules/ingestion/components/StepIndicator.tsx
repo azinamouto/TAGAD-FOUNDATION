@@ -9,9 +9,9 @@ interface StepIndicatorProps {
 
 const STEPS = [
   { id: 1, label: 'Upload CSV', icon: UploadCloud, activeSteps: ['UPLOAD', 'DISCOVERY'] },
-  { id: 2, label: 'Schema Mapping', icon: FileSpreadsheet, activeSteps: ['MAPPING'] },
-  { id: 3, label: 'Validation Preview', icon: Eye, activeSteps: ['PREVIEW', 'CONFIRM'] },
-  { id: 4, label: 'Execution & Summary', icon: CheckCircle2, activeSteps: ['EXECUTING', 'SUCCESS'] },
+  { id: 2, label: 'Match columns', icon: FileSpreadsheet, activeSteps: ['MAPPING'] },
+  { id: 3, label: 'Check rows', icon: Eye, activeSteps: ['PREVIEW', 'CONFIRM'] },
+  { id: 4, label: 'Results', icon: CheckCircle2, activeSteps: ['EXECUTING', 'SUCCESS'] },
 ];
 
 export const StepIndicator: React.FC<StepIndicatorProps> = ({ currentStep }) => {
@@ -29,7 +29,7 @@ export const StepIndicator: React.FC<StepIndicatorProps> = ({ currentStep }) => 
   };
 
   return (
-    <nav aria-label="Ingestion Progress" className="w-full py-2">
+    <nav aria-label="Import progress" className="w-full py-2">
       <ol className="flex items-center justify-between w-full">
         {STEPS.map((step, index) => {
           const status = getStepStatus(index);
@@ -42,9 +42,9 @@ export const StepIndicator: React.FC<StepIndicatorProps> = ({ currentStep }) => 
                   className={cn(
                     'w-9 h-9 rounded-xl flex items-center justify-center font-bold text-xs transition-all shadow-xs shrink-0',
                     status === 'completed'
-                      ? 'bg-emerald-600 text-white'
+                      ? 'bg-violet-600 text-white'
                       : status === 'current'
-                      ? 'bg-[#6366F1] text-white ring-4 ring-primary'
+                      ? 'bg-primary text-white ring-4 ring-violet-200'
                       : 'bg-muted text-muted-foreground border border-border'
                   )}
                   aria-current={status === 'current' ? 'step' : undefined}
@@ -55,9 +55,9 @@ export const StepIndicator: React.FC<StepIndicatorProps> = ({ currentStep }) => 
                     <Icon className="w-4 h-4" />
                   )}
                 </div>
-                <div className="hidden sm:flex flex-col text-left">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                    Step 0{step.id}
+                <div className="hidden md:flex flex-col text-left">
+                  <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                    Step {step.id}
                   </span>
                   <span
                     className={cn(
@@ -65,7 +65,7 @@ export const StepIndicator: React.FC<StepIndicatorProps> = ({ currentStep }) => 
                       status === 'current'
                         ? 'text-[#111827]'
                         : status === 'completed'
-                        ? 'text-emerald-700'
+                        ? 'text-violet-700'
                         : 'text-muted-foreground'
                     )}
                   >
@@ -77,8 +77,8 @@ export const StepIndicator: React.FC<StepIndicatorProps> = ({ currentStep }) => 
               {index < STEPS.length - 1 && (
                 <div
                   className={cn(
-                    'flex-1 h-[2px] mx-4 transition-colors',
-                    getStepStatus(index) === 'completed' ? 'bg-emerald-500' : 'bg-background'
+                    'flex-1 h-[2px] mx-1 lg:mx-4 transition-colors',
+                    getStepStatus(index) === 'completed' ? 'bg-violet-500' : 'bg-background'
                   )}
                   aria-hidden="true"
                 />

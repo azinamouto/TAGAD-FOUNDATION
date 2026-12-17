@@ -55,7 +55,7 @@ export const CANONICAL_FIELD_OPTIONS: Record<IngestionDatasetType, CanonicalFiel
 export const DATASET_TYPE_LABELS: Record<IngestionDatasetType, { label: string; description: string }> = {
   BENEFICIARY_REGISTRY: {
     label: 'Beneficiary Registry',
-    description: 'Citizen demographic profiles, sectors, and availed services',
+    description: 'People listed in your office registry',
   },
   HOUSEHOLD_SURVEY: {
     label: 'Household Survey',
@@ -63,11 +63,11 @@ export const DATASET_TYPE_LABELS: Record<IngestionDatasetType, { label: string; 
   },
   PROGRAM_CATALOG: {
     label: 'Program Catalog',
-    description: 'GAD PPAs, budget allocations, and gender target beneficiaries',
+    description: 'GAD programs, budgets and participation targets',
   },
   GAD_ACCOMPLISHMENT: {
     label: 'GAD Accomplishments',
-    description: 'Actual expenditures, physical accomplishment narratives, and gender counts',
+    description: 'Spending, results and participant counts',
   },
 };
 

@@ -14,25 +14,25 @@ async function setup(page: Page, hasSeries = false) {
 for (const path of ['/dashboard', '/barangay-statistics', '/reports']) {
   test(`empty source context keeps page structure: ${path}`, async ({ page }) => {
     await setup(page); await page.goto(path);
-    await expect(page.getByLabel('Source series', { exact: true })).toBeVisible();
+    await expect(page.getByLabel('Data source', { exact: true })).toBeVisible();
     await expect(page.getByLabel('Statistics reporting period')).toBeVisible();
     await expect(page.getByLabel('Male and female comparison chart')).toContainText('No data yet');
     await expect(page.getByRole('region', { name: 'Provisional counts table' })).toContainText('No statistics are available');
     await expect(page.getByRole('columnheader', { name: 'Male', exact: true })).toBeVisible();
-    if (path === '/dashboard') await expect(page.getByLabel('Canonical summary')).toContainText('0No recorded data');
-    else await expect(page.getByLabel('Canonical summary')).toHaveCount(0);
+    if (path === '/dashboard') await expect(page.getByLabel('Recorded counts summary')).toContainText('No dataNo recorded data');
+    else await expect(page.getByLabel('Recorded counts summary')).toHaveCount(0);
     await expect(page.getByRole('alert')).toHaveCount(0);
   });
 }
 
 test('empty selected data keeps missing observations and service errors distinct', async ({ page }) => {
   await setup(page, true); await page.goto('/dashboard?seriesId=source&period=2026');
-  await expect(page.getByLabel('Canonical summary')).toContainText('No recorded data');
+  await expect(page.getByLabel('Recorded counts summary')).toContainText('No data');
   await expect(page.getByLabel('Male and female comparison chart')).toContainText('Missing observations are not zero');
   await page.route('**/api/provisional-gad/statistics?*', r => r.fulfill({ status: 503, json: { error: { message: 'Storage unavailable' } } }));
   await page.getByLabel('Statistics reporting period').fill('2025');
   await expect(page.getByRole('alert')).toContainText('Storage unavailable');
-  await expect(page.getByLabel('Canonical summary')).toHaveCount(0);
+  await expect(page.getByLabel('Recorded counts summary')).toHaveCount(0);
   await expect(page.getByLabel('Male and female comparison chart')).toHaveCount(0);
   await page.route('**/api/provisional-gad/statistics?*', r => r.fulfill({ json: { data: { period: '2025', rows: [{ barangayId: 'b', name: 'Missing barangay', eligible: true, male: null, female: null, total: null, sourceReference: null }], totals: null, missing: 1 } } }));
   await page.getByRole('button', { name: 'Retry statistics' }).click();
@@ -80,7 +80,7 @@ test('administrator can set up roster, search barangays and preview canonical pe
   await page.getByLabel('Roster approval document or reference').fill('Approval 123');
   await page.getByRole('button', { name: 'Set up verified roster' }).click();
   await expect(page.getByRole('status')).toContainText('Roster ready');
-  await page.getByLabel('Source series', { exact: true }).selectOption('source');
+  await page.getByLabel('Data source', { exact: true }).selectOption('source');
   await page.getByLabel('Search barangays').fill('Bagacay');
   await page.getByLabel('Barangay', { exact: true }).selectOption('0701243001');
   await page.getByLabel('Period type').selectOption('quarter');
@@ -97,7 +97,7 @@ for (const hasSeries of [false, true]) {
     await setup(page, hasSeries); await page.goto('/barangay-statistics/records' + (hasSeries ? '?seriesId=source' : ''));
     await expect(page.getByRole('region', { name: 'Record filters' })).toBeVisible();
     await expect(page.getByRole('region', { name: 'Record table' })).toBeVisible();
-    await expect(page.getByRole('columnheader', { name: 'Creation evidence' })).toBeVisible();
+    await expect(page.getByRole('columnheader', { name: 'Saved on / details' })).toBeVisible();
     await expect(page.getByText(/Missing records are not zero counts/)).toBeVisible();
   });
 }

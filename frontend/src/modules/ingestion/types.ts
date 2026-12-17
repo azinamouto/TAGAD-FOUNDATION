@@ -51,7 +51,7 @@ export interface CsvToTagadFieldMapping {
 }
 
 export interface CsvDiscoverySummary {
-  datasetTypeGuess: IngestionDatasetType | 'UNKNOWN';
+  datasetTypeGuess: IngestionDatasetType | 'PROGRAM_MONITORING' | 'ACCOMPLISHMENT_REPORT' | 'UNKNOWN';
   readinessScore: number;
   hasRequiredIdentityFields: boolean;
   hasBarangayField: boolean;

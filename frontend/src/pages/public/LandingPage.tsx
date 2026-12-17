@@ -1,30 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import {
-  ResponsiveContainer,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  Tooltip,
-  PieChart,
-  Pie,
-  Cell,
-} from 'recharts';
+import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, PieChart, Pie, Cell } from 'recharts';
+import { CircleDollarSign, ChartPie, MapPin, Users, Scale, CircleAlert } from 'lucide-react';
 import { publicApi } from '../../api/publicApi';
 import { PublicDashboardData } from '../../types/public.types';
-import { LoadingSpinner } from '../../components/common/LoadingSpinner';
-import {
-  HeroPeekingConstituents,
-  StatsCornerArtwork,
-  BarangayNetworkArtwork,
-  TopographicWave,
-  CardCornerFlourish,
-  LandingBackgroundOverlays,
-  MunicipalSealWatermark,
-} from '../../components/illustrations';
-
-const SECTOR_COLORS = ['var(--chart-1)', 'var(--chart-3)', 'var(--muted-foreground)', 'var(--chart-5)', 'var(--chart-success)', 'var(--chart-warning)', 'var(--destructive)'];
+import './overview.css';
 
 export const LandingPage: React.FC = () => {
   const currentYear = new Date().getFullYear();
@@ -69,387 +49,106 @@ export const LandingPage: React.FC = () => {
 
   const sexDistribution = summary
     ? [
-        { name: 'Female', value: summary.totalFemale, color: 'var(--chart-female)' },
-        { name: 'Male', value: summary.totalMale, color: 'var(--chart-male)' },
+        { name: 'Female', value: summary.totalFemale, color: '#6d28d9' },
+        { name: 'Male', value: summary.totalMale, color: '#c4b5fd' },
       ]
     : [];
 
   return (
-    <div className="relative w-full overflow-x-clip min-h-screen">
-      {/* Soft translucent geometric diagonal background overlays */}
-      <LandingBackgroundOverlays />
-
-      {/* Oversized circular municipal seal watermark in the lower-right area */}
-      <MunicipalSealWatermark className="top-80 sm:top-88 lg:top-[320px] -right-24 sm:-right-36 lg:-right-44" />
-
-      {/* Existing page content layout & structure (100% preserved) */}
-      <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-8 py-12 space-y-16">
-        {/* Header & Mandate Introduction */}
-      <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-50/80 via-amber-50/20 to-white dark:from-slate-900/60 dark:via-slate-900 dark:to-slate-900 border border-border/70 dark:border-border p-6 sm:p-10 lg:p-12 transition-all">
-        {/* Subtle layered ambient topographic wave */}
-        <TopographicWave className="bottom-0 left-0 right-0 h-24" />
-
-        <div className="relative z-10 max-w-2xl space-y-6">
-
-          <div className="space-y-4">
-            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-semibold tracking-tight text-foreground dark:text-foreground leading-tight">
-              Gender and Development Transparency Portal
-            </h1>
-            <p className="text-base sm:text-lg text-muted-foreground dark:text-foreground leading-relaxed">
-              Public records and monitoring of the statutory 5% GAD budget allocation, sex-disaggregated outcomes, and community services across Talibon&apos;s 25 mainland and island barangays.
-            </p>
+    <div className="tagad-overview">
+      <section className="overview-hero" aria-labelledby="overview-title">
+        <div className="overview-hero-photo" aria-hidden="true" />
+        <div className="overview-hero-overlay" aria-hidden="true" />
+        <div className="overview-container overview-hero-grid">
+          <div className="overview-hero-copy">
+            <p className="overview-eyebrow"><span aria-hidden="true" />Republic Act No. 9710 &middot; Talibon, Bohol</p>
+            <h1 id="overview-title">Gender and<br />Development<br /><mark>Transparency</mark> Portal</h1>
+            <p className="overview-intro">See how Talibon spends its 5% GAD budget, who benefits, and what it delivers across all 25 barangays.</p>
+            <div className="overview-actions">
+              <Link to="/demographics" className="overview-button overview-button-white">View demographics</Link>
+              <Link to="/public-programs" className="overview-button overview-button-outline">Browse programs</Link>
+              <Link to="/public-accomplishments" className="overview-text-link">Accomplishments <span aria-hidden="true">&rarr;</span></Link>
+            </div>
           </div>
-
-          <div className="flex flex-wrap items-center gap-4 pt-2 text-xs">
-            <Link
-              to="/demographics"
-              className="px-4 py-2 bg-primary hover:bg-primary/90 text-primary-foreground font-medium rounded transition-colors shadow-sm"
-            >
-              View Demographics
-            </Link>
-            <Link
-              to="/public-programs"
-              className="px-4 py-2 border border-border dark:border-border hover:border-border text-foreground dark:text-foreground font-medium rounded transition-colors bg-card/60 dark:bg-muted/40"
-            >
-              Browse Programs
-            </Link>
-            <Link
-              to="/public-accomplishments"
-              className="px-4 py-2 text-muted-foreground hover:text-foreground dark:text-muted-foreground dark:hover:text-white font-medium transition-colors"
-            >
-              Accomplishments &rarr;
-            </Link>
-          </div>
-        </div>
-
-        {/* EDGE PEEKING: Diverse civic constituents entering from the right edge */}
-        <div className="hidden md:block absolute -right-2 sm:-right-4 lg:right-2 bottom-0 w-64 sm:w-72 lg:w-88 z-10 pointer-events-none">
-          <HeroPeekingConstituents />
+          <img className="overview-community" src="/overview-community.svg" width="600" height="350" alt="Four community members in conversation: two facing each other on folding chairs and two sharing drinks at a small table, with a plant between the groups." />
         </div>
       </section>
 
-      <hr className="border-border dark:border-border" />
+      <div className="overview-container">
+        <section className="overview-figures" aria-label="Key figures" aria-busy={loading}>
+          {[
+            { label: 'GAD budget', Icon: CircleDollarSign, value: summary ? new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP', notation: 'compact', minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(summary.totalBudgetAllocated) : '\u2014', caption: '5% of municipal budget' },
+            { label: 'Utilized', Icon: ChartPie, value: summary ? `${summary.budgetUtilizationRate}%` : '\u2014', caption: 'Of allocated budget' },
+            { label: 'Barangays', Icon: MapPin, value: '25 / 25', caption: 'Mainland and island' },
+            { label: 'Programs', Icon: Users, value: summary ? summary.totalPrograms.toLocaleString() : '\u2014', caption: 'Recorded this year' },
+          ].map(({ label, Icon, value, caption }) => (
+            <article className="overview-card overview-figure" key={label}>
+              <div className="overview-figure-label"><span className="overview-icon"><Icon aria-hidden="true" size={17} strokeWidth={1.7} /></span>{label}</div>
+              {loading && label !== 'Barangays' ? <span className="overview-skeleton overview-number-skeleton" aria-label="Loading" /> : <div className="overview-number" title={label === 'GAD budget' && summary ? formatCurrency(summary.totalBudgetAllocated) : undefined}>{!loading && error && label !== 'Barangays' ? '\u2014' : value}</div>}
+              <p>{caption}</p>
+            </article>
+          ))}
+        </section>
 
-      {/* Year Selection & Controls */}
-      <section className="space-y-10 relative">
-        <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-4 relative z-10">
-          <div className="max-w-md">
-            <h2 className="text-xl font-semibold text-foreground dark:text-foreground">
-              Annual Performance Summary
-            </h2>
-            <p className="text-xs text-muted-foreground dark:text-muted-foreground mt-1">
-              Aggregated results and expenditures for the fiscal period
-            </p>
+        <section className="overview-performance" aria-labelledby="performance-title">
+          <div className="overview-section-header">
+            <div><h2 id="performance-title">Annual performance summary</h2><p>Aggregated results and expenditures for the fiscal period.</p></div>
+            <div className="overview-year"><label htmlFor="year-select">Fiscal year</label>
+              <select id="year-select" value={selectedYear} onChange={(e) => setSelectedYear(parseInt(e.target.value, 10))}>
+                <option value={2026}>2026</option><option value={2025}>2025</option><option value={2024}>2024</option>
+              </select>
+            </div>
           </div>
 
-          <div className="flex items-center gap-3">
-            <label htmlFor="year-select" className="text-xs text-muted-foreground dark:text-muted-foreground font-medium">
-              Fiscal Year
-            </label>
-            <select
-              id="year-select"
-              value={selectedYear}
-              onChange={(e) => setSelectedYear(parseInt(e.target.value, 10))}
-              className="text-xs font-medium bg-card dark:bg-background border border-border dark:border-border rounded px-3 py-1.5 text-foreground dark:text-foreground focus:outline-none focus:border-border shadow-sm"
-            >
-              <option value={2026}>2026</option>
-              <option value={2025}>2025</option>
-              <option value={2024}>2024</option>
-            </select>
-          </div>
+          {loading && <div className="overview-chart-grid" role="status" aria-label="Loading dashboard data"><span className="overview-sr-only">Loading dashboard data...</span>{[0, 1].map(i => <div className="overview-card overview-loading-card" key={i}><div className="overview-skeleton overview-skeleton-title" /><div className="overview-skeleton overview-skeleton-chart" /></div>)}</div>}
+
+          {error && !loading && <div className="overview-error" role="alert">
+            <span className="overview-error-icon"><CircleAlert size={21} aria-hidden="true" /></span>
+            <div><h3>Couldn't load dashboard data</h3><p>Check your connection, then try again.</p></div>
+            <button type="button" onClick={() => fetchDashboardData(selectedYear)} className="overview-button overview-button-secondary">Retry</button>
+          </div>}
+
+          {!loading && !error && summary && <>
+            <div className="overview-chart-grid">
+              <article className="overview-card overview-chart-card">
+                <div className="overview-chart-heading"><h3>Budget vs. utilized by quarter</h3><div className="overview-legend"><span><i style={{ background: '#ddd6fe' }} />Allocated</span><span><i style={{ background: '#6d28d9' }} />Utilized</span></div></div>
+                <div className="overview-quarter-empty"><p>Quarterly breakdown is not available.</p><div aria-hidden="true">{['Q1', 'Q2', 'Q3', 'Q4'].map(q => <span key={q}>{q}</span>)}</div></div>
+                <dl className="overview-annual-totals"><div><dt>Annual allocated</dt><dd>{formatCurrency(summary.totalBudgetAllocated)}</dd></div><div><dt>Annual utilized</dt><dd>{formatCurrency(summary.totalBudgetUsed)}</dd></div></dl>
+              </article>
+              <article className="overview-card overview-chart-card">
+                <h3>Where the budget went</h3>
+                <div className="overview-budget-categories">{['Client-focused', 'Organization-focused', 'Attributed programs'].map((label, i) => <div key={label}><div className="overview-category-label"><span>{label}</span><strong aria-label="Percentage unavailable">&mdash;</strong></div><div className={`overview-progress overview-progress-${i}`} aria-hidden="true" /></div>)}</div>
+                <p className="overview-data-note">Spending by category is not available.</p>
+              </article>
+            </div>
+
+            <div className="overview-chart-grid overview-reach-grid">
+              <article className="overview-card overview-chart-card">
+                <h3>Sex-disaggregated distribution</h3><p className="overview-data-note">{summary.totalBeneficiaries.toLocaleString()} constituents reached</p>
+                <div className="overview-participant-chart">{summary.totalBeneficiaries > 0 ? <ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={sexDistribution} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={45} outerRadius={70} paddingAngle={3}>{sexDistribution.map((entry, index) => <Cell key={`cell-${index}`} fill={entry.color} />)}</Pie><Tooltip formatter={(value: any) => [`${Number(value).toLocaleString()} citizens`, 'Participants']} /></PieChart></ResponsiveContainer> : <p>No participant data recorded for {selectedYear}</p>}</div>
+                <div className="overview-participant-totals"><span>Female <strong>{summary.totalFemale.toLocaleString()} ({summary.femalePercentage.toFixed(1)}%)</strong></span><span>Male <strong>{summary.totalMale.toLocaleString()} ({(100 - summary.femalePercentage).toFixed(1)}%)</strong></span></div>
+              </article>
+              <article className="overview-card overview-chart-card">
+                <div className="overview-chart-heading"><h3>Barangay reach (top 8)</h3><Link to="/demographics">View all 25 &rarr;</Link></div><p className="overview-data-note">Constituents served across municipal barangays</p>
+                <div className="overview-barangay-chart">{topBarangays.length > 0 ? <ResponsiveContainer width="100%" height="100%"><BarChart data={topBarangays} margin={{ top: 10, right: 10, left: -20, bottom: 20 }}><XAxis dataKey="barangay" tick={{ fontSize: 11, fill: '#57496e' }} interval={0} angle={-20} textAnchor="end" /><YAxis tick={{ fontSize: 11, fill: '#57496e' }} /><Tooltip contentStyle={{ backgroundColor: '#fff', borderColor: '#e9e5f7', borderRadius: '8px', color: '#1f1235', fontSize: '12px' }} /><Bar dataKey="female" name="Female" fill="#6d28d9" stackId="a" /><Bar dataKey="male" name="Male" fill="#c4b5fd" stackId="a" /></BarChart></ResponsiveContainer> : <p>No barangay data available for {selectedYear}</p>}</div>
+                <div className="overview-legend"><span><i style={{ background: '#6d28d9' }} />Female</span><span><i style={{ background: '#c4b5fd' }} />Male</span></div>
+              </article>
+            </div>
+            <article className="overview-card overview-sector-card"><h3>Sectoral classification</h3><p className="overview-data-note">Target priority and vulnerable groups reached by GAD initiatives</p><div className="overview-sectors">{bySector.length > 0 ? bySector.map(sec => <div key={sec.sector}><p>{sec.sector}</p><strong>{sec.count.toLocaleString()}</strong></div>) : <p>No sectoral records found.</p>}</div></article>
+          </>}
+        </section>
+      </div>
+
+      <section className="overview-framework" aria-labelledby="framework-title"><div className="overview-container">
+        <div className="overview-section-header"><div><h2 id="framework-title">Statutory framework</h2><p>The mandates behind gender-responsive governance in Talibon.</p></div></div>
+        <div className="overview-framework-grid">
+          {[
+            { Icon: CircleDollarSign, title: '5% GAD allocation', body: 'Local governments set aside at least five percent of the annual budget for the GAD plan.' },
+            { Icon: Scale, title: 'Disaggregated reporting', body: 'Program records use sex-disaggregated indicators to show equitable impact.' },
+            { Icon: MapPin, title: 'All 25 barangays', body: 'Coverage reaches every mainland and island barangay in Talibon.' },
+          ].map(({ Icon, title, body }) => <article className="overview-card" key={title}><span className="overview-icon"><Icon size={19} strokeWidth={1.7} aria-hidden="true" /></span><h3>{title}</h3><p>{body}</p></article>)}
         </div>
-
-        {/* CORNER COMPOSITION: Illustrated constituents reviewing the civic ledger in the top right */}
-        <div className="hidden lg:block absolute -top-12 right-28 w-52 pointer-events-none z-0">
-          <StatsCornerArtwork />
-        </div>
-
-        {/* Loading State */}
-        {loading && (
-          <div className="py-16">
-            <LoadingSpinner size="lg" text="Loading data..." />
-          </div>
-        )}
-
-        {/* Error State */}
-        {error && !loading && (
-          <div className="py-8 space-y-3">
-            <h3 className="text-sm font-semibold text-rose-700 dark:text-rose-400">
-              Data Retrieval Error
-            </h3>
-            <p className="text-xs text-muted-foreground dark:text-muted-foreground">{error}</p>
-            <button
-              type="button"
-              onClick={() => fetchDashboardData(selectedYear)}
-              className="text-xs font-medium text-foreground dark:text-foreground underline hover:no-underline"
-            >
-              Retry
-            </button>
-          </div>
-        )}
-
-        {/* Core Statistics (Clean open grid with subtle dividers) */}
-        {!loading && !error && summary && (
-          <div className="space-y-12 relative z-10">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 pt-2">
-              <div className="space-y-2 border-l-2 border-border dark:border-white pl-4">
-                <div className="text-xs text-muted-foreground dark:text-muted-foreground font-medium">
-                  Total Constituents Reached
-                </div>
-                <div className="text-3xl font-semibold text-foreground dark:text-foreground tabular-nums">
-                  {summary.totalBeneficiaries.toLocaleString()}
-                </div>
-                <div className="text-xs text-muted-foreground dark:text-muted-foreground">
-                  {summary.totalFemale.toLocaleString()} female ({summary.femalePercentage.toFixed(1)}%) • {summary.totalMale.toLocaleString()} male
-                </div>
-              </div>
-
-              <div className="space-y-2 border-l-2 border-border dark:border-border pl-4">
-                <div className="text-xs text-muted-foreground dark:text-muted-foreground font-medium">
-                  Target GAD Budget
-                </div>
-                <div className="text-3xl font-semibold text-foreground dark:text-foreground tabular-nums">
-                  {formatCurrency(summary.totalBudgetAllocated)}
-                </div>
-                <div className="text-xs text-muted-foreground dark:text-muted-foreground">
-                  Statutory 5% annual allocation
-                </div>
-              </div>
-
-              <div className="space-y-2 border-l-2 border-border dark:border-border pl-4">
-                <div className="text-xs text-muted-foreground dark:text-muted-foreground font-medium">
-                  Actual Expenditure
-                </div>
-                <div className="text-3xl font-semibold text-foreground dark:text-foreground tabular-nums">
-                  {formatCurrency(summary.totalBudgetUsed)}
-                </div>
-                <div className="text-xs text-muted-foreground dark:text-muted-foreground">
-                  {summary.budgetUtilizationRate}% utilization rate
-                </div>
-              </div>
-
-              <div className="space-y-2 border-l-2 border-border dark:border-border pl-4">
-                <div className="text-xs text-muted-foreground dark:text-muted-foreground font-medium">
-                  Active Programs
-                </div>
-                <div className="text-3xl font-semibold text-foreground dark:text-foreground tabular-nums">
-                  {summary.totalPrograms}
-                </div>
-                <div className="text-xs text-muted-foreground dark:text-muted-foreground">
-                  Across municipal departments
-                </div>
-              </div>
-            </div>
-
-            {/* Visual Analytics */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 pt-6">
-              {/* Sex-Disaggregated Chart with Corner Composition */}
-              <div className="relative space-y-4 p-5 rounded-xl border border-border/80 dark:border-border bg-card/70 dark:bg-background/60 shadow-[0_1px_3px_rgba(0,0,0,0.02)] overflow-hidden">
-                <CardCornerFlourish />
-                <div>
-                  <h3 className="text-sm font-semibold text-foreground dark:text-foreground">
-                    Sex-Disaggregated Distribution
-                  </h3>
-                  <p className="text-xs text-muted-foreground dark:text-muted-foreground">
-                    Proportion of female and male participants
-                  </p>
-                </div>
-
-                <div className="h-48 w-full flex items-center justify-center">
-                  {summary.totalBeneficiaries > 0 ? (
-                    <ResponsiveContainer width="100%" height="100%">
-                      <PieChart>
-                        <Pie
-                          data={sexDistribution}
-                          dataKey="value"
-                          nameKey="name"
-                          cx="50%"
-                          cy="50%"
-                          innerRadius={45}
-                          outerRadius={70}
-                          paddingAngle={3}
-                        >
-                          {sexDistribution.map((entry, index) => (
-                            <Cell key={`cell-${index}`} fill={entry.color} />
-                          ))}
-                        </Pie>
-                        <Tooltip
-                          formatter={(value: any) => [
-                            `${Number(value).toLocaleString()} citizens`,
-                            'Participants',
-                          ]}
-                        />
-                      </PieChart>
-                    </ResponsiveContainer>
-                  ) : (
-                    <div className="text-xs text-muted-foreground text-center">No participant data recorded for {selectedYear}</div>
-                  )}
-                </div>
-
-                <div className="flex items-center justify-around pt-2 text-xs border-t border-border dark:border-border">
-                  <div className="text-center">
-                    <span className="text-muted-foreground dark:text-muted-foreground block">Female</span>
-                    <span className="font-semibold text-foreground dark:text-foreground">
-                      {summary.totalFemale.toLocaleString()} ({summary.femalePercentage.toFixed(1)}%)
-                    </span>
-                  </div>
-                  <div className="text-center">
-                    <span className="text-muted-foreground dark:text-muted-foreground block">Male</span>
-                    <span className="font-semibold text-foreground dark:text-foreground">
-                      {summary.totalMale.toLocaleString()} ({(100 - summary.femalePercentage).toFixed(1)}%)
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Barangay Reach Chart with Corner Composition */}
-              <div className="lg:col-span-2 relative space-y-4 p-5 rounded-xl border border-border/80 dark:border-border bg-card/70 dark:bg-background/60 shadow-[0_1px_3px_rgba(0,0,0,0.02)] overflow-hidden">
-                <CardCornerFlourish />
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h3 className="text-sm font-semibold text-foreground dark:text-foreground">
-                      Barangay Reach (Top 8)
-                    </h3>
-                    <p className="text-xs text-muted-foreground dark:text-muted-foreground">
-                      Constituents served across municipal barangays
-                    </p>
-                  </div>
-                  <Link
-                    to="/demographics"
-                    className="text-xs font-medium text-foreground dark:text-foreground hover:underline"
-                  >
-                    View all 25 &rarr;
-                  </Link>
-                </div>
-
-                <div className="h-56 w-full">
-                  {topBarangays.length > 0 ? (
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={topBarangays} margin={{ top: 10, right: 10, left: -20, bottom: 20 }}>
-                        <XAxis
-                          dataKey="barangay"
-                          tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }}
-                          interval={0}
-                          angle={-20}
-                          textAnchor="end"
-                        />
-                        <YAxis tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }} />
-                        <Tooltip
-                          contentStyle={{
-                            backgroundColor: 'var(--popover)',
-                            borderColor: 'var(--chart-1)',
-                            borderRadius: '4px',
-                            color: 'var(--popover-foreground)',
-                            fontSize: '12px',
-                          }}
-                        />
-                        <Bar dataKey="female" name="Female" fill="var(--chart-female)" stackId="a" />
-                        <Bar dataKey="male" name="Male" fill="var(--chart-male)" stackId="a" />
-                      </BarChart>
-                    </ResponsiveContainer>
-                  ) : (
-                    <div className="h-full flex items-center justify-center text-xs text-muted-foreground">
-                      No barangay data available for {selectedYear}
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            {/* Sector Breakdown */}
-            <div className="space-y-4 pt-6">
-              <div>
-                <h3 className="text-sm font-semibold text-foreground dark:text-foreground">
-                  Sectoral Classification
-                </h3>
-                <p className="text-xs text-muted-foreground dark:text-muted-foreground">
-                  Target priority and vulnerable groups reached by GAD initiatives
-                </p>
-              </div>
-
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
-                {bySector.length > 0 ? (
-                  bySector.map((sec, idx) => (
-                    <div
-                      key={sec.sector}
-                      className="border-t border-border dark:border-border pt-3 space-y-1"
-                    >
-                      <div className="text-xs text-muted-foreground dark:text-muted-foreground truncate">
-                        {sec.sector}
-                      </div>
-                      <div className="text-xl font-semibold text-foreground dark:text-foreground tabular-nums">
-                        {sec.count.toLocaleString()}
-                      </div>
-                    </div>
-                  ))
-                ) : (
-                  <div className="col-span-full py-4 text-xs text-muted-foreground">
-                    No sectoral records found.
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        )}
-      </section>
-
-      <hr className="border-border dark:border-border" />
-
-      {/* Institutional Framework with Edge-Peeking from the Left */}
-      <section className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-amber-50/30 via-white to-slate-50/50 dark:from-slate-900/40 dark:via-slate-900 dark:to-slate-900 border border-border/80 dark:border-border p-6 sm:p-8 lg:p-10">
-        <div className="flex flex-col lg:flex-row items-start lg:items-center gap-8 relative z-10">
-          {/* EDGE PEEKING: Community members representing 25 barangays entering from the left */}
-          <div className="hidden lg:block w-72 shrink-0 -ml-6 -my-4 pointer-events-none">
-            <BarangayNetworkArtwork />
-          </div>
-
-          <div className="flex-1 space-y-6">
-            <div>
-              <h2 className="text-xl font-semibold text-foreground dark:text-foreground">
-                Statutory Framework
-              </h2>
-              <p className="text-xs text-muted-foreground dark:text-muted-foreground mt-1">
-                Governing mandates for municipal gender-responsive governance across Talibon&apos;s 25 mainland and island barangays
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-xs text-muted-foreground dark:text-muted-foreground leading-relaxed">
-              <div className="space-y-2 bg-card/70 dark:bg-muted/40 p-4 rounded-lg border border-border/60 dark:border-border shadow-sm">
-                <h3 className="font-semibold text-foreground dark:text-foreground text-sm flex items-center gap-2">
-                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-                  Statutory 5% Allocation
-                </h3>
-                <p>
-                  Under Republic Act No. 9710, local government units are required to formulate an annual GAD Plan and Budget allocating at least five percent of the total municipal budget.
-                </p>
-              </div>
-
-              <div className="space-y-2 bg-card/70 dark:bg-muted/40 p-4 rounded-lg border border-border/60 dark:border-border shadow-sm">
-                <h3 className="font-semibold text-foreground dark:text-foreground text-sm flex items-center gap-2">
-                  <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
-                  Sex-Disaggregated Reporting
-                </h3>
-                <p>
-                  Program implementation records are maintained with gender-disaggregated indicators to evaluate equitable impact across female and male constituents.
-                </p>
-              </div>
-
-              <div className="space-y-2 bg-card/70 dark:bg-muted/40 p-4 rounded-lg border border-border/60 dark:border-border shadow-sm">
-                <h3 className="font-semibold text-foreground dark:text-foreground text-sm flex items-center gap-2">
-                  <span className="w-1.5 h-1.5 rounded-full bg-teal-600" />
-                  All 25 Barangays Covered
-                </h3>
-                <p>
-                  Reporting covers all mainland and island barangay units in Talibon to track geographic accessibility and ensure inclusive community participation.
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+      </div></section>
     </div>
-  </div>
-);
+  );
 };
-
-

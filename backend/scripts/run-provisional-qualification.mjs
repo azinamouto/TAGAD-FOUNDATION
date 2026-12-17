@@ -21,8 +21,8 @@ function run(command, args) {
 const connection = ['-h', '127.0.0.1', '-p', String(port), '-U', 'postgres', '-d', 'tagad_provisional_test', '-v', 'ON_ERROR_STOP=1'];
 let started = false;
 try {
-  run(join(bin, 'initdb'), ['-D', data, '-U', 'postgres', '--auth=trust', '--encoding=UTF8', '--no-locale']);
-  run(join(bin, 'pg_ctl'), ['-D', data, '-l', join(scratch, 'postgres.log'), '-o', `-p ${port} -h 127.0.0.1`, '-w', 'start']);
+  run(join(bin, 'initdb'), ['-D', data, '-U', 'postgres', '--auth=trust', '--encoding=UTF8', '--no-locale', '--no-sync']);
+  run(join(bin, 'pg_ctl'), ['-D', data, '-l', join(scratch, 'postgres.log'), '-o', `-p ${port} -h 127.0.0.1 -F`, '-w', 'start']);
   started = true;
   run(join(bin, 'createdb'), ['-h', '127.0.0.1', '-p', String(port), '-U', 'postgres', 'tagad_provisional_test']);
   run(join(bin, 'psql'), ['-X', ...connection, '-f', 'scripts/qualification-platform.sql']);
@@ -30,7 +30,11 @@ try {
     console.log('REPLAY ' + file);
     run(join(bin, 'psql'), ['-X', ...connection, '--single-transaction', '-f', join('supabase/migrations', file)]);
   }
-  run(process.execPath, ['--import', 'tsx', 'scripts/qualify-provisional-gad.ts']);
+  if (process.argv.includes('--http')) {
+    run(process.execPath, ['scripts/verify-production-http.mjs']);
+  } else {
+    run(process.execPath, ['--import', 'tsx', 'scripts/qualify-provisional-gad.ts']);
+  }
 } catch (error) {
   console.error(error); process.exitCode = 1;
 } finally {

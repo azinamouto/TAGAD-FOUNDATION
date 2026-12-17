@@ -3,9 +3,13 @@ import react from '@vitejs/plugin-react';
 import path from 'path';
 import {defineConfig} from 'vite';
 
-export default defineConfig(() => {
+export default defineConfig(({ command }) => {
   return {
     root: path.resolve(__dirname),
+    // Vercel serves the SPA and its API together. Never ship a local .env URL.
+    define: command === 'build' && process.env.VERCEL === '1' ? {
+      'import.meta.env.VITE_API_BASE_URL': JSON.stringify('/api'),
+    } : undefined,
     plugins: [react(), tailwindcss()],
    resolve: {
   alias: {

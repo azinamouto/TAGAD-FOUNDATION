@@ -1,5 +1,6 @@
-import prisma, { isDatabaseConnected } from '../lib/prisma';
+import prisma, { usePersistentStorage } from '../lib/prisma';
 import { AppError, NotFoundError } from '../lib/errors';
+import { currentDirectory } from '../lib/talibonRoster';
 import { FALLBACK_BARANGAYS } from '../lib/fallbackStore';
 
 export class BarangayService {
@@ -26,7 +27,7 @@ export class BarangayService {
   }
 
   public static async getBarangays() {
-    if (!isDatabaseConnected()) {
+    if (!usePersistentStorage()) {
       if (process.env.DEMO_MODE !== 'true' || process.env.NODE_ENV === 'production') {
         throw new AppError('Barangay data unavailable', 503, 'DATA_UNAVAILABLE');
       }
@@ -34,16 +35,16 @@ export class BarangayService {
     }
 
     try {
-      return await prisma.barangay.findMany({
+      return currentDirectory(await prisma.barangay.findMany({
         orderBy: { name: 'asc' },
-      });
+      }));
     } catch {
       throw new AppError('Barangay data unavailable', 503, 'DATA_UNAVAILABLE');
     }
   }
 
   public static async getBarangayById(id: string) {
-    if (!isDatabaseConnected()) {
+    if (!usePersistentStorage()) {
       if (process.env.DEMO_MODE !== 'true' || process.env.NODE_ENV === 'production') {
         throw new AppError('Barangay data unavailable', 503, 'DATA_UNAVAILABLE');
       }

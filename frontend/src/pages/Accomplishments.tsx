@@ -100,6 +100,7 @@ const Accomplishments: React.FC = () => {
     try {
       const payload = {
         gadPlanId: formData.gadPlanId,
+        fiscalYear: gadPlans.find(p => String(p.id) === formData.gadPlanId)?.fiscalYear,
         actualOutput: formData.actualOutput,
         actualBeneficiaryMale: parseInt(formData.actualBeneficiaryMale) || 0,
         actualBeneficiaryFemale: parseInt(formData.actualBeneficiaryFemale) || 0,
@@ -130,7 +131,7 @@ const Accomplishments: React.FC = () => {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold tracking-tight text-foreground">Accomplishment Report (GAR)</h1>
-          <p className="text-sm font-medium text-muted-foreground">Record achievements against the approved GAD Plan</p>
+          <p className="text-sm font-medium text-muted-foreground">Record results and spending for approved activities.</p>
         </div>
         {!isViewer && (
           <Button onClick={handleOpenAdd} className="bg-primary hover:bg-primary text-white rounded-lg shadow-sm font-semibold px-6">
@@ -144,11 +145,11 @@ const Accomplishments: React.FC = () => {
           <Table>
             <TableHeader className="bg-muted/50">
               <TableRow className="border-none">
-                <TableHead className="text-[10px] font-bold uppercase tracking-wider py-4 pl-6 text-muted-foreground w-[400px]">Plan Activity / Achievement</TableHead>
-                <TableHead className="text-[10px] font-bold uppercase tracking-wider py-4 text-muted-foreground">Beneficiaries (M/F)</TableHead>
-                <TableHead className="text-[10px] font-bold uppercase tracking-wider py-4 text-muted-foreground">Utilized Budget</TableHead>
-                <TableHead className="text-[10px] font-bold uppercase tracking-wider py-4 text-muted-foreground">Usage Status</TableHead>
-                <TableHead className="text-[10px] font-bold uppercase tracking-wider py-4 pr-6 text-muted-foreground text-right">Actions</TableHead>
+                <TableHead className="text-xs font-semibold py-4 pl-6 text-muted-foreground w-[400px]">Plan Activity / Achievement</TableHead>
+                <TableHead className="text-xs font-semibold py-4 text-muted-foreground">Participants</TableHead>
+                <TableHead className="text-xs font-semibold py-4 text-muted-foreground">Amount spent</TableHead>
+                <TableHead className="text-xs font-semibold py-4 text-muted-foreground">Budget used</TableHead>
+                <TableHead className="text-xs font-semibold py-4 pr-6 text-muted-foreground text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -168,23 +169,23 @@ const Accomplishments: React.FC = () => {
                   <TableRow key={a.id} className="hover:bg-accent/20 border-b border-border last:border-0 transition-colors group">
                     <TableCell className="py-5 pl-6">
                       <div className="font-bold text-foreground text-sm leading-tight mb-1">{planActivity}</div>
-                      <div className="text-[11px] text-muted-foreground font-medium italic line-clamp-1 bg-muted py-1 px-2 rounded-md inline-block">
+                      <div className="text-xs text-muted-foreground font-medium italic line-clamp-1 bg-muted py-1 px-2 rounded-md inline-block">
                         {a.actualOutput}
                       </div>
                     </TableCell>
                     <TableCell className="py-5">
                       <div className="text-sm font-bold text-foreground">
-                        {(actMale + actFemale).toLocaleString()} <span className="text-[10px] text-muted-foreground font-medium ml-1">total</span>
+                        {(actMale + actFemale).toLocaleString()} <span className="text-xs text-muted-foreground font-medium ml-1">total</span>
                       </div>
-                      <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mt-1 space-x-2">
-                        <span>M: {actMale}</span>
+                      <div className="text-xs font-semibold text-muted-foreground mt-1 space-x-2">
+                        <span>Male {actMale}</span>
                         <span className="text-foreground">|</span>
-                        <span>F: {actFemale}</span>
+                        <span>Female {actFemale}</span>
                       </div>
                     </TableCell>
                     <TableCell className="py-5">
                       <div className="font-bold text-foreground text-sm">₱{totalActual.toLocaleString()}</div>
-                      <div className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mt-1">Target: ₱{totalTarget.toLocaleString()}</div>
+                      <div className="text-xs font-bold text-muted-foreground mt-1">Target: ₱{totalTarget.toLocaleString()}</div>
                     </TableCell>
                     <TableCell className="py-5">
                       <div className="space-y-2">
@@ -195,7 +196,7 @@ const Accomplishments: React.FC = () => {
                               style={{ width: `${Math.min(utilization, 100)}%` }}
                             />
                           </div>
-                          <span className={cn("text-[10px] font-extrabold px-1.5 py-0.5 rounded uppercase tracking-tighter shrink-0",
+                          <span className={cn("text-xs font-extrabold px-1.5 py-0.5 rounded uppercase tracking-tighter shrink-0",
                             utilization > 100 ? "bg-red-50 text-red-500" : "bg-accent text-primary")}>
                             {utilization.toFixed(1)}%
                           </span>
@@ -203,13 +204,13 @@ const Accomplishments: React.FC = () => {
                       </div>
                     </TableCell>
                     <TableCell className="text-right py-5 pr-6">
-                      <Button variant="outline" onClick={() => setAttachmentId(a.id)}>MOV attachments</Button>
-                      <div className="flex justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <Button variant="outline" onClick={() => setAttachmentId(a.id)}>Supporting files <span className="sr-only">MOV attachments</span></Button>
+                      <div className="flex justify-end gap-2 mt-2">
                         {!isViewer && (
-                          <Button variant="ghost" size="icon" onClick={() => handleEdit(a)} className="h-8 w-8 text-primary hover:bg-card hover:shadow-sm"><Edit className="h-4 w-4" /></Button>
+                          <Button variant="outline" onClick={() => handleEdit(a)} className="text-primary"><Edit aria-hidden />Edit</Button>
                         )}
                         {isAdmin && (
-                          <Button variant="ghost" size="icon" onClick={() => handleDelete(a.id)} className="h-8 w-8 text-red-400 hover:bg-card hover:shadow-sm"><Trash2 className="h-4 w-4" /></Button>
+                          <Button variant="outline" onClick={() => handleDelete(a.id)} className="text-destructive"><Trash2 aria-hidden />Delete</Button>
                         )}
                       </div>
                     </TableCell>
@@ -222,60 +223,60 @@ const Accomplishments: React.FC = () => {
       </Card>
 
       <Dialog open={!!attachmentId} onOpenChange={open => { if (!open) setAttachmentId(null); }}>
-        <DialogContent><DialogHeader><DialogTitle>Means of verification</DialogTitle></DialogHeader>
+        <DialogContent className="portal-theme management-dialog sm:max-w-xl"><DialogHeader><DialogTitle>Supporting files</DialogTitle></DialogHeader>
           {attachmentId && <MOVAttachmentWidget key={attachmentId} accomplishmentId={attachmentId} canUpload={isAdmin || hasRole('ENCODER')} />}
         </DialogContent>
       </Dialog>
       <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
-        <DialogContent className="max-w-2xl rounded-2xl p-8 border-none shadow-xl">
+        <DialogContent className="portal-theme management-dialog sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle className="text-2xl font-bold text-foreground">{editingId ? 'Edit Accomplishment' : 'Add New Accomplishment'}</DialogTitle>
             <p className="text-sm text-muted-foreground">Document the progress and impact of your approved GAD activities.</p>
           </DialogHeader>
           <form onSubmit={handleSubmit} className="space-y-6 pt-6">
             <div className="space-y-2">
-              <Label className="text-sm font-semibold text-foreground">Reference GAD Activity <span className="text-red-500">*</span></Label>
-              <Select value={formData.gadPlanId} onValueChange={val => setFormData({...formData, gadPlanId: val})}>
-                <SelectTrigger className="rounded-lg border-input py-6 font-medium">
+              <Label htmlFor="activity-choice" className="text-sm font-semibold text-foreground">Approved GAD activity <span className="text-red-500">*</span></Label>
+              <Select disabled={!!editingId} value={formData.gadPlanId} onValueChange={val => setFormData({...formData, gadPlanId: val})}>
+                <SelectTrigger id="activity-choice" className="rounded-lg border-input py-6 font-medium">
                   <SelectValue placeholder="Choose an approved plan activity..." />
                 </SelectTrigger>
                 <SelectContent className="rounded-xl overflow-hidden shadow-2xl">
                   {gadPlans.map(p => (
                     <SelectItem key={p.id} value={p.id.toString()} className="hover:bg-accent py-3 cursor-pointer">
                       <span className="font-bold block">{p.activity || p.title}</span>
-                      <span className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider">{p.office || ''} • Budget: ₱{Number(p.budget ?? 0).toLocaleString()}</span>
+                      <span className="text-xs text-muted-foreground font-medium">{p.office || ''} • Budget: ₱{Number(p.budget ?? 0).toLocaleString()}</span>
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="actualOutput" className="text-sm font-semibold text-foreground">Actual Output / Deliverable <span className="text-red-500">*</span></Label>
+              <Label htmlFor="actualOutput" className="text-sm font-semibold text-foreground">What was completed? <span className="text-red-500">*</span></Label>
               <Input id="actualOutput" className="rounded-lg border-input py-6" value={formData.actualOutput} onChange={e => setFormData({...formData, actualOutput: e.target.value})} placeholder="e.g. Conducted sensitivity training for 50 staff members" required />
             </div>
-            <div className="grid grid-cols-2 gap-6 p-6 rounded-xl bg-muted border border-border">
+            <div className="grid sm:grid-cols-2 gap-4 p-3 rounded-xl bg-muted border border-border">
               <div className="space-y-4">
-                <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">Actual Beneficiaries</p>
+                <p className="text-xs font-semibold text-muted-foreground">Actual Beneficiaries</p>
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1.5">
-                    <Label className="text-xs font-semibold text-muted-foreground">Male</Label>
-                    <Input className="h-10 rounded-lg border-input" type="number" value={formData.actualBeneficiaryMale} onChange={e => setFormData({...formData, actualBeneficiaryMale: e.target.value})} />
+                    <Label htmlFor="actualBeneficiaryMale" className="text-xs font-semibold text-muted-foreground">Male</Label>
+                    <Input id="actualBeneficiaryMale" className="h-10 rounded-lg border-input" type="number" min="0" required value={formData.actualBeneficiaryMale} onChange={e => setFormData({...formData, actualBeneficiaryMale: e.target.value})} />
                   </div>
                   <div className="space-y-1.5">
-                    <Label className="text-xs font-semibold text-muted-foreground">Female</Label>
-                    <Input className="h-10 rounded-lg border-input" type="number" value={formData.actualBeneficiaryFemale} onChange={e => setFormData({...formData, actualBeneficiaryFemale: e.target.value})} />
+                    <Label htmlFor="actualBeneficiaryFemale" className="text-xs font-semibold text-muted-foreground">Female</Label>
+                    <Input id="actualBeneficiaryFemale" className="h-10 rounded-lg border-input" type="number" min="0" required value={formData.actualBeneficiaryFemale} onChange={e => setFormData({...formData, actualBeneficiaryFemale: e.target.value})} />
                   </div>
                 </div>
               </div>
               <div className="space-y-4">
-                <div className="space-y-2 pt-8">
-                  <Label htmlFor="actualBudgetUsed" className="text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">Actual Budget Used (₱) <span className="text-red-500">*</span></Label>
-                  <Input id="actualBudgetUsed" type="number" step="0.01" className="rounded-lg border-input h-10 font-bold text-primary" value={formData.actualBudgetUsed} onChange={e => setFormData({...formData, actualBudgetUsed: e.target.value})} required />
+                <div className="space-y-2 sm:pt-8">
+                  <Label htmlFor="actualBudgetUsed" className="text-xs font-semibold text-muted-foreground">Actual Budget Used (₱) <span className="text-red-500">*</span></Label>
+                  <Input id="actualBudgetUsed" type="number" min="0" step="0.01" className="rounded-lg border-input h-10 font-bold text-primary" value={formData.actualBudgetUsed} onChange={e => setFormData({...formData, actualBudgetUsed: e.target.value})} required />
                 </div>
               </div>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="remarks" className="text-sm font-semibold text-foreground">Remarks / Qualitative Impact</Label>
+              <Label htmlFor="remarks" className="text-sm font-semibold text-foreground">Notes on the results</Label>
               <Input id="remarks" className="rounded-lg border-input py-6" value={formData.remarks} onChange={e => setFormData({...formData, remarks: e.target.value})} placeholder="Any additional notes or observations..." />
             </div>
             <DialogFooter className="pt-6 gap-3">

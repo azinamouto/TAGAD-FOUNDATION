@@ -148,7 +148,7 @@ export class AuthService {
         const user = await prisma.user.findUnique({
           where: { email: cleanEmail },
           include: {
-            office: { select: { id: true, code: true, name: true } },
+            office: { select: { id: true, code: true, name: true, isActive: true } },
             barangay: { select: { id: true, code: true, name: true } },
           },
         });
@@ -159,7 +159,7 @@ export class AuthService {
             throw new UnauthorizedError('Invalid email or password', 'INVALID_CREDENTIALS');
           }
 
-          if (!user.isActive) {
+          if (!user.isActive || user.office?.isActive === false) {
             throw new UnauthorizedError('Account has been deactivated. Please contact the administrator.', 'ACCOUNT_INACTIVE');
           }
 
@@ -203,6 +203,7 @@ export class AuthService {
         }
       } catch (err: any) {
         if (err instanceof UnauthorizedError) throw err;
+        if (!isDemoModeEnabled()) throw new AppError('Authentication temporarily unavailable', 503, 'AUTH_NOT_READY');
       }
     }
 
