@@ -21,7 +21,9 @@ test('canonical dashboard clears stale results, retries and keeps export selecti
   await panel.getByLabel('Statistics reporting period').fill('2026');
   await expect(panel.getByLabel('Recorded counts summary')).toContainText('0');
   await expect(panel).not.toContainText('999');
-  await panel.locator('.recharts-bar-rectangle').last().hover();
+  const figure = panel.locator('figure').filter({ hasText: 'Synthetic A' });
+  await expect(figure).toContainText('Male0');
+  await expect(figure).toContainText('Female4');
   await page.setViewportSize({ width: 390, height: 844 });
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   fail = true;

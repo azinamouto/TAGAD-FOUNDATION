@@ -70,13 +70,13 @@ export default function GadRecordManagement() {
   }, []);
   function filter(action: () => void) { action(); setPage(1); setBatchId(''); }
   return <div className="analytics-dashboard management-page min-w-0">
-    <header className="dashboard-intro"><div><p className="dashboard-eyebrow">GAD INTERNAL WORKSPACE</p><h1>Record management</h1>
-      <p className="mt-2 text-muted-foreground">Find recorded counts, source documents, and import batches within your account access.</p>
+    <header className="dashboard-intro"><div><h1>Record management</h1>
+      <p className="mt-2 text-muted-foreground">Find saved counts, their sources and past uploads.</p>
       <div className="mt-3 flex flex-wrap gap-4"><Link className="analytics-text-link" to="/data-encoding">Enter or import counts</Link><Link className="analytics-text-link" to="/dashboard">View dashboard</Link></div>
     </div></header>
-    <p className="rounded border p-4">Records are read-only. Corrections require approved roles, source ownership, and review rules. Existing counts are retained.</p>
-    {contextError && <p role="alert">{contextError} <Button onClick={() => setContextRefresh(n => n + 1)}>Retry source series</Button></p>}
-    {!context && !contextError && <p role="status">Loading source series…</p>}
+    <p className="rounded border p-4">You can view records here. Contact your office if a count needs correction.</p>
+    {contextError && <p role="alert">{contextError} <Button onClick={() => setContextRefresh(n => n + 1)}>Retry data source</Button></p>}
+    {!context && !contextError && <p role="status">Loading data source…</p>}
     {context && <section className="analytics-panel space-y-4" aria-label="Record filters">
       <div className="grid gap-4 md:grid-cols-2">
         <label>Data source<select className={fieldStyle} value={seriesId} onChange={e => filter(() => { setSeriesId(e.target.value); setBarangayId(''); setCluster(null); })}>
@@ -98,9 +98,9 @@ export default function GadRecordManagement() {
       {(period || barangayId || origin || search || cluster !== null || batchId) && <Button variant="outline" onClick={() => { setPeriod(''); setBarangayId(''); setOrigin(''); setSearch(''); setSearchDraft(''); setCluster(null); setBatchId(''); setPage(1); }}>Clear filters</Button>}
       {search && <p>Applied search: {search}</p>}
       {!validPeriod && <p role="alert">Use YYYY, YYYY-Q1 to Q4, or YYYY-MM. Leave blank for all periods.</p>}
-      <p className="text-sm text-muted-foreground">Periods are matched exactly; records across periods are listed separately, never summed. Origin is based on the stored filename; no filename does not prove a legacy record was entered manually.</p>
+      <p className="text-sm text-muted-foreground">Each period is shown separately. Older records without filenames may also come from uploads.</p>
       {selectedSeries && <p className="break-words">Source document: {selectedSeries.sourceReference}<br />Owning office reference: {selectedSeries.owningOfficeId}</p>}
-      {context.length === 0 && <p>No source series are available in your office scope.</p>}
+      {context.length === 0 && <p>Your office has no data sources yet.</p>}
     </section>}
     <section className="analytics-panel min-w-0 space-y-4" aria-label="Managed GAD records">
       <div className="flex flex-wrap gap-3">
@@ -110,13 +110,13 @@ export default function GadRecordManagement() {
       </div>
       {cluster !== null && <p>Limited to the barangay selection opened from statistics. <Button variant="outline" onClick={() => { setCluster(null); setPage(1); }}>Show all authorized barangays</Button></p>}
       {batchId && <p className="break-all">Batch: {batchId} <Button variant="outline" onClick={() => { setBatchId(''); setPage(1); }}>Clear batch filter</Button></p>}
-      {mode === 'imports' && <p>Only file-backed persisted activity is available. Failed, cancelled and preview-only attempts were not stored. Record counts and timestamps reflect only rows matching your filters and access; they may represent part of a batch.</p>}
-      {!selectedSeries && <p>Select a source series to review its records.</p>}
+      {mode === 'imports' && <p>Only saved uploads appear here. Filters and access limits may hide some rows from an upload.</p>}
+      {!selectedSeries && <p>Select a data source to review its records.</p>}
       {selectedSeries && validPeriod && !current && <p role="status">Loading {mode === 'records' ? 'records' : 'import history'}…</p>}
       {current?.error && <p role="alert">{current.error} <Button onClick={() => setRefresh(n => n + 1)}>Retry records</Button></p>}
       {tableData && <>
-        {data && <p role="status">{data.pagination.total} {mode === 'records' ? 'record(s)' : 'persisted batch(es)'} match the current filters.</p>}
-        {!tableData.rows.length && <p>{selectedSeries ? 'No persisted records match these filters.' : context?.length === 0 ? 'No data yet. Create a source series to begin.' : 'Select a source series to load records.'} Missing records are not zero counts.</p>}<div className="max-w-full overflow-x-auto rounded border" role="region" aria-label={mode === 'records' ? 'Record table' : 'Import history table'} tabIndex={0}>
+        {data && <p role="status">{data.pagination.total} {mode === 'records' ? 'record(s)' : 'upload(s)'} match the current filters.</p>}
+        {!tableData.rows.length && <p>{selectedSeries ? 'No saved records match these filters.' : context?.length === 0 ? 'No data yet. Create a data source to begin.' : 'Select a data source to load records.'} Missing records are not zero counts.</p>}<div className="max-w-full overflow-x-auto rounded border" role="region" aria-label={mode === 'records' ? 'Record table' : 'Import history table'} tabIndex={0}>
           {mode === 'records' ? <table className="analytics-table record-table"><caption className="sr-only">Persisted GAD counts and creation evidence</caption>
             <thead><tr>{['Barangay / period', 'Male', 'Female', 'Total', 'Source and origin', 'Saved on / details'].map(title => <th className="p-3" scope="col" key={title}>{title}</th>)}</tr></thead>
             <tbody>{(tableData.rows as RecordRow[]).map(row => <tr className="border-t align-top" key={row.id}>

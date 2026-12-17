@@ -63,7 +63,6 @@ export const MappingStep: React.FC<MappingStepProps> = ({
   const canonicalOptions = CANONICAL_FIELD_OPTIONS[datasetType] || CANONICAL_FIELD_OPTIONS.BENEFICIARY_REGISTRY;
   const availableDatasetTypes: IngestionDatasetType[] = [
     'BENEFICIARY_REGISTRY',
-    'HOUSEHOLD_SURVEY',
     'PROGRAM_CATALOG',
     'GAD_ACCOMPLISHMENT',
   ];
@@ -78,16 +77,16 @@ export const MappingStep: React.FC<MappingStepProps> = ({
       {/* Step Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h3 className="text-lg font-bold text-[#111827]">Dataset Type & Schema Mapping</h3>
+          <h3 className="text-lg font-bold text-[#111827]">Match your columns</h3>
           <p className="text-xs text-[#6B7280]">
-            Review detected columns and confirm how CSV columns map to canonical TAGAD records.
+            Choose the matching field for each column in your file.
           </p>
         </div>
 
         {/* Readiness Badge */}
         <div className="flex items-center gap-2 bg-accent border border-primary px-3 py-1.5 rounded-xl">
-          <Sparkles className="w-4 h-4 text-[#6366F1]" />
-          <span className="text-xs font-semibold text-[#4F46E5]">
+          <Sparkles className="w-4 h-4 text-primary" />
+          <span className="text-xs font-semibold text-primary">
             Readiness Score: <strong className="font-bold">{discovery.summary.readinessScore}%</strong>
           </span>
         </div>
@@ -100,11 +99,11 @@ export const MappingStep: React.FC<MappingStepProps> = ({
           <CardContent className="p-4 space-y-2">
             <div className="flex items-center justify-between">
               <label className="text-xs font-bold text-[#111827] flex items-center gap-1.5">
-                <Layers className="w-4 h-4 text-[#6366F1]" />
-                Target Dataset Type
+                <Layers className="w-4 h-4 text-primary" />
+                Record type
               </label>
               {discovery.summary.datasetTypeGuess === datasetType && (
-                <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-200 text-[10px] font-bold">
+                <Badge variant="outline" className="bg-violet-50 text-violet-700 border-violet-200 text-xs font-bold">
                   Auto-Detected
                 </Badge>
               )}
@@ -114,15 +113,15 @@ export const MappingStep: React.FC<MappingStepProps> = ({
               value={datasetType}
               onValueChange={(val) => onDatasetTypeChange(val as IngestionDatasetType)}
             >
-              <SelectTrigger className="w-full text-xs font-semibold rounded-lg border-border">
-                <SelectValue placeholder="Select Dataset Type" />
+              <SelectTrigger aria-label="Record type" className="w-full text-xs font-semibold rounded-lg border-border">
+                <SelectValue>{DATASET_TYPE_LABELS[datasetType].label}</SelectValue>
               </SelectTrigger>
               <SelectContent className="rounded-xl">
                 {availableDatasetTypes.map((type) => (
                   <SelectItem key={type} value={type} className="text-xs">
                     <div className="flex flex-col text-left py-0.5">
                       <span className="font-semibold text-foreground">{DATASET_TYPE_LABELS[type].label}</span>
-                      <span className="text-[10px] text-muted-foreground">{DATASET_TYPE_LABELS[type].description}</span>
+                      <span className="text-xs text-muted-foreground">{DATASET_TYPE_LABELS[type].description}</span>
                     </div>
                   </SelectItem>
                 ))}
@@ -136,15 +135,15 @@ export const MappingStep: React.FC<MappingStepProps> = ({
           <CardContent className="p-4 space-y-2">
             <div className="flex items-center justify-between">
               <label className="text-xs font-bold text-[#111827] flex items-center gap-1.5">
-                <Building2 className="w-4 h-4 text-[#6366F1]" />
-                Responsible Office Scope
+                <Building2 className="w-4 h-4 text-primary" />
+                Responsible office
               </label>
               {isEncoder ? (
-                <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-200 text-[10px] font-bold flex items-center gap-1">
+                <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-200 text-xs font-bold flex items-center gap-1">
                   <Lock className="w-3 h-3" /> Account Enforced
                 </Badge>
               ) : (
-                <Badge variant="outline" className="bg-accent text-[#6366F1] border-primary text-[10px] font-bold">
+                <Badge variant="outline" className="bg-accent text-primary border-primary text-xs font-bold">
                   Cross-Office Authorized
                 </Badge>
               )}
@@ -153,8 +152,8 @@ export const MappingStep: React.FC<MappingStepProps> = ({
             {isEncoder ? (
               <div className="bg-muted border border-border rounded-lg p-2.5 text-xs text-foreground space-y-1">
                 <p className="font-bold text-foreground">{userOfficeName || 'Assigned LGU Department'}</p>
-                <p className="text-[10px] text-muted-foreground leading-normal">
-                  Records will be stamped with your authenticated office. CSV office columns cannot override authorization.
+                <p className="text-xs text-muted-foreground leading-normal">
+                  These records will use your assigned office, even if the file lists another office.
                 </p>
               </div>
             ) : (
@@ -186,9 +185,9 @@ export const MappingStep: React.FC<MappingStepProps> = ({
         <div className="flex items-start gap-3 p-3.5 rounded-xl bg-amber-50/90 border border-amber-200 text-amber-800 text-xs">
           <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
           <div className="space-y-0.5">
-            <p className="font-bold">Required Field Mapping Notice</p>
+            <p className="font-bold">Missing required fields</p>
             <p>
-              The following required canonical fields are currently unmapped:{' '}
+              Match a column to each of these required fields:{' '}
               <strong>{missingRequired.join(', ')}</strong>. Please assign corresponding CSV columns below or verify data format.
             </p>
           </div>
@@ -199,20 +198,20 @@ export const MappingStep: React.FC<MappingStepProps> = ({
       <div className="border border-border rounded-xl overflow-hidden bg-card shadow-xs">
         <div className="bg-muted/80 px-4 py-3 border-b border-border flex items-center justify-between">
           <span className="text-xs font-bold text-foreground uppercase tracking-wider">
-            CSV Column Mapping Matrix ({discovery.rawHeaders.length} Columns)
+            Match your columns ({discovery.rawHeaders.length} Columns)
           </span>
-          <span className="text-[11px] text-muted-foreground">
+          <span className="text-xs text-muted-foreground">
             Total records: {discovery.totalRows.toLocaleString()} rows
           </span>
         </div>
 
         <div className="overflow-x-auto max-h-[380px] overflow-y-auto divide-y divide-border">
           <table className="w-full text-left text-xs border-collapse">
-            <thead className="bg-muted/50 sticky top-0 z-10 border-b border-border text-muted-foreground font-bold uppercase tracking-wider text-[10px]">
+            <thead className="bg-muted/50 sticky top-0 z-10 border-b border-border text-muted-foreground font-bold uppercase tracking-wider text-xs">
               <tr>
                 <th className="py-2.5 px-4 w-[25%]">CSV Source Column</th>
                 <th className="py-2.5 px-4 w-[20%]">Detected Type / Sample</th>
-                <th className="py-2.5 px-4 w-[35%]">TAGAD Canonical Destination</th>
+                <th className="py-2.5 px-4 w-[35%]">Matching field</th>
                 <th className="py-2.5 px-4 w-[20%] text-right">Status</th>
               </tr>
             </thead>
@@ -234,7 +233,7 @@ export const MappingStep: React.FC<MappingStepProps> = ({
                       <div className="space-y-0.5">
                         <span className="font-bold text-foreground font-mono text-xs">{header}</span>
                         {profile?.uniqueValuesCount !== undefined && (
-                          <p className="text-[10px] text-muted-foreground">
+                          <p className="text-xs text-muted-foreground">
                             {profile.nonEmptyValues}/{discovery.totalRows} non-empty ({profile.uniqueValuesCount} unique)
                           </p>
                         )}
@@ -246,12 +245,12 @@ export const MappingStep: React.FC<MappingStepProps> = ({
                       <div className="space-y-1">
                         <Badge
                           variant="secondary"
-                          className="text-[10px] font-mono uppercase bg-muted text-foreground font-semibold"
+                          className="text-xs font-mono uppercase bg-muted text-foreground font-semibold"
                         >
                           {profile?.detectedType || 'string'}
                         </Badge>
                         {sampleValuesPreview && (
-                          <p className="text-[10px] text-muted-foreground truncate max-w-[180px]" title={sampleValuesPreview}>
+                          <p className="text-xs text-muted-foreground truncate max-w-[180px]" title={sampleValuesPreview}>
                             Sample: {sampleValuesPreview}
                           </p>
                         )}
@@ -275,12 +274,12 @@ export const MappingStep: React.FC<MappingStepProps> = ({
                             🏷️ Save as Custom Attribute ({header})
                           </SelectItem>
                           <div className="h-[1px] bg-muted my-1" />
-                          <div className="px-2 py-1 text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
+                          <div className="px-2 py-1 text-xs font-bold text-muted-foreground uppercase tracking-wider">
                             Canonical Fields ({datasetType})
                           </div>
                           {canonicalOptions.map((opt) => (
                             <SelectItem key={opt.field} value={opt.field} className="text-xs">
-                              <span className={cn('font-medium', opt.required && 'text-[#6366F1] font-bold')}>
+                              <span className={cn('font-medium', opt.required && 'text-primary font-bold')}>
                                 {opt.label}
                               </span>
                             </SelectItem>
@@ -292,20 +291,20 @@ export const MappingStep: React.FC<MappingStepProps> = ({
                     {/* Status Badge */}
                     <td className="py-3 px-4 text-right">
                       {isIgnored ? (
-                        <Badge variant="outline" className="bg-muted text-muted-foreground border-border text-[10px]">
+                        <Badge variant="outline" className="bg-muted text-muted-foreground border-border text-xs">
                           Ignored
                         </Badge>
                       ) : isCustomAttr ? (
-                        <Badge variant="outline" className="bg-purple-50 text-purple-700 border-purple-200 text-[10px] font-semibold">
+                        <Badge variant="outline" className="bg-purple-50 text-purple-700 border-purple-200 text-xs font-semibold">
                           Custom Attr
                         </Badge>
                       ) : isRequiredField ? (
-                        <Badge variant="outline" className="bg-accent text-[#4F46E5] border-primary text-[10px] font-bold flex items-center gap-1 ml-auto">
-                          <CheckCircle2 className="w-3 h-3 text-[#6366F1]" /> Required Mapped
+                        <Badge variant="outline" className="bg-accent text-primary border-primary text-xs font-bold flex items-center gap-1 ml-auto">
+                          <CheckCircle2 className="w-3 h-3 text-primary" /> Required Mapped
                         </Badge>
                       ) : (
-                        <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-200 text-[10px] font-semibold flex items-center gap-1 ml-auto">
-                          <CheckCircle2 className="w-3 h-3 text-emerald-600" /> Optional
+                        <Badge variant="outline" className="bg-violet-50 text-violet-700 border-violet-200 text-xs font-semibold flex items-center gap-1 ml-auto">
+                          <CheckCircle2 className="w-3 h-3 text-violet-600" /> Optional
                         </Badge>
                       )}
                     </td>
@@ -318,7 +317,7 @@ export const MappingStep: React.FC<MappingStepProps> = ({
       </div>
 
       {/* Navigation Buttons */}
-      <div className="flex items-center justify-between pt-2">
+      <div className="flex flex-wrap gap-2 items-center justify-between pt-2">
         <Button
           type="button"
           variant="outline"
@@ -334,13 +333,13 @@ export const MappingStep: React.FC<MappingStepProps> = ({
           type="button"
           onClick={onProceedToPreview}
           disabled={isPreviewing}
-          className="bg-[#6366F1] hover:bg-[#4F46E5] text-white rounded-lg font-bold px-6 py-2 shadow-xs text-xs flex items-center gap-2"
+          className="bg-primary hover:bg-violet-800 text-white rounded-lg font-bold px-6 py-2 shadow-xs text-xs flex items-center gap-2"
         >
           {isPreviewing ? (
-            'Generating Validation Matrix...'
+            'Checking rows…'
           ) : (
             <>
-              Generate Validation Preview
+              Check and preview rows
               <ArrowRight className="w-4 h-4" />
             </>
           )}

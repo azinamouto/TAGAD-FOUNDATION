@@ -56,10 +56,10 @@ test('all, single, multiple, empty, zero and missing selections synchronize card
   await expect(table.getByRole('row')).toHaveCount(3);
   await expect(panel.getByText('1 of 2 eligible barangays recorded', { exact: false })).toBeVisible();
   const chart = panel.getByRole('img', { name: 'Male and female comparison chart' });
-  await expect(chart.locator('.recharts-bar-rectangle')).toHaveCount(2);
-  await chart.locator('.recharts-bar-rectangle').first().hover();
-  await expect(chart.locator('.recharts-tooltip-wrapper')).toContainText('3');
-  await expect(chart.locator('.recharts-tooltip-wrapper')).toContainText('4');
+  const recorded = chart.locator('figure').filter({ hasText: 'Total 7' });
+  await expect(recorded).toHaveCount(1);
+  await expect(recorded).toContainText('Male3');
+  await expect(recorded).toContainText('Female4');
   await page.route('**/api/provisional-gad/export?*', r => {
     const params = new URL(r.request().url()).searchParams;
     expect(params.get('seriesId')).toBe(series.id); expect(params.get('period')).toBe('2026');

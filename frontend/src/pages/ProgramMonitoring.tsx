@@ -153,7 +153,7 @@ const ProgramMonitoring: React.FC = () => {
       <div className="dashboard-intro">
         <div>
           <h1 className="text-3xl font-bold tracking-tight text-foreground">Program Monitoring</h1>
-          <p className="text-sm font-medium text-muted-foreground">Compare recorded program targets, actual counts and budgets within your access scope.</p>
+          <p className="text-sm font-medium text-muted-foreground">Compare participation with program targets and review budgets.</p>
         </div>
         {!isViewer && (
           <Button onClick={handleOpenAdd} className="bg-primary hover:bg-primary text-white rounded-lg shadow-sm font-semibold">

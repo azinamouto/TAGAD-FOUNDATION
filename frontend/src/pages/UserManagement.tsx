@@ -118,7 +118,6 @@ const UserManagement: React.FC = () => {
     <div className="analytics-dashboard management-page">
       <div className="dashboard-intro">
         <div>
-          <p className="dashboard-eyebrow">GAD INTERNAL WORKSPACE</p>
           <h1 className="text-3xl font-bold tracking-tight text-foreground">User Management</h1>
           <p className="text-sm font-medium text-muted-foreground">Manage system access and roles</p>
         </div>
