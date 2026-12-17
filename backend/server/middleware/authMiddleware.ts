@@ -55,7 +55,7 @@ export const requireAuth = async (
           },
         });
       } catch {
-        // Fall back to demo user store
+        return sendError(res, new AppError('Account lookup temporarily unavailable', 503, 'AUTH_NOT_READY'));
       }
     }
 
@@ -71,6 +71,9 @@ export const requireAuth = async (
       return sendError(res, new UnauthorizedError('User account has been deactivated', 'ACCOUNT_INACTIVE'));
     }
 
+    if (user.office?.isActive === false) {
+      return sendError(res, new ForbiddenError('Assigned office is inactive'));
+    }
     req.user = {
       id: user.id,
       email: user.email,

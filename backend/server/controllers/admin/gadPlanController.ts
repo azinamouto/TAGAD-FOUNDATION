@@ -25,7 +25,7 @@ export const getGADPlans = async (req: AuthenticatedRequest, res: Response) => {
 
 export const getGADPlanById = async (req: AuthenticatedRequest, res: Response) => {
   try {
-    const result = await GADPlanService.getGADPlanById(req.params.id);
+    const result = await GADPlanService.getGADPlanById(req.params.id, req.user);
     return sendSuccess(res, result);
   } catch (error: any) {
     return sendError(res, error, error.statusCode || 404);

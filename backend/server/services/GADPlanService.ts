@@ -1,6 +1,8 @@
-import { requireReadScope } from '../lib/readScope';
-import prisma, { isDatabaseConnected } from '../lib/prisma';
-import { GADPlanStatus, Role } from '@prisma/client';
+import { randomUUID } from 'node:crypto';
+import { requireTestFixtures } from '../lib/prisma';
+import { requireReadScope, type ReadActor } from '../lib/readScope';
+import prisma, { usePersistentStorage } from '../lib/prisma';
+import { GADPlanStatus, Role, type Prisma } from '@prisma/client';
 import { NotFoundError, OfficeScopeError, ForbiddenError, ValidationError, ConflictError, AppError } from '../lib/errors';
 import { AuditService } from './AuditService';
 import { GadBudgetValidator } from './GadBudgetValidator';
@@ -10,10 +12,18 @@ import { FALLBACK_GAD_PLANS } from '../lib/fallbackStore';
 
 const MEMORY_GAD_PLANS: any[] = JSON.parse(JSON.stringify(FALLBACK_GAD_PLANS));
 
+async function validateProgram(tx: Prisma.TransactionClient, programId: string | null | undefined, officeId: string, fiscalYear: number) {
+  if (!programId) return;
+  const program = await tx.program.findUnique({ where: { id: programId } });
+  if (!program) throw new ValidationError('Select an existing program for each plan item.');
+  if (program.officeId !== officeId) throw new OfficeScopeError('Plan items must use programs from the plan office.');
+  if (program.fiscalYear !== fiscalYear) throw new ValidationError('Program and plan fiscal years must match.');
+}
+
 function assertGadWriter(actor: { role: Role; officeId: string | null }) {
   if (![Role.ADMIN, Role.SUPER_ADMIN, Role.ENCODER].includes(actor.role as any)) throw new ForbiddenError('GAD write access required.');
   if (actor.role === Role.ENCODER && !actor.officeId) throw new OfficeScopeError('Encoder office assignment required.');
-  if (process.env.NODE_ENV === 'production' && !isDatabaseConnected()) throw new AppError('GAD storage temporarily unavailable', 503);
+  if (process.env.NODE_ENV === 'production' && !usePersistentStorage()) throw new AppError('GAD storage temporarily unavailable', 503);
 }
 
 function assertEditablePlan(plan: any, actor: { role: Role; officeId: string | null }) {
@@ -94,8 +104,8 @@ export class GADPlanService {
     actorUser?: { id: string; role: Role; officeId: string | null },
     options: { strict?: boolean } = {}
   ) {
-    if (options.strict) requireReadScope(actorUser);
-    if (!isDatabaseConnected()) {
+    if (options.strict || actorUser?.role === Role.ENCODER) requireReadScope(actorUser);
+    if (!usePersistentStorage()) {
       if (options.strict) throw new AppError('Report source unavailable', 503, 'DATA_UNAVAILABLE');
       let filteredPlans = [...MEMORY_GAD_PLANS];
       if (params.year) filteredPlans = filteredPlans.filter((p) => p.fiscalYear === Number(params.year));
@@ -236,6 +246,7 @@ export class GADPlanService {
         items: itemsFlat,
       };
     } catch {
+      requireTestFixtures();
       if (options.strict) throw new AppError('Report source unavailable', 503, 'DATA_UNAVAILABLE');
       let filtered = [...MEMORY_GAD_PLANS];
       if (params.year) filtered = filtered.filter((p) => p.fiscalYear === Number(params.year));
@@ -251,11 +262,13 @@ export class GADPlanService {
     }
   }
 
-  public static async getGADPlanById(id: string) {
-    if (!isDatabaseConnected()) {
-      const plan = MEMORY_GAD_PLANS.find((p) => p.id === id);
+  public static async getGADPlanById(id: string, actor?: ReadActor) {
+    const officeId = requireReadScope(actor) ?? undefined;
+    if (!usePersistentStorage()) {
+      const plan = MEMORY_GAD_PLANS.find((p) => p.id === id && (!officeId || p.officeId === officeId));
       if (plan) return plan;
       for (const p of MEMORY_GAD_PLANS) {
+        if (officeId && p.officeId !== officeId) continue;
         const item = (p.items || []).find((i: any) => i.id === id);
         if (item) {
           return {
@@ -274,10 +287,10 @@ export class GADPlanService {
     try {
       // Check if ID is a plan ID or plan item ID
       const plan = await prisma.gADPlan.findUnique({
-        where: { id },
+        where: { id, officeId },
         include: {
           office: true,
-          createdBy: true,
+          createdBy: { select: { id: true, fullName: true } },
           items: {
             include: {
               program: true,
@@ -297,7 +310,7 @@ export class GADPlanService {
       }
 
       const item = await prisma.gADPlanItem.findUnique({
-        where: { id },
+        where: { id, ...(officeId ? { gadPlan: { officeId } } : {}) },
         include: {
           gadPlan: { include: { office: true } },
           program: true,
@@ -333,9 +346,11 @@ export class GADPlanService {
       };
     } catch (err: any) {
       if (err instanceof NotFoundError) throw err;
-      const plan = MEMORY_GAD_PLANS.find((p) => p.id === id);
+      requireTestFixtures();
+      const plan = MEMORY_GAD_PLANS.find((p) => p.id === id && (!officeId || p.officeId === officeId));
       if (plan) return plan;
       for (const p of MEMORY_GAD_PLANS) {
+        if (officeId && p.officeId !== officeId) continue;
         const item = (p.items || []).find((i: any) => i.id === id);
         if (item) {
           return {
@@ -368,17 +383,17 @@ export class GADPlanService {
     const fYear = parseInt(String(data.fiscalYear || data.year || new Date().getFullYear()), 10);
     const itemBudget = parseFloat(String(data.budget || '0'));
 
-    if (!isDatabaseConnected()) {
+    if (!usePersistentStorage()) {
       let activePlan = MEMORY_GAD_PLANS.find((p) => p.officeId === effectiveOfficeId && p.fiscalYear === fYear);
       if (activePlan) assertEditablePlan(activePlan, actorUser);
       if (!activePlan) {
         activePlan = {
-          id: `plan-${Date.now()}`,
+          id: randomUUID(),
           fiscalYear: fYear,
           officeId: effectiveOfficeId || 'off-mswdo',
           office: effectiveOfficeId || 'MSWDO',
           officeName: 'Municipal Social Welfare and Development Office',
-          totalBudget: data.totalBudget ? parseFloat(String(data.totalBudget)) : itemBudget * 20,
+          totalBudget: Number(data.totalBudget ?? 0),
           gadBudget: itemBudget,
           status: data.status || 'DRAFT',
           items: [],
@@ -389,7 +404,7 @@ export class GADPlanService {
       }
 
       const createdItem = {
-        id: `item-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+        id: randomUUID(),
         gadPlanId: activePlan.id,
         planId: activePlan.id,
         genderIssue: data.genderIssue || 'Not Specified',
@@ -442,10 +457,7 @@ export class GADPlanService {
         const existing = await tx.gADPlan.findFirst({ where: { officeId: effectiveOfficeId, fiscalYear: fYear } });
         if (existing) throw new ConflictError('A GAD plan already exists for this office and fiscal year.');
         for (const item of data.items || []) {
-          if (!item.programId) continue;
-          const program = await tx.program.findUnique({ where: { id: item.programId } });
-          if (!program) throw new ValidationError('Select an existing program for each plan item.');
-          if (program.officeId !== effectiveOfficeId) throw new OfficeScopeError('Plan items must use programs from the plan office.');
+          await validateProgram(tx, item.programId, effectiveOfficeId!, fYear);
         }
         const created = await tx.gADPlan.create({
           data: {
@@ -461,6 +473,7 @@ export class GADPlanService {
       });
     }
     const { plan, item } = await prisma.$transaction(async (tx) => {
+      await validateProgram(tx, data.programId, effectiveOfficeId!, fYear);
       let activePlan = await tx.gADPlan.findFirst({
         where: { officeId: effectiveOfficeId!, fiscalYear: fYear },
         include: { office: true },
@@ -473,7 +486,7 @@ export class GADPlanService {
             officeId: effectiveOfficeId!,
             fiscalYear: fYear,
             gadBudget: itemBudget,
-            totalBudget: data.totalBudget ? parseFloat(String(data.totalBudget)) : itemBudget * 20,
+            totalBudget: Number(data.totalBudget ?? 0),
             mandatoryGADPercentage: 5.0,
             status: (data.status as GADPlanStatus) || GADPlanStatus.DRAFT,
             createdById: actorUser.id,
@@ -553,7 +566,7 @@ export class GADPlanService {
       throw new ForbiddenError('Use the GAD Plan workflow endpoint to change status.');
     }
 
-    if (!isDatabaseConnected()) {
+    if (!usePersistentStorage()) {
       for (const p of MEMORY_GAD_PLANS) {
         if (p.id === id) {
           assertEditablePlan(p, actorUser);
@@ -615,6 +628,9 @@ export class GADPlanService {
         throw new OfficeScopeError('Encoders cannot modify GAD plans of other offices');
       }
 
+      if ((data.fiscalYear ?? data.year ?? existingItem.gadPlan.fiscalYear) !== existingItem.gadPlan.fiscalYear) {
+        throw new ValidationError('Plan items cannot move to a different fiscal year.');
+      }
       const updateData: any = {};
       if (data.genderIssue !== undefined) updateData.genderIssue = data.genderIssue;
       if (data.causeOfIssue !== undefined) updateData.causeOfIssue = data.causeOfIssue;
@@ -634,26 +650,28 @@ export class GADPlanService {
 
       const updated = await prisma.$transaction(async (tx) => {
         await lockEditablePlan(tx, existingItem.gadPlanId, actorUser);
+        await validateProgram(tx, data.programId, existingItem.gadPlan.officeId, existingItem.gadPlan.fiscalYear);
+        if (updateData.budget !== undefined) {
+          // Read the old amount after acquiring the plan lock. Apply only the
+          // change so a separately allocated balance is preserved.
+          const previous = await tx.gADPlanItem.findUniqueOrThrow({ where: { id } });
+          const header = await tx.gADPlan.update({ where: { id: existingItem.gadPlanId },
+            data: { gadBudget: { increment: previous.budget.negated().plus(updateData.budget) } } });
+          if (header.gadBudget.isNegative()) throw new ConflictError('Reconcile the plan allocation before reducing this activity.');
+        }
         const itemRes = await tx.gADPlanItem.update({
           where: { id },
           data: updateData,
           include: { gadPlan: { include: { office: true } } },
         });
 
-        if (data.status && actorUser.role === Role.ADMIN) {
-          await tx.gADPlan.update({
-            where: { id: itemRes.gadPlanId },
-            data: { status: data.status as GADPlanStatus },
-          });
-        }
-
         await AuditService.logActionTx(tx, {
           userId: actorUser.id,
           action: 'GAD_PLAN_ITEM_UPDATED',
           entityType: 'GADPlanItem',
           entityId: itemRes.id,
-          beforeState: { id: existingItem.id, activity: existingItem.activity },
-          afterState: { id: itemRes.id, activity: itemRes.activity },
+          beforeState: { id: existingItem.id, activity: existingItem.activity, budget: existingItem.budget },
+          afterState: { id: itemRes.id, activity: itemRes.activity, budget: itemRes.budget },
           req,
         });
 
@@ -696,15 +714,8 @@ export class GADPlanService {
 
     assertEditablePlan(existingPlan, actorUser);
     const planData: any = {};
-    if (data.status) {
-      if (
-        data.status === GADPlanStatus.APPROVED &&
-        actorUser.role !== Role.ADMIN &&
-        actorUser.role !== Role.SUPER_ADMIN
-      ) {
-        throw new ForbiddenError('Only administrators can approve GAD Plans');
-      }
-      planData.status = data.status as GADPlanStatus;
+    if (data.mandatoryGADPercentage !== undefined && Number(existingPlan.mandatoryGADPercentage) !== data.mandatoryGADPercentage) {
+      throw new ValidationError('The configured budget percentage cannot be changed through a plan edit.');
     }
     if (data.totalBudget !== undefined) planData.totalBudget = parseFloat(String(data.totalBudget));
     if (data.gadBudget !== undefined) planData.gadBudget = parseFloat(String(data.gadBudget));
@@ -719,11 +730,11 @@ export class GADPlanService {
 
       await AuditService.logActionTx(tx, {
         userId: actorUser.id,
-        action: 'GAD_PLAN_STATUS_UPDATED',
+        action: 'GAD_PLAN_UPDATED',
         entityType: 'GADPlan',
         entityId: id,
-        beforeState: { status: existingPlan.status },
-        afterState: { status: planRes.status },
+        beforeState: { totalBudget: existingPlan.totalBudget, gadBudget: existingPlan.gadBudget, mandatoryGADPercentage: existingPlan.mandatoryGADPercentage },
+        afterState: { totalBudget: planRes.totalBudget, gadBudget: planRes.gadBudget, mandatoryGADPercentage: planRes.mandatoryGADPercentage },
         req,
       });
 
@@ -766,15 +777,16 @@ export class GADPlanService {
         const validation = GadBudgetValidator.validate({
           fiscalYear: plan.fiscalYear, totalBudget: Number(plan.totalBudget ?? 0),
           explicitGadBudget: Number(plan.gadBudget ?? 0), officeId: plan.officeId,
+          mandatoryPercentage: Math.max(5, Number(plan.mandatoryGADPercentage ?? 5)),
         });
         if (!validation.isCompliant) {
-          if (!forceApproval) throw new ValidationError(validation.errors[0] || 'Statutory GAD budget deficit.');
+          if (!forceApproval) throw new ValidationError(validation.errors[0] || validation.warnings[0] || 'Review the plan budget before approval.');
           if (!overrideReason?.trim()) throw new ValidationError('Deficit override approval requires an explicit justification reason.');
         }
       }
     };
     const after = { status, remarks: remarks?.trim() || null, forceApproval, overrideReason: overrideReason?.trim() || null };
-    if (!isDatabaseConnected()) {
+    if (!usePersistentStorage()) {
       if (process.env.NODE_ENV === 'production') throw new AppError('GAD storage temporarily unavailable', 503);
       const plan = findPlanInMemory(id);
       if (!plan) throw new NotFoundError('GAD Plan');
@@ -816,7 +828,7 @@ export class GADPlanService {
     req?: Request
   ) {
     assertGadWriter(actorUser);
-    if (!isDatabaseConnected()) {
+    if (!usePersistentStorage()) {
       for (let i = 0; i < MEMORY_GAD_PLANS.length; i++) {
         const p = MEMORY_GAD_PLANS[i];
         if (p.id === id) {
@@ -868,7 +880,9 @@ export class GADPlanService {
 
       await prisma.$transaction(async (tx) => {
         await lockEditablePlan(tx, item.gadPlanId, actorUser);
-        await tx.gADPlanItem.delete({ where: { id } });
+        const removed = await tx.gADPlanItem.delete({ where: { id } });
+        const header = await tx.gADPlan.update({ where: { id: item.gadPlanId }, data: { gadBudget: { decrement: removed.budget } } });
+        if (header.gadBudget.isNegative()) throw new ConflictError('Reconcile the plan allocation before removing this activity.');
 
         await AuditService.logActionTx(tx, {
           userId: actorUser.id,
@@ -934,7 +948,7 @@ export class GADPlanService {
     req?: Request
   ): Promise<any> {
     assertGadWriter(actorUser);
-    if (!isDatabaseConnected()) {
+    if (!usePersistentStorage()) {
       const plan = findPlanInMemory(planId);
       if (!plan) throw new NotFoundError('GAD Plan');
       if (actorUser.role === Role.ENCODER && plan.officeId !== actorUser.officeId) {
@@ -1031,7 +1045,7 @@ export class GADPlanService {
    * Public GAD Plan query: Returns only APPROVED plans with public line items
    */
   public static async getPublicGADPlans(params?: { year?: number; officeId?: string }) {
-    if (!isDatabaseConnected()) {
+    if (!usePersistentStorage()) {
       throw new AppError('Public source unavailable', 503, 'DATA_UNAVAILABLE');
     }
 

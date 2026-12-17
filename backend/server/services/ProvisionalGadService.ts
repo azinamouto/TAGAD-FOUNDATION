@@ -1,4 +1,4 @@
-import { createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
+import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import { inflateRawSync } from 'node:zlib';
 import ExcelJS from 'exceljs';
 import { z } from 'zod';
@@ -7,6 +7,7 @@ import type { Request } from 'express';
 import prisma from '../lib/prisma';
 import { AppError, ConflictError, ForbiddenError, ValidationError } from '../lib/errors';
 import { parseCsv } from '../lib/csvParser';
+import { validateJwtConfig } from '../lib/jwt';
 import { AuditService } from './AuditService';
 import { statisticsCsv } from '../lib/gadStatisticsCsv';
 import { validateBarangayIds } from '../lib/gadBarangaySelection';
@@ -15,7 +16,6 @@ import { managementFilters, entryOrigin } from '../lib/gadManagement';
 
 export const COLUMNS = ['barangay_code', 'period', 'male', 'female', 'source_reference'];
 const MAX_ROWS = 1000;
-const secret = randomBytes(32); // Restart invalidates previews; never persists draft contents.
 const count = z.union([z.number(), z.string().regex(/^\d+$/, 'Use a nonnegative whole number')])
   .transform(Number).pipe(z.number().int().min(0).max(2147483647));
 const rowSchema = z.object({
@@ -120,7 +120,12 @@ export function validateXlsxArchive(buffer: Buffer) {
   }
 }
 
-function sign(value: unknown) { return createHmac('sha256', secret).update(JSON.stringify(value)).digest('hex'); }
+// Preview and commit can run in different function instances. Keep this
+// signing key separate from the key used for access tokens.
+function sign(value: unknown) {
+  const key = createHmac('sha256', validateJwtConfig().jwtSecret).update('tagad:provisional-gad:preview:v1').digest();
+  return createHmac('sha256', key).update(JSON.stringify(value)).digest('hex');
+}
 function tokenPayload(actorId: string, seriesId: string, rows: unknown, sourceFileName: string | null, expires: number) {
   return { actorId, seriesId, rows, sourceFileName, expires };
 }

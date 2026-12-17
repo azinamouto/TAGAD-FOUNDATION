@@ -89,7 +89,7 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
 
   const handleModalClose = () => {
     if (step === 'EXECUTING') {
-      toast.warning('Ingestion is currently executing. Please wait for completion.');
+      toast.warning('Please wait while the records are saved.');
       return;
     }
     resetAllState();
@@ -113,17 +113,18 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
 
     try {
       const discovery = await ingestionApi.discoverSchema(csvContent, file.name);
-      setDiscoveryResult(discovery);
-
-      // Auto-set dataset type guess
-      if (
-        discovery.summary.datasetTypeGuess &&
-        discovery.summary.datasetTypeGuess !== 'UNKNOWN'
-      ) {
-        setDatasetType(discovery.summary.datasetTypeGuess as IngestionDatasetType);
-      } else {
-        setDatasetType('BENEFICIARY_REGISTRY');
+      const guess = discovery.summary.datasetTypeGuess;
+      if (guess === 'HOUSEHOLD_SURVEY') {
+        setErrorMessage('This file is a household survey. Choose a beneficiary, program or accomplishment file.');
+        setStep('UPLOAD');
+        return;
       }
+      // Discovery uses older names for program and accomplishment imports.
+      const recordType = guess === 'PROGRAM_MONITORING' ? 'PROGRAM_CATALOG'
+        : guess === 'ACCOMPLISHMENT_REPORT' ? 'GAD_ACCOMPLISHMENT'
+        : !guess || guess === 'UNKNOWN' ? 'BENEFICIARY_REGISTRY' : guess;
+      setDiscoveryResult({ ...discovery, summary: { ...discovery.summary, datasetTypeGuess: guess === 'UNKNOWN' ? guess : recordType } });
+      setDatasetType(recordType);
 
       // Populate initial mappings from discovered schema
       const initialMap: Record<string, string> = {};
@@ -149,12 +150,12 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
     } catch (err: any) {
       if (err.response?.status === 403) {
         setIsForbidden(true);
-        setErrorMessage('You do not have permission to perform CSV schema discovery.');
+        setErrorMessage('You do not have permission to check this file.');
       } else {
         const msg =
           err.response?.data?.error?.message ||
           err.response?.data?.message ||
-          'Failed to profile dataset schema. Please check CSV formatting.';
+          'Could not read the columns. Check the CSV file format.';
         setErrorMessage(msg);
       }
       setStep('UPLOAD');
@@ -191,7 +192,7 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
     } catch (err: any) {
       if (err.response?.status === 403) {
         setIsForbidden(true);
-        setErrorMessage('You do not have permission to perform ingestion preview.');
+        setErrorMessage('You do not have permission to preview this file.');
       } else {
         const msg =
           err.response?.data?.error?.message ||
@@ -236,16 +237,16 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
 
       setExecutionSummary(summary);
       setStep('SUCCESS');
-      toast.success(`Successfully ingested ${summary.insertedCount} records!`);
+      toast.success(`Saved ${summary.insertedCount} records!`);
     } catch (err: any) {
       if (err.response?.status === 403) {
         setIsForbidden(true);
-        setErrorMessage('You do not have permission to perform CSV ingestion.');
+        setErrorMessage('You do not have permission to import this file.');
       } else {
         const msg =
           err.response?.data?.error?.message ||
           err.response?.data?.message ||
-          'Ingestion transaction failed. Rolled back state safely.';
+          'Import failed. Check the file and try again.';
         setErrorMessage(msg);
         toast.error(msg);
       }
@@ -264,16 +265,16 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && handleModalClose()}>
-      <DialogContent className="max-w-4xl w-[95vw] max-h-[90vh] overflow-y-auto rounded-2xl p-6 sm:p-8 border-border shadow-2xl bg-card">
+      <DialogContent className="portal-theme management-dialog sm:max-w-4xl w-[95vw] max-h-[90vh] overflow-y-auto rounded-2xl p-6 sm:p-8 border-border shadow-2xl bg-card">
         {/* Modal Header with Step Indicator */}
         <DialogHeader className="space-y-4 pb-2 border-b border-border">
           <div className="flex items-center justify-between">
             <div>
               <DialogTitle className="text-xl font-bold text-[#111827]">
-                TAGAD Batch Ingestion Wizard
+                Import CSV records
               </DialogTitle>
               <p className="text-xs text-[#6B7280] mt-0.5">
-                Standardized multi-stage ingestion pipeline with Talibon reference validation & audit tracking.
+                Match your file’s columns, check the rows and review before saving.
               </p>
             </div>
           </div>
@@ -290,7 +291,7 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
             <AlertCircle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
             <div className="space-y-1">
               <p className="font-bold text-red-900">
-                {isForbidden ? 'Authorization Notice (403)' : 'Ingestion Pipeline Error'}
+                {isForbidden ? 'Access denied' : 'Import error'}
               </p>
               <p>{errorMessage}</p>
             </div>
@@ -378,7 +379,7 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
                 <AlertCircle className="w-7 h-7" />
               </div>
               <div className="space-y-1 max-w-md mx-auto">
-                <h4 className="text-lg font-bold text-red-900">Ingestion Execution Failed</h4>
+                <h4 className="text-lg font-bold text-red-900">Import failed</h4>
                 <p className="text-xs text-muted-foreground">
                   {errorMessage || 'The database transaction could not be completed.'}
                 </p>
@@ -397,7 +398,7 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
                 <Button
                   type="button"
                   onClick={resetAllState}
-                  className="bg-[#6366F1] hover:bg-[#4F46E5] text-white rounded-lg text-xs font-bold gap-1.5"
+                  className="bg-primary hover:bg-violet-800 text-white rounded-lg text-xs font-bold gap-1.5"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   Reset and Upload Again

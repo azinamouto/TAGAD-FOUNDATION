@@ -67,8 +67,8 @@ export const publicApi = {
    * Fetch list of municipal offices for filtering
    */
   async getOffices(): Promise<PublicOffice[]> {
-    const res = await api.get<ApiResponse<PublicOffice[]>>('/public/offices');
-    return res.data.data;
+    const res = await api.get<ApiResponse<(PublicOffice & { officeName?: string })[]>>('/public/offices');
+    return res.data.data.map(row => ({ ...row, name: row.officeName ?? row.name }));
   },
 
   /**

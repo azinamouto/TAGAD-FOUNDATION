@@ -176,8 +176,8 @@ const DataEncoding: React.FC = () => {
     <div className="analytics-dashboard management-page">
       <div className="dashboard-intro">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight text-foreground">Data Encoding</h1>
-          <p className="text-sm font-medium text-muted-foreground">Manage registry records within your authorized office scope.</p>
+          <h1 className="text-3xl font-bold tracking-tight text-foreground">Beneficiary Registry</h1>
+          <p className="text-sm font-medium text-muted-foreground">Find and update your office’s beneficiary records.</p>
         </div>
         <div className="management-actions">
           {!isViewer && (
@@ -300,13 +300,13 @@ const DataEncoding: React.FC = () => {
                           <ShinyCell className="text-right py-4 pr-6">
                             <div className="flex justify-end gap-1 ">
                               {!isViewer && (
-                                <Button variant="ghost" size="icon" aria-label={'Edit record ' + b.firstName + ' ' + b.lastName} onClick={() => handleEdit(b)} className="h-8 w-8 text-primary hover:bg-card hover:shadow-sm">
-                                  <Edit className="h-4 w-4" />
+                                <Button variant="outline" aria-label={'Edit record ' + b.firstName + ' ' + b.lastName} onClick={() => handleEdit(b)} className="text-primary">
+                                  <Edit aria-hidden />Edit
                                 </Button>
                               )}
                               {isAdmin && (
-                                <Button variant="ghost" size="icon" aria-label={'Archive record ' + b.firstName + ' ' + b.lastName} onClick={() => handleArchive(b.id)} className="h-8 w-8 text-red-400 hover:bg-card hover:shadow-sm">
-                                  <Archive className="h-4 w-4" />
+                                <Button variant="outline" aria-label={'Archive record ' + b.firstName + ' ' + b.lastName} onClick={() => handleArchive(b.id)} className="text-destructive">
+                                  <Archive aria-hidden />Archive
                                 </Button>
                               )}
                             </div>

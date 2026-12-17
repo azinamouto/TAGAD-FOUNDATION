@@ -18,7 +18,7 @@ for (const width of [320, 390, 768, 1024, 1440]) {
   test(`management pages and forms are usable at ${width}px`, async ({ page }) => {
     test.setTimeout(90_000); // Four pages and seven axe scans per viewport.
     await setup(page); await page.setViewportSize({ width, height: 900 });
-    for (const [path, heading, action] of [['/programs', 'Program Monitoring', 'New Program'], ['/data-encoding', 'Data Encoding', 'Add Beneficiary'], ['/reports', 'Reports and Exports', ''], ['/users', 'User Management', 'Add User']]) {
+    for (const [path, heading, action] of [['/programs', 'Program Monitoring', 'New Program'], ['/beneficiaries', 'Beneficiary Registry', 'Add Beneficiary'], ['/legacy/reports', 'Reports and Exports', ''], ['/users', 'User Management', 'Add User']]) {
       await page.goto(path);
       await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible();
       await expect(page.getByText(/Loading programs|Loading registry records|Loading user accounts/)).toHaveCount(0);
@@ -75,7 +75,7 @@ test('account filters reflect active state; edit preserves office and omitted pa
   expect(saved.office).toBe('TEST'); expect(saved).not.toHaveProperty('password');
 });
 
-for (const [path, endpoint, retry, empty] of [['/programs', '**/api/programs', 'Retry programs', 'No programs are recorded'], ['/users', '**/api/users', 'Retry users', 'No users match'], ['/data-encoding', '**/api/beneficiaries?*', 'Retry registry', 'No beneficiary records found']]) {
+for (const [path, endpoint, retry, empty] of [['/programs', '**/api/programs', 'Retry programs', 'No programs are recorded'], ['/users', '**/api/users', 'Retry users', 'No user accounts are available'], ['/beneficiaries', '**/api/beneficiaries?*', 'Retry registry', 'No beneficiary records found']]) {
   test(`outage is distinct from empty and retries ${path}`, async ({ page }) => {
     await setup(page); let fail = true;
     await page.route(endpoint, route => route.fulfill(fail ? { status: 503, json: {} } : { json: { data: [] } }));
@@ -93,7 +93,7 @@ test('registry latest search wins and missing ownership stays explicit', async (
     if (search === 'old') await new Promise(resolve => setTimeout(resolve, 700));
     await route.fulfill({ json: { data: [{ ...registry, firstName: search || 'Initial' }], pagination: { page: 1, total: 1, totalPages: 1 } } });
   });
-  await page.goto('/data-encoding');
+  await page.goto('/beneficiaries');
   await expect(page.getByRole('table')).toContainText('Not recorded');
   const search = page.getByRole('textbox', { name: 'Search registry by name' });
   const oldRequest = page.waitForRequest(r => r.url().includes('search=old'));
@@ -110,7 +110,7 @@ test('registry editing and pagination retain payload and filter contracts', asyn
     return route.fulfill({ json: { data: [{ ...registry, office: 'TEST' }], pagination: { page: Number(params.get('page')), total: 11, totalPages: 2 } } });
   });
   await page.route('**/api/beneficiaries/b1', route => { saved = route.request().postDataJSON(); return route.fulfill({ json: { data: registry } }); });
-  await page.goto('/data-encoding');
+  await page.goto('/beneficiaries');
   await page.getByRole('textbox', { name: 'Search registry by name' }).fill('Synthetic');
   const next = page.waitForRequest(r => r.url().includes('/beneficiaries?') && new URL(r.url()).searchParams.get('page') === '2');
   await page.getByRole('button', { name: 'Next page', exact: true }).click();
@@ -126,7 +126,7 @@ test('viewer cannot mutate and failed references do not invent a roster', async 
   await setup(page, 'VIEWER');
   await page.goto('/programs'); await expect(page.getByRole('button', { name: /New Program|Edit program|Delete program/ })).toHaveCount(0);
   await page.route('**/api/public/barangays', route => route.fulfill({ status: 503, json: {} }));
-  await page.goto('/data-encoding'); await expect(page.getByRole('button', { name: /Add Beneficiary|Import CSV|Edit record|Archive record/ })).toHaveCount(0);
+  await page.goto('/beneficiaries'); await expect(page.getByRole('button', { name: /Add Beneficiary|Import CSV|Edit record|Archive record/ })).toHaveCount(0);
   await expect(page.getByRole('alert')).toContainText('No substitute roster');
   await page.getByRole('combobox', { name: 'Filter by barangay' }).click();
   await expect(page.getByRole('option')).toHaveCount(1);
@@ -139,7 +139,7 @@ test('exports retain fiscal year, registry scope and authorization', async ({ pa
     requests.push(route.request().url());
     return route.fulfill({ contentType: 'application/octet-stream', body: 'synthetic export fixture' });
   });
-  await page.goto('/reports'); await page.getByLabel('GPB / GAR Year').selectOption('2025');
+  await page.goto('/legacy/reports'); await page.getByLabel('GPB / GAR Year').selectOption('2025');
   for (const name of ['GAD Plan and Budget (GPB)', 'GAD Accomplishment Report (GAR)', 'Beneficiary Registry']) {
     const download = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Download ' + name, exact: true }).click(); await download;
