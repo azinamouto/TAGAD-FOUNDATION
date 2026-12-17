@@ -101,6 +101,16 @@ export async function createApp() {
   });
 
   // Canonical Target API Boundaries
+  // Keep scoped reads and writes out of browser and shared caches.
+  app.use('/api', (req, res, next) => {
+    res.set('Cache-Control', 'private, no-store');
+    if (process.env.NODE_ENV === 'production' && !isDatabaseConnected() &&
+        (req.path.startsWith('/auth/') || req.get('Authorization'))) {
+      res.status(503).json({ success: false, error: { code: 'DATA_UNAVAILABLE', message: 'Storage temporarily unavailable' } });
+      return;
+    }
+    next();
+  });
   app.use('/api/auth', authRoutes);
   app.use('/api/public', publicRoutes);
   app.use('/api/admin', adminRoutes);

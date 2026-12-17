@@ -1,6 +1,8 @@
+import { requireTestFixtures } from '../lib/prisma';
 import { AppError } from '../lib/errors';
+import { publicAccomplishment } from '../lib/publicGad';
 import { requireReadScope } from '../lib/readScope';
-import prisma, { isDatabaseConnected } from '../lib/prisma';
+import prisma, { usePersistentStorage } from '../lib/prisma';
 import { Role } from '@prisma/client';
 import { NotFoundError, OfficeScopeError, ValidationError } from '../lib/errors';
 import { AuditService } from './AuditService';
@@ -20,8 +22,8 @@ export class AccomplishmentService {
     actorUser?: { id: string; role: Role; officeId: string | null },
     options: { strict?: boolean } = {}
   ) {
-    if (options.strict) requireReadScope(actorUser);
-    if (!isDatabaseConnected()) {
+    if (options.strict || actorUser?.role === Role.ENCODER) requireReadScope(actorUser);
+    if (!usePersistentStorage()) {
       if (options.strict) throw new AppError('Report source unavailable', 503, 'DATA_UNAVAILABLE');
       let filtered = [...MEMORY_ACCOMPLISHMENTS];
       if (params.year) filtered = filtered.filter((a) => a.fiscalYear === Number(params.year));
@@ -92,6 +94,7 @@ export class AccomplishmentService {
           : null,
       }));
     } catch {
+      requireTestFixtures();
       if (options.strict) throw new AppError('Report source unavailable', 503, 'DATA_UNAVAILABLE');
       let filtered = [...MEMORY_ACCOMPLISHMENTS];
       if (params.year) filtered = filtered.filter((a) => a.fiscalYear === Number(params.year));
@@ -105,18 +108,18 @@ export class AccomplishmentService {
     actorUser: { id: string; role: Role; officeId: string | null },
     req?: Request
   ) {
-    if (!isDatabaseConnected()) {
+    if (!usePersistentStorage()) {
       const created = {
         id: `acc-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
         gadPlanItemId: data.gadPlanId || null,
         programId: data.programId || null,
         fiscalYear: parseInt(String(data.fiscalYear || data.year || new Date().getFullYear()), 10),
-        quarter: data.quarter ? parseInt(String(data.quarter), 10) : 1,
+        quarter: data.quarter ?? null,
         actualOutput: data.actualOutput.trim(),
-        actualMale: parseInt(String(data.actualMale || data.actualBeneficiaryMale || '0'), 10),
-        actualFemale: parseInt(String(data.actualFemale || data.actualBeneficiaryFemale || '0'), 10),
-        actualBeneficiaryMale: parseInt(String(data.actualMale || data.actualBeneficiaryMale || '0'), 10),
-        actualBeneficiaryFemale: parseInt(String(data.actualFemale || data.actualBeneficiaryFemale || '0'), 10),
+        actualMale: parseInt(String(data.actualMale ?? data.actualBeneficiaryMale ?? '0'), 10),
+        actualFemale: parseInt(String(data.actualFemale ?? data.actualBeneficiaryFemale ?? '0'), 10),
+        actualBeneficiaryMale: parseInt(String(data.actualMale ?? data.actualBeneficiaryMale ?? '0'), 10),
+        actualBeneficiaryFemale: parseInt(String(data.actualFemale ?? data.actualBeneficiaryFemale ?? '0'), 10),
         actualBudgetUsed: parseFloat(String(data.actualBudgetUsed || '0')),
         outputSummary: data.outputSummary || null,
         remarks: data.remarks || null,
@@ -138,6 +141,8 @@ export class AccomplishmentService {
       return created;
     }
 
+    let fiscalYear = data.fiscalYear ?? data.year;
+    let planOfficeId: string | undefined;
     let targetPlanItemId: string | null = null;
     let targetProgramId: string | null = data.programId || null;
 
@@ -152,6 +157,11 @@ export class AccomplishmentService {
         if (actorUser.role === Role.ENCODER && planItem.gadPlan.officeId !== actorUser.officeId) {
           throw new OfficeScopeError('Encoders can only encode accomplishments for their own office');
         }
+        if (planItem.gadPlan.status !== 'APPROVED') throw new ValidationError('Select an approved GAD plan activity.');
+        if (fiscalYear != null && Number(fiscalYear) !== planItem.gadPlan.fiscalYear) throw new ValidationError('The accomplishment must use the plan fiscal year.');
+        if (targetProgramId && targetProgramId !== planItem.programId) throw new ValidationError('The selected program does not match the activity.');
+        fiscalYear = planItem.gadPlan.fiscalYear;
+        planOfficeId = planItem.gadPlan.officeId;
         targetPlanItemId = planItem.id;
         targetProgramId = planItem.programId;
       } else {
@@ -167,9 +177,17 @@ export class AccomplishmentService {
       }
     }
 
-    if (targetProgramId && actorUser.role === Role.ENCODER) {
+    if (actorUser.role === Role.ENCODER && (!actorUser.officeId || (!targetPlanItemId && !targetProgramId))) {
+      throw new OfficeScopeError('Choose an activity in your assigned office');
+    }
+    if (!targetPlanItemId && !targetProgramId) throw new ValidationError('Select a GAD activity or program.');
+    if (targetProgramId) {
       const program = await prisma.program.findUnique({ where: { id: targetProgramId } });
-      if (program && program.officeId !== actorUser.officeId) {
+      if (!program) throw new ValidationError('Select an existing program.');
+      if (fiscalYear != null && Number(fiscalYear) !== program.fiscalYear) throw new ValidationError('The accomplishment must use the program fiscal year.');
+      if (planOfficeId && program.officeId !== planOfficeId) throw new OfficeScopeError('Program and plan offices must match.');
+      fiscalYear = program.fiscalYear;
+      if (actorUser.role === Role.ENCODER && program.officeId !== actorUser.officeId) {
         throw new OfficeScopeError('Encoders cannot attach accomplishments to other offices\' programs');
       }
     }
@@ -179,11 +197,11 @@ export class AccomplishmentService {
         data: {
           gadPlanItemId: targetPlanItemId,
           programId: targetProgramId,
-          fiscalYear: parseInt(String(data.fiscalYear || data.year || new Date().getFullYear()), 10),
-          quarter: data.quarter ? parseInt(String(data.quarter), 10) : 1,
+          fiscalYear,
+          quarter: data.quarter ?? null,
           actualOutput: data.actualOutput.trim(),
-          actualMale: parseInt(String(data.actualMale || data.actualBeneficiaryMale || '0'), 10),
-          actualFemale: parseInt(String(data.actualFemale || data.actualBeneficiaryFemale || '0'), 10),
+          actualMale: parseInt(String(data.actualMale ?? data.actualBeneficiaryMale ?? '0'), 10),
+          actualFemale: parseInt(String(data.actualFemale ?? data.actualBeneficiaryFemale ?? '0'), 10),
           actualBudgetUsed: parseFloat(String(data.actualBudgetUsed || '0')),
           outputSummary: data.outputSummary || null,
           remarks: data.remarks || null,
@@ -223,7 +241,7 @@ export class AccomplishmentService {
     actorUser: { id: string; role: Role; officeId: string | null },
     req?: Request
   ) {
-    if (!isDatabaseConnected()) {
+    if (!usePersistentStorage()) {
       const idx = MEMORY_ACCOMPLISHMENTS.findIndex((a) => a.id === id);
       if (idx === -1) throw new NotFoundError('Accomplishment');
       MEMORY_ACCOMPLISHMENTS[idx] = { ...MEMORY_ACCOMPLISHMENTS[idx], ...data };
@@ -251,7 +269,7 @@ export class AccomplishmentService {
 
     if (actorUser.role === Role.ENCODER) {
       const officeId = existing.program?.officeId || existing.gadPlanItem?.gadPlan?.officeId;
-      if (officeId && officeId !== actorUser.officeId) {
+      if (!officeId || officeId !== actorUser.officeId || (existing.gadPlanItem && existing.gadPlanItem.gadPlan.officeId !== actorUser.officeId)) {
         throw new OfficeScopeError('Encoders cannot modify accomplishments of other offices');
       }
     }
@@ -259,10 +277,10 @@ export class AccomplishmentService {
     const updateData: any = {};
     if (data.actualOutput !== undefined) updateData.actualOutput = data.actualOutput.trim();
     if (data.actualMale !== undefined || data.actualBeneficiaryMale !== undefined) {
-      updateData.actualMale = parseInt(String(data.actualMale || data.actualBeneficiaryMale), 10);
+      updateData.actualMale = parseInt(String(data.actualMale ?? data.actualBeneficiaryMale), 10);
     }
     if (data.actualFemale !== undefined || data.actualBeneficiaryFemale !== undefined) {
-      updateData.actualFemale = parseInt(String(data.actualFemale || data.actualBeneficiaryFemale), 10);
+      updateData.actualFemale = parseInt(String(data.actualFemale ?? data.actualBeneficiaryFemale), 10);
     }
     if (data.actualBudgetUsed !== undefined) {
       updateData.actualBudgetUsed = parseFloat(String(data.actualBudgetUsed));
@@ -270,7 +288,13 @@ export class AccomplishmentService {
     if (data.outputSummary !== undefined) updateData.outputSummary = data.outputSummary;
     if (data.remarks !== undefined) updateData.remarks = data.remarks;
     if (data.varianceExplanation !== undefined) updateData.varianceExplanation = data.varianceExplanation;
-    if (data.quarter !== undefined) updateData.quarter = parseInt(String(data.quarter), 10);
+    if (data.quarter !== undefined) updateData.quarter = data.quarter;
+    if ((data.fiscalYear !== undefined && data.fiscalYear !== existing.fiscalYear) ||
+        (data.programId !== undefined && data.programId !== existing.programId) ||
+        (data.gadPlanItemId !== undefined && data.gadPlanItemId !== existing.gadPlanItemId) ||
+        (data.gadPlanId !== undefined && data.gadPlanId !== (existing.gadPlanItemId ?? existing.programId))) {
+      throw new ValidationError('An accomplishment cannot move to another activity or fiscal year.');
+    }
 
     const updated = await prisma.$transaction(async (tx) => {
       const result = await tx.gADAccomplishment.update({
@@ -309,7 +333,7 @@ export class AccomplishmentService {
     actorUser: { id: string; role: Role; officeId: string | null },
     req?: Request
   ) {
-    if (!isDatabaseConnected()) {
+    if (!usePersistentStorage()) {
       const idx = MEMORY_ACCOMPLISHMENTS.findIndex((a) => a.id === id);
       if (idx === -1) throw new NotFoundError('Accomplishment');
       MEMORY_ACCOMPLISHMENTS.splice(idx, 1);
@@ -337,7 +361,7 @@ export class AccomplishmentService {
 
     if (actorUser.role === Role.ENCODER) {
       const officeId = existing.program?.officeId || existing.gadPlanItem?.gadPlan?.officeId;
-      if (officeId && officeId !== actorUser.officeId) {
+      if (!officeId || officeId !== actorUser.officeId || (existing.gadPlanItem && existing.gadPlanItem.gadPlan.officeId !== actorUser.officeId)) {
         throw new OfficeScopeError('Encoders cannot delete accomplishments of other offices');
       }
     }
@@ -362,12 +386,12 @@ export class AccomplishmentService {
    * Public accomplishment feed with zero PII
    */
   public static async getPublicAccomplishments(params?: { year?: number; quarter?: number }) {
-    if (!isDatabaseConnected()) {
+    if (!usePersistentStorage()) {
       throw new AppError('Public source unavailable', 503, 'DATA_UNAVAILABLE');
     }
 
     try {
-      const where: any = {};
+      const where: any = { ...publicAccomplishment };
       if (params?.year) where.fiscalYear = Number(params.year);
       if (params?.quarter) where.quarter = Number(params.quarter);
 

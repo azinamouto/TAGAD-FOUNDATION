@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { requireAuth } from '../../middleware/authMiddleware';
 import { dashboardReadRateLimiter, beneficiaryRateLimiter } from '../../middleware/rateLimiter';
-import { getDashboardStats } from '../../controllers/admin/dashboardController';
+import { getDashboardStats, registryByBarangay } from '../../controllers/admin/dashboardController';
 
 import beneficiaryRoutes from './beneficiaries';
 import programRoutes from './programs';
@@ -29,6 +29,7 @@ router.use(requireAuth);
 
 // Admin dashboard
 router.get('/dashboard', getDashboardStats);
+router.get('/dashboard/barangays', registryByBarangay);
 
 // Sub-resources
 router.use('/beneficiaries', beneficiaryRoutes);

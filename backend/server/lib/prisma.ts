@@ -1,7 +1,11 @@
+import { AppError } from './errors';
 import 'dotenv/config';
 import { Prisma, PrismaClient } from '@prisma/client';
 import { DatabaseConnectionMonitor } from './databaseConnectionMonitor';
 import { logger } from './logger';
+if (process.env.NODE_ENV === 'production' && !process.env.DATABASE_URL && !process.env.DIRECT_URL && process.env.DATABASE_PROBE_DISABLED !== 'true') {
+  throw new Error('Production requires DATABASE_URL or DIRECT_URL');
+}
 if (!process.env.DATABASE_URL) {
   process.env.DATABASE_URL = process.env.DIRECT_URL || 'postgresql://postgres:postgres@localhost:5432/tagad?schema=public';
 }
@@ -34,3 +38,14 @@ if (!process.env.NODE_TEST_CONTEXT && process.env.DATABASE_PROBE_DISABLED !== 't
   void testDatabaseConnection();
 }
 export default prisma;
+
+/** Only Node's isolated unit tests may use the legacy in-memory fixtures. */
+export function requireTestFixtures(): void {
+  if (!process.env.NODE_TEST_CONTEXT || process.env.NODE_ENV === 'production') {
+    throw new AppError('Storage temporarily unavailable', 503, 'DATA_UNAVAILABLE');
+  }
+}
+export function usePersistentStorage(): boolean {
+  if (!isDatabaseConnected()) requireTestFixtures();
+  return isDatabaseConnected();
+}

@@ -37,18 +37,20 @@ export const refreshTokenSchema = z.object({
 export const createUserSchema = z.object({
   email: z.string().email(),
   password: z.string().min(6, { message: 'Password must be at least 6 characters' }),
-  fullName: z.string().min(2, { message: 'Full name is required' }),
+  fullName: z.string().trim().min(2, { message: 'Full name is required' }),
   role: z.enum(['SUPER_ADMIN', 'ADMIN', 'ENCODER', 'VIEWER']).default('ENCODER'),
-  officeId: z.string().optional().nullable(),
-  barangayId: z.string().optional().nullable(),
+  office: z.string().trim().min(1).optional(),
+  officeId: z.string().uuid().optional().nullable(),
+  barangayId: z.string().uuid().optional().nullable(),
 });
 
 export const updateUserSchema = z.object({
   email: z.string().email().optional(),
-  fullName: z.string().min(2).optional(),
+  fullName: z.string().trim().min(2).optional(),
   role: z.enum(['SUPER_ADMIN', 'ADMIN', 'ENCODER', 'VIEWER']).optional(),
-  officeId: z.string().optional().nullable(),
-  barangayId: z.string().optional().nullable(),
+  office: z.string().trim().min(1).optional(),
+  officeId: z.string().uuid().optional().nullable(),
+  barangayId: z.string().uuid().optional().nullable(),
   isActive: z.boolean().optional(),
   password: z.string().min(6).optional(),
 });
@@ -113,6 +115,10 @@ export const updateProgramSchema = createProgramSchema.extend({
   actualFemale: createProgramSchema.shape.actualFemale.unwrap(),
 }).partial();
 
+export const legacyUpdateProgramSchema = z.preprocess((value: any) => value && typeof value === 'object' ? {
+  ...value, fiscalYear: value.fiscalYear ?? value.year, budgetTarget: value.budgetTarget ?? value.budget,
+} : value, updateProgramSchema);
+
 // GAD Plan Item Schema
 export const gadPlanItemSchema = z.object({
   id: z.string().optional(),
@@ -159,13 +165,28 @@ export const updatePlanStatusSchema = z.object({
   remarks: z.string().trim().max(2000).optional(),
 });
 
+// Flat plan-item form used by the current workspace. Preserve the legacy
+// year/office fields without accepting arbitrary Prisma write properties.
+export const planFormSchema = gadPlanItemSchema.partial().extend({
+  office: z.string().trim().min(1).optional(),
+  officeId: uuidSchema.optional(),
+  year: z.coerce.number().int().min(2000).max(2100).optional(),
+  fiscalYear: updateGADPlanSchema.shape.fiscalYear,
+  totalBudget: updateGADPlanSchema.shape.totalBudget,
+  gadBudget: updateGADPlanSchema.shape.gadBudget,
+  status: updateGADPlanSchema.shape.status,
+  programId: uuidSchema.nullable().optional(),
+  fundSource: z.string().trim().min(1).optional(),
+  budget: z.coerce.number().nonnegative().optional(),
+}).strict();
+
 // Accomplishment Schemas
 export const createAccomplishmentSchema = z.object({
   programId: z.string().optional().nullable(),
   gadPlanItemId: z.string().optional().nullable(),
   fiscalYear: z.coerce.number().int().min(2000).max(2100),
   quarter: z.coerce.number().int().min(1).max(4).optional().nullable(),
-  actualOutput: z.string().min(1, { message: 'Actual output is required' }),
+  actualOutput: z.string().trim().min(1, { message: 'Actual output is required' }),
   actualMale: z.coerce.number().int().min(0).default(0),
   actualFemale: z.coerce.number().int().min(0).default(0),
   actualBudgetUsed: z.coerce.number().min(0).default(0),
@@ -179,6 +200,15 @@ export const updateAccomplishmentSchema = createAccomplishmentSchema.extend({
   actualFemale: createAccomplishmentSchema.shape.actualFemale.unwrap(),
   actualBudgetUsed: createAccomplishmentSchema.shape.actualBudgetUsed.unwrap(),
 }).partial();
+
+export const legacyAccomplishmentSchema = updateAccomplishmentSchema.extend({
+  gadPlanId: z.string().min(1).optional(),
+  actualBeneficiaryMale: z.coerce.number().int().nonnegative().optional(),
+  actualBeneficiaryFemale: z.coerce.number().int().nonnegative().optional(),
+});
+export const legacyCreateAccomplishmentSchema = legacyAccomplishmentSchema.extend({
+  actualOutput: z.string().trim().min(1),
+});
 
 // Office Schemas
 export const createOfficeSchema = z.object({

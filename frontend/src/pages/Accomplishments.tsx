@@ -100,6 +100,7 @@ const Accomplishments: React.FC = () => {
     try {
       const payload = {
         gadPlanId: formData.gadPlanId,
+        fiscalYear: gadPlans.find(p => String(p.id) === formData.gadPlanId)?.fiscalYear,
         actualOutput: formData.actualOutput,
         actualBeneficiaryMale: parseInt(formData.actualBeneficiaryMale) || 0,
         actualBeneficiaryFemale: parseInt(formData.actualBeneficiaryFemale) || 0,

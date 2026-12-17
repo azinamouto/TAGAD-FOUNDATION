@@ -1,7 +1,9 @@
+import { requireTestFixtures } from '../lib/prisma';
 import { requireReadScope, ReadActor } from '../lib/readScope';
-import prisma, { isDatabaseConnected } from '../lib/prisma';
+import prisma, { usePersistentStorage } from '../lib/prisma';
 import { ProgramStatus, Role } from '@prisma/client';
-import { AppError, NotFoundError, OfficeScopeError } from '../lib/errors';
+import { publicProgram } from '../lib/publicGad';
+import { AppError, NotFoundError, OfficeScopeError, ConflictError } from '../lib/errors';
 import { AuditService } from './AuditService';
 import { Request } from 'express';
 import { FALLBACK_PROGRAMS } from '../lib/fallbackStore';
@@ -22,7 +24,7 @@ export class ProgramService {
     options: { strict?: boolean } = {}
   ) {
     if (options.strict) requireReadScope(actorUser);
-    if (!isDatabaseConnected()) {
+    if (!usePersistentStorage()) {
       if (options.strict) throw new AppError('Program source unavailable', 503, 'DATA_UNAVAILABLE');
       let filtered = [...MEMORY_PROGRAMS];
       if (params.year) filtered = filtered.filter((p) => p.fiscalYear === Number(params.year));
@@ -97,6 +99,7 @@ export class ProgramService {
         createdByName: p.createdBy?.fullName || 'System',
       }));
     } catch {
+      requireTestFixtures();
       if (options.strict) throw new AppError('Program source unavailable', 503, 'DATA_UNAVAILABLE');
       let filtered = [...MEMORY_PROGRAMS];
       if (params.year) filtered = filtered.filter((p) => p.fiscalYear === Number(params.year));
@@ -111,7 +114,7 @@ export class ProgramService {
 
   public static async getProgramById(id: string, actorUser?: ReadActor, options: { strict?: boolean } = {}) {
     const officeScope = options.strict ? requireReadScope(actorUser) : null;
-    if (!isDatabaseConnected()) {
+    if (!usePersistentStorage()) {
       if (options.strict) throw new AppError('Program source unavailable', 503, 'DATA_UNAVAILABLE');
       const prog = MEMORY_PROGRAMS.find((p) => p.id === id);
       if (!prog) throw new NotFoundError('Program');
@@ -145,6 +148,7 @@ export class ProgramService {
       };
     } catch (err: any) {
       if (err instanceof NotFoundError) throw err;
+      requireTestFixtures();
       if (options.strict) throw new AppError('Program source unavailable', 503, 'DATA_UNAVAILABLE');
       const prog = MEMORY_PROGRAMS.find((p) => p.id === id);
       if (!prog) throw new NotFoundError('Program');
@@ -163,7 +167,7 @@ export class ProgramService {
       effectiveOfficeId = actorUser.officeId;
     }
 
-    if (!isDatabaseConnected()) {
+    if (!usePersistentStorage()) {
       const created = {
         id: `prog-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
         title: data.title.trim(),
@@ -198,7 +202,7 @@ export class ProgramService {
 
     if (!effectiveOfficeId && data.office) {
       const found = await prisma.office.findFirst({
-        where: { OR: [{ code: data.office }, { name: data.office }] },
+        where: { isActive: true, OR: [{ code: data.office }, { name: data.office }] },
       });
       if (found) effectiveOfficeId = found.id;
     }
@@ -255,7 +259,7 @@ export class ProgramService {
     actorUser: { id: string; role: Role; officeId: string | null },
     req?: Request
   ) {
-    if (!isDatabaseConnected()) {
+    if (!usePersistentStorage()) {
       const idx = MEMORY_PROGRAMS.findIndex((p) => p.id === id);
       if (idx === -1) throw new NotFoundError('Program');
       const existing = MEMORY_PROGRAMS[idx];
@@ -301,13 +305,23 @@ export class ProgramService {
     if (data.actualMale !== undefined) updateData.actualMale = parseInt(String(data.actualMale), 10);
     if (data.actualFemale !== undefined) updateData.actualFemale = parseInt(String(data.actualFemale), 10);
 
-    if (actorUser.role === Role.ADMIN && data.officeId) {
-      updateData.officeId = data.officeId;
+    if (actorUser.role !== Role.ENCODER && (data.officeId || data.office)) {
+      const office = await prisma.office.findFirst({ where: { isActive: true, ...(data.officeId
+        ? { id: data.officeId } : { OR: [{ code: data.office }, { name: data.office }] }) } });
+      if (!office) throw new AppError('Select an active office.', 422, 'INVALID_REFERENCE');
+      updateData.officeId = office.id;
     }
 
     const updated = await prisma.$transaction(async (tx) => {
+      if ((updateData.officeId && updateData.officeId !== existing.officeId) ||
+          (updateData.fiscalYear && updateData.fiscalYear !== existing.fiscalYear)) {
+        const linked = await tx.program.findFirst({ where: { id, OR: [
+          { gadPlanItems: { some: {} } }, { accomplishments: { some: {} } },
+        ] }, select: { id: true } });
+        if (linked) throw new ConflictError('A linked program must retain its office and fiscal year.');
+      }
       const prog = await tx.program.update({
-        where: { id },
+        where: { id, officeId: existing.officeId },
         data: updateData,
         include: { office: true },
       });
@@ -340,7 +354,7 @@ export class ProgramService {
     actorUser: { id: string; role: Role; officeId: string | null },
     req?: Request
   ) {
-    if (!isDatabaseConnected()) {
+    if (!usePersistentStorage()) {
       const idx = MEMORY_PROGRAMS.findIndex((p) => p.id === id);
       if (idx === -1) throw new NotFoundError('Program');
       const existing = MEMORY_PROGRAMS[idx];
@@ -368,7 +382,11 @@ export class ProgramService {
     }
 
     await prisma.$transaction(async (tx) => {
-      await tx.program.delete({ where: { id } });
+      // Existing foreign keys cascade to accomplishments. Only remove an
+      // unlinked program and keep a concurrent reassignment out of scope.
+      const removed = await tx.program.deleteMany({ where: { id, officeId: existing.officeId,
+        gadPlanItems: { none: {} }, accomplishments: { none: {} } } });
+      if (!removed.count) throw new ConflictError('Program changed or has linked plans or accomplishments. Retain its history.');
 
       await AuditService.logActionTx(tx, {
         userId: actorUser.id,
@@ -387,14 +405,12 @@ export class ProgramService {
    * Public Program listing (only Active/Completed, sanitized)
    */
   public static async getPublicPrograms(params?: { year?: number; sector?: string }) {
-    if (!isDatabaseConnected()) {
+    if (!usePersistentStorage()) {
       throw new AppError('Public source unavailable', 503, 'DATA_UNAVAILABLE');
     }
 
     try {
-      const where: any = {
-        status: { in: [ProgramStatus.ACTIVE, ProgramStatus.COMPLETED] },
-      };
+      const where: any = { ...publicProgram };
 
       if (params?.year) {
         where.fiscalYear = Number(params.year);

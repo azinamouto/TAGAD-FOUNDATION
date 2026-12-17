@@ -1,16 +1,40 @@
+import { requireTestFixtures } from '../lib/prisma';
 import bcrypt from 'bcryptjs';
-import prisma, { isDatabaseConnected } from '../lib/prisma';
+import prisma, { usePersistentStorage } from '../lib/prisma';
 import { Role } from '@prisma/client';
-import { NotFoundError, ConflictError, AppError } from '../lib/errors';
+import { NotFoundError, ConflictError, AppError, ForbiddenError, ValidationError } from '../lib/errors';
 import { AuditService } from './AuditService';
 import { Request } from 'express';
 import { DEMO_USERS } from './AuthService';
 
 const DEMO_USERS_LIST = DEMO_USERS;
 
+async function resolveOffice(data: { office?: string; officeId?: string | null }) {
+  if (!data.office && !data.officeId) return data.officeId;
+  const office = await prisma.office.findFirst({
+    where: { isActive: true, id: data.officeId || undefined, ...(data.office ? {
+      OR: [{ code: { equals: data.office, mode: 'insensitive' } }, { name: data.office }],
+    } : {}) },
+    select: { id: true },
+  });
+  if (!office) throw new ValidationError('Select an active office from the directory.');
+  return office.id;
+}
+
+function protectAccount(req: Request | undefined, role?: Role, target?: { id: string; role: Role }, active?: boolean) {
+  const actor = (req as import('../middleware/authMiddleware').AuthenticatedRequest | undefined)?.user;
+  if (!actor) return; // Internal service calls do not carry HTTP identity.
+  if (actor.role !== Role.SUPER_ADMIN && (role === Role.SUPER_ADMIN || target?.role === Role.SUPER_ADMIN)) {
+    throw new ForbiddenError('Only a super administrator can manage that account or role.');
+  }
+  if (actor.id === target?.id && (active === false || (role && role !== target.role))) {
+    throw new ForbiddenError('You cannot deactivate your own account or change your own role.');
+  }
+}
+
 export class UserService {
   public static async getUsers(params?: { search?: string; role?: string; officeId?: string }, options: { strict?: boolean } = {}) {
-    if (!isDatabaseConnected()) {
+    if (!usePersistentStorage()) {
       if (options.strict) throw new AppError('Account source unavailable', 503, 'DATA_UNAVAILABLE');
       let users = DEMO_USERS_LIST;
       if (params?.role) {
@@ -68,6 +92,7 @@ export class UserService {
         office: u.office?.code || u.office?.name || '',
       }));
     } catch {
+      requireTestFixtures();
       if (options.strict) throw new AppError('Account source unavailable', 503, 'DATA_UNAVAILABLE');
       return DEMO_USERS_LIST.map((u) => ({
         ...u,
@@ -78,7 +103,7 @@ export class UserService {
   }
 
   public static async getUserById(id: string, options: { strict?: boolean } = {}) {
-    if (!isDatabaseConnected()) {
+    if (!usePersistentStorage()) {
       if (options.strict) throw new AppError('Account source unavailable', 503, 'DATA_UNAVAILABLE');
       const user = DEMO_USERS_LIST.find((u) => u.id === id || u.email === id);
       if (user) {
@@ -112,6 +137,7 @@ export class UserService {
       };
     } catch (err: any) {
       if (err instanceof NotFoundError) throw err;
+      requireTestFixtures();
       if (options.strict) throw new AppError('Account source unavailable', 503, 'DATA_UNAVAILABLE');
       const user = DEMO_USERS_LIST.find((u) => u.id === id || u.email === id);
       if (user) {
@@ -126,7 +152,7 @@ export class UserService {
   }
 
   public static async createUser(data: any, actorUserId?: string, req?: Request) {
-    if (!isDatabaseConnected()) {
+    if (!usePersistentStorage()) {
       const newUser = {
         id: `usr-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
         email: data.email.toLowerCase().trim(),
@@ -163,14 +189,9 @@ export class UserService {
       throw new ConflictError('A user with this email address already exists');
     }
 
-    // Resolve office ID if passed as string code/name
-    let resolvedOfficeId = data.officeId;
-    if (data.office && !resolvedOfficeId) {
-      const found = await prisma.office.findFirst({
-        where: { OR: [{ code: data.office }, { name: data.office }] },
-      });
-      if (found) resolvedOfficeId = found.id;
-    }
+    protectAccount(req, data.role);
+    const resolvedOfficeId = await resolveOffice(data);
+    if (req && !resolvedOfficeId && data.role === Role.ENCODER) throw new ValidationError('An encoder needs an active office.');
 
     const hashedPassword = await bcrypt.hash(data.password, 10);
 
@@ -215,7 +236,7 @@ export class UserService {
   }
 
   public static async updateUser(id: string, data: any, actorUserId?: string, req?: Request) {
-    if (!isDatabaseConnected()) {
+    if (!usePersistentStorage()) {
       const idx = DEMO_USERS_LIST.findIndex((u) => u.id === id || u.email === id);
       if (idx === -1) throw new NotFoundError('User');
       DEMO_USERS_LIST[idx] = { ...DEMO_USERS_LIST[idx], ...data };
@@ -238,11 +259,16 @@ export class UserService {
       throw new NotFoundError('User');
     }
 
+    protectAccount(req, data.role, existing, data.isActive);
+    const officeId = await resolveOffice(data);
+    if ((data.role ?? existing.role) === Role.ENCODER && !(officeId === undefined ? existing.officeId : officeId) && data.isActive !== false) {
+      throw new ValidationError('An encoder needs an active office.');
+    }
     const updateData: any = {};
     if (data.fullName || data.name) updateData.fullName = data.fullName || data.name;
     if (data.email) updateData.email = data.email.toLowerCase().trim();
     if (data.role) updateData.role = data.role as Role;
-    if (data.officeId !== undefined) updateData.officeId = data.officeId || null;
+    if (officeId !== undefined) updateData.officeId = officeId;
     if (data.barangayId !== undefined) updateData.barangayId = data.barangayId || null;
     if (data.isActive !== undefined) updateData.isActive = data.isActive;
 
@@ -252,7 +278,7 @@ export class UserService {
 
     const { safeUpdated } = await prisma.$transaction(async (tx) => {
       const updated = await tx.user.update({
-        where: { id },
+        where: { id, role: existing.role },
         data: updateData,
         include: { office: true, barangay: true },
       });
@@ -281,7 +307,7 @@ export class UserService {
   }
 
   public static async deactivateUser(id: string, actorUserId?: string, req?: Request) {
-    if (!isDatabaseConnected()) {
+    if (!usePersistentStorage()) {
       const idx = DEMO_USERS_LIST.findIndex((u) => u.id === id || u.email === id);
       if (idx === -1) throw new NotFoundError('User');
       DEMO_USERS_LIST[idx].isActive = false;
@@ -300,9 +326,10 @@ export class UserService {
       throw new NotFoundError('User');
     }
 
+    protectAccount(req, undefined, existing, false);
     await prisma.$transaction(async (tx) => {
       await tx.user.update({
-        where: { id },
+        where: { id, role: existing.role },
         data: { isActive: false },
       });
 

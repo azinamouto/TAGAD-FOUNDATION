@@ -28,3 +28,18 @@ export const TALIBON_ROSTER = [
   { name: 'Zamora', code: '0701243038', correspondenceCode: '071243038' },
 ];
 export const rosterName = (name: string) => name.normalize('NFC').trim().toLocaleLowerCase();
+
+// The original SQL fixtures contained these two identities. Neither name is
+// evidence of an alias. Preserve their IDs and never transfer records to a
+// different place when the administrator activates the current roster.
+type Place = { code: string; name: string };
+export function legacySeedPlace(b: Place) {
+  return (b.code === 'TLB-TAN' && b.name === 'Tanghaligi') ||
+    (b.code === 'TLB-TIL' && b.name === 'Tilmobo');
+}
+
+export function currentDirectory<T extends Place>(directory: T[], retain?: (place: T) => boolean) {
+  const complete = TALIBON_ROSTER.every(r => directory.some(b =>
+    b.code === r.code && rosterName(b.name) === rosterName(r.name)));
+  return complete ? directory.filter(b => !legacySeedPlace(b) || retain?.(b)) : directory;
+}

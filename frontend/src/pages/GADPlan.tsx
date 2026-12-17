@@ -21,6 +21,7 @@ const GADPlan: React.FC = () => {
   const [revisionId, setRevisionId] = useState<string | null>(null);
   const [revisionRemarks, setRevisionRemarks] = useState('');
   const [transitioning, setTransitioning] = useState(false);
+  const [budgetPlan, setBudgetPlan] = useState<{ id: string; office: string; year: number; amount: string } | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
 
   const defaultOfficeName = user?.office?.code || user?.office?.name || '';
@@ -45,7 +46,10 @@ const GADPlan: React.FC = () => {
     try {
       const response = await api.get(`/gad-plans?year=${year}`);
       const payload = response.data?.data ?? response.data;
-      setPlans(Array.isArray(payload) ? payload : []);
+      const headers = response.data?.meta?.plans ?? [];
+      setPlans(Array.isArray(payload) ? payload.map(item => ({
+        ...item, annualBudget: headers.find((header: { id: string }) => header.id === item.planId)?.totalBudget,
+      })) : []);
     } catch (error) {
       toast.error('Failed to fetch GAD plans');
       setPlans([]);
@@ -141,7 +145,8 @@ const GADPlan: React.FC = () => {
         toast.success('Added successfully');
       }
       setIsModalOpen(false);
-      fetchData();
+      if (payload.year !== year) setYear(payload.year);
+      else fetchData();
     } catch (error: any) {
       const msg = error.response?.data?.error?.message || error.response?.data?.message || 'Failed to save plan entry';
       toast.error(msg);
@@ -149,6 +154,20 @@ const GADPlan: React.FC = () => {
       setIsSubmitting(false);
     }
   };
+
+  async function saveAnnualBudget(event: React.FormEvent) {
+    event.preventDefault();
+    if (!budgetPlan || isSubmitting) return;
+    setIsSubmitting(true);
+    try {
+      await api.put('/admin/gad-plans/' + budgetPlan.id, { totalBudget: Number(budgetPlan.amount) });
+      setBudgetPlan(null);
+      toast.success('Annual budget saved.');
+      await fetchData();
+    } catch (error: any) {
+      toast.error(error.response?.data?.error?.message || 'Could not save the annual budget.');
+    } finally { setIsSubmitting(false); }
+  }
 
   const isViewer = hasRole('VIEWER') && !isAdmin && !hasRole('ENCODER');
 
@@ -206,7 +225,16 @@ const GADPlan: React.FC = () => {
                       <div className="text-xs text-primary font-bold mt-1.5 ">{p.activity}</div>
                     </TableCell>
                     <TableCell className="text-foreground py-4">{p.office || defaultOfficeName}</TableCell>
-                    <TableCell className="font-bold text-foreground whitespace-nowrap py-4">₱{budgetVal.toLocaleString()}</TableCell>
+                    <TableCell className="whitespace-nowrap py-4">
+                      <strong>₱{budgetVal.toLocaleString()}</strong>
+                      {p.planId && p.annualBudget != null && <div className="text-muted-foreground text-sm">
+                        Annual budget {p.annualBudget > 0 ? '₱' + Number(p.annualBudget).toLocaleString() : 'not set'}
+                        {!isViewer && ['DRAFT', 'REVISED'].includes(statusNormalized) && <Button variant="link" type="button"
+                          onClick={() => setBudgetPlan({ id: p.planId, year: p.fiscalYear, office: p.office, amount: p.annualBudget > 0 ? String(p.annualBudget) : '' })}>
+                          {p.annualBudget > 0 ? 'Edit annual budget' : 'Set annual budget'}
+                        </Button>}
+                      </div>}
+                    </TableCell>
                     <TableCell className="text-muted-foreground text-xs font-medium py-4">{p.fundSource}</TableCell>
                     <TableCell className="py-4">
                       <span className={cn(
@@ -245,6 +273,18 @@ const GADPlan: React.FC = () => {
         </CardContent>
       </Card>
 
+      <Dialog open={!!budgetPlan} onOpenChange={open => { if (!open && !isSubmitting) setBudgetPlan(null); }}>
+        <DialogContent className="portal-theme management-dialog sm:max-w-xl">
+          <DialogHeader><DialogTitle>Annual budget for {budgetPlan?.office} · {budgetPlan?.year}</DialogTitle></DialogHeader>
+          {budgetPlan && <form onSubmit={saveAnnualBudget} className="space-y-4">
+            <p>Enter the documented annual budget for this office. It applies to all activities in this plan.</p>
+            <Label htmlFor="annual-budget">Annual budget (₱)</Label>
+            <Input id="annual-budget" required type="number" min="0.01" step="0.01" value={budgetPlan.amount}
+              onChange={event => setBudgetPlan({ ...budgetPlan, amount: event.target.value })} />
+            <Button type="submit" disabled={isSubmitting}>Save annual budget</Button>
+          </form>}
+        </DialogContent>
+      </Dialog>
       <Dialog open={!!revisionId} onOpenChange={(open) => { if (!open && !transitioning) setRevisionId(null); }}>
         <DialogContent className="portal-theme management-dialog sm:max-w-xl"><DialogHeader><DialogTitle>Request plan revision</DialogTitle></DialogHeader>
           <form onSubmit={(event) => { event.preventDefault(); if (revisionId) void handleStatusUpdate(revisionId, 'REVISED', revisionRemarks); }} className="space-y-4">
