@@ -105,7 +105,7 @@ test('statistics show source provenance and keep empty counts missing', async ({
   const metadata = page.getByRole('region', { name: 'Selected source metadata' });
   await expect(metadata).toContainText('Synthetic only');
   await expect(metadata).toContainText('synthetic-office');
-  await expect(metadata).toContainText('not approved LGU statistics');
+  await expect(metadata).toContainText('Saved counts are private until a super admin publishes the complete report');
   await page.getByLabel('Statistics reporting period').fill('2026');
   const results = page.getByRole('region', { name: 'Persisted barangay statistics', exact: true });
   await expect(results).toContainText('Missing values are not zero');

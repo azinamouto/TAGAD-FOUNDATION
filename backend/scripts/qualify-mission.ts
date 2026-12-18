@@ -69,6 +69,70 @@ try {
   await request(root + '/trends' + query + '&interval=all', undefined, 422);
   console.log('PASS Talibon directory, scoped import, weighted shares, coverage, trends and retired routes');
 
+  const publisher = await prisma.user.findFirstOrThrow({ where: { role: 'SUPER_ADMIN' } });
+  const publishHeaders = { ...headers, Authorization: 'Bearer ' + signAccessToken({
+    id: publisher.id, email: publisher.email, role: publisher.role,
+  }) };
+  const publish = async (body: object, expected = 200) => {
+    const response = await fetch(base + root + '/publication', {
+      method: 'POST', headers: publishHeaders, body: JSON.stringify(body),
+    });
+    assert.equal(response.status, expected, 'Unexpected publication status');
+    return (await response.json() as any).data;
+  };
+  const publicReports = async () => {
+    const res = await fetch(base + '/public/population');
+    assert.equal(res.status, 200);
+    assert.match(res.headers.get('cache-control') ?? '', /no-store/);
+    return (await res.json() as any).data;
+  };
+  const release = { action: 'publish', seriesId, period: '2099', approved: true,
+    rows: stats.rows.map(({ code, male, female }: any) => ({ code, male, female })) };
+  assert.deepEqual(await publicReports(), []);
+  await request(root + '/publication', release, 403); // ordinary admin
+  await publish(release, 403); // no owning office
+  const firstId = stats.rows[0].barangayId;
+  const otherOffice = await prisma.office.findFirstOrThrow({ where: { id: { not: admin.officeId! }, isActive: true } });
+  await prisma.user.update({ where: { id: publisher.id }, data: { officeId: otherOffice.id } });
+  await publish(release, 403);
+  await prisma.user.update({ where: { id: publisher.id }, data: { officeId: admin.officeId, barangayId: firstId } });
+  await publish(release, 403);
+  await prisma.user.update({ where: { id: publisher.id }, data: { barangayId: null } });
+  await publish({ ...release, approved: false }, 422);
+  await publish({ ...release, period: '2098' }, 409); // forged full set against one actual submission
+  await publish({ ...release, rows: release.rows.slice(1) }, 422);
+  await publish({ ...release, rows: [{ ...release.rows[0], male: 999 }, ...release.rows.slice(1)] }, 409);
+  const setReference = (isActive: boolean, isSynthetic: boolean) => prisma.provisionalGadReference.update({
+    where: { barangayId: firstId }, data: { isActive, isSynthetic },
+  });
+  await setReference(false, false);
+  await publish(release, 409);
+  await setReference(true, true);
+  await publish(release, 409);
+  await setReference(true, false);
+  assert.deepEqual(await publicReports(), []);
+  const published = await publish(release);
+  await publish(release, 409);
+  const status = await request(root + '/publication' + query + '&period=2099');
+  assert.equal(status.canPublish, false);
+  assert.equal(status.release.id, published.release.id);
+  const reports = await publicReports();
+  assert.deepEqual(reports, [{ releaseId: published.release.id, period: '2099', publishedAt: published.release.publishedAt,
+    rows: TALIBON_ROSTER.map(({ code, name }, i) => ({ code, barangayName: name, male: rows[i].male, female: rows[i].female })) }]);
+  const withdraw = { action: 'withdraw', seriesId, period: '2099', releaseId: published.release.id, confirmed: true };
+  await request(root + '/publication', withdraw, 403);
+  await publish({ ...withdraw, confirmed: false }, 422);
+  await publish({ ...withdraw, period: '2098' }, 409);
+  await publish(withdraw);
+  assert.deepEqual(await publicReports(), []);
+  assert.equal(await prisma.provisionalGadEntry.count({ where: { seriesId } }), 27);
+  assert.equal(await prisma.auditLog.count({ where: { entityId: published.release.id, userId: publisher.id } }), 2);
+  const republished = await publish(release);
+  await publish(withdraw, 409);
+  assert.equal((await publicReports())[0].releaseId, republished.release.id);
+  await publish({ ...withdraw, releaseId: republished.release.id });
+  console.log('PASS complete approved snapshots only, super-admin isolation, safe public fields and audited withdrawal');
+
   const program = await request('/programs', { title: 'Synthetic program', sector: 'GAD', office: 'MPDC',
     year: 2099, budget: 500, targetMale: 12, targetFemale: 13 }, 201);
   const form = { year: 2099, office: 'MPDC', programId: program.id, activity: 'Synthetic activity',

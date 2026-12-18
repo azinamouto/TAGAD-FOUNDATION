@@ -118,6 +118,8 @@ model Household {
 // ------------------------------------------------------------------------------
 
 model User {
+  publishedCounts PopulationRelease[] @relation("CountPublisher")
+  withdrawnCounts PopulationRelease[] @relation("CountWithdrawer")
   provisionalSeries ProvisionalGadSeries[]
   provisionalEntries ProvisionalGadEntry[]
   id           String        @id @default(uuid()) @db.Uuid
@@ -569,6 +571,7 @@ model CitizenFeedback {
 
 // Isolated internal aggregates. No relation to statistical publication datasets.
 model ProvisionalGadSeries {
+  releases PopulationRelease[]
   id String @id @default(uuid()) @db.Uuid
   code String @unique @db.VarChar(80)
   name String @db.VarChar(200)
@@ -582,6 +585,23 @@ model ProvisionalGadSeries {
   entries ProvisionalGadEntry[]
   @@unique([id, owningOfficeId])
   @@map("tagad_provisional_gad_series")
+}
+
+// The SQL migration enforces one active snapshot per series and period.
+model PopulationRelease {
+  id String @id @default(uuid()) @db.Uuid
+  seriesId String @map("series_id") @db.Uuid
+  owningOfficeId String @map("owning_office_id") @db.Uuid
+  period String @db.VarChar(50)
+  snapshot Json
+  publishedAt DateTime @default(now()) @map("published_at")
+  publishedBy String @map("published_by") @db.Uuid
+  withdrawnAt DateTime? @map("withdrawn_at")
+  withdrawnBy String? @map("withdrawn_by") @db.Uuid
+  series ProvisionalGadSeries @relation(fields: [seriesId, owningOfficeId], references: [id, owningOfficeId], onDelete: Restrict, onUpdate: NoAction)
+  publisher User @relation("CountPublisher", fields: [publishedBy], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  withdrawer User? @relation("CountWithdrawer", fields: [withdrawnBy], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  @@map("tagad_population_releases")
 }
 
 // Evidence is provisioned through the audited administrator roster setup workflow.

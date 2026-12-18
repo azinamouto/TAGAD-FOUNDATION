@@ -12,6 +12,7 @@ import { statisticsCsv } from '../lib/gadStatisticsCsv';
 import { validateBarangayIds } from '../lib/gadBarangaySelection';
 import { TALIBON_ROSTER, TALIBON_PSGC_SOURCE, rosterName, legacySeedPlace, currentDirectory } from '../lib/talibonRoster';
 import { managementFilters, entryOrigin } from '../lib/gadManagement';
+import { releaseAction, reportKey } from '../lib/populationRelease';
 
 function shares(male: number, female: number) {
   const total = male + female;
@@ -424,6 +425,71 @@ export class ProvisionalGadService {
     });
     return { series, interval, barangayIds: ids, eligible: ids.length, points };
   }
+  async publicationStatus(actorId: string, query: unknown) {
+    const actor = await this.actor(this.db, actorId);
+    if (actor.barangayId) throw new ForbiddenError();
+    const key = reportKey.safeParse(query);
+    if (!key.success) throw new ValidationError('Choose a report and one period.');
+    await this.series(this.db, key.data.seriesId, actor);
+    const release = await this.db.populationRelease.findFirst({
+      where: { ...key.data, owningOfficeId: actor.officeId, withdrawnAt: null },
+      select: { id: true, publishedAt: true },
+    });
+    return { canPublish: actor.role === 'SUPER_ADMIN', release };
+  }
+
+  async changePublication(actorId: string, input: unknown, req?: Request) {
+    return this.db.$transaction(async tx => {
+      const actor = await this.actor(tx, actorId, true);
+      if (actor.role !== 'SUPER_ADMIN' || actor.barangayId) throw new ForbiddenError('Only a municipal super admin can change public reports.');
+      const result = releaseAction.safeParse(input);
+      if (!result.success) throw new ValidationError('Confirm approval and review all 25 barangays for one report and period.');
+      const change = result.data;
+      const scope = { seriesId: change.seriesId, period: change.period, owningOfficeId: actor.officeId };
+      await this.series(tx, scope.seriesId, actor);
+      if (change.action === 'withdraw') {
+        const updated = await tx.populationRelease.updateMany({
+          where: { ...scope, id: change.releaseId, withdrawnAt: null },
+          data: { withdrawnAt: new Date(), withdrawnBy: actor.id },
+        });
+        if (updated.count !== 1) throw new ConflictError('This release has changed. Refresh and check its status.');
+        await AuditService.logActionTx(tx, { userId: actor.id, action: 'POPULATION_WITHDRAWN',
+          entityType: 'PopulationRelease', entityId: change.releaseId, afterState: scope, req });
+        return { release: null };
+      }
+
+      // Rebuild from trusted records in the write transaction. The client's
+      // values are only a check that the approved figures are still current.
+      const entries = await tx.provisionalGadEntry.findMany({
+        where: scope,
+        select: { male: true, female: true, barangay: { select: {
+          code: true, name: true, provisionalReference: { select: { isActive: true, isSynthetic: true } },
+        } } },
+      });
+      const refs = await this.references(tx, actor);
+      if (entries.length !== TALIBON_ROSTER.length || refs.length !== TALIBON_ROSTER.length) {
+        throw new ConflictError('All 25 barangays must report for the same period before publishing.');
+      }
+      const snapshot = TALIBON_ROSTER.map(({ name, code }) => {
+        const entry = entries.find(row => row.barangay.code === code);
+        const ref = entry?.barangay.provisionalReference;
+        const reviewed = change.rows.find(row => row.code === code);
+        if (!entry || entry.barangay.name !== name || !ref?.isActive || ref.isSynthetic ||
+            reviewed?.male !== entry.male || reviewed?.female !== entry.female) {
+          throw new ConflictError('Check the barangay list and review the latest counts before publishing.');
+        }
+        return { code, male: entry.male, female: entry.female };
+      });
+      const release = await tx.populationRelease.create({
+        data: { ...scope, snapshot, publishedBy: actor.id },
+        select: { id: true, publishedAt: true },
+      });
+      await AuditService.logActionTx(tx, { userId: actor.id, action: 'POPULATION_PUBLISHED',
+        entityType: 'PopulationRelease', entityId: release.id, afterState: { ...scope, approved: true }, req });
+      return { release };
+    }, { isolationLevel: 'Serializable' });
+  }
+
   async periods(actorId: string, seriesId: string) {
     const actor = await this.actor(this.db, actorId);
     await this.series(this.db, seriesId, actor);

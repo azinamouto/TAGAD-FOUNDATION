@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { Search, ArrowUpDown } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { PublicPopulation } from './PublicPopulation';
+import { Search, ArrowUpDown, UsersRound, ClipboardList } from 'lucide-react';
 import {
   ResponsiveContainer,
   BarChart,
@@ -14,6 +16,28 @@ import { PublicDemographicsData, PublicBarangay } from '../../types/public.types
 import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 
 export const PublicDemographics: React.FC = () => {
+  const [params] = useSearchParams();
+  const registry = params.get('view') === 'programs';
+  return <div className="portal-theme mx-auto grid max-w-6xl min-w-0 gap-6 px-4 py-8 sm:px-8 sm:py-12">
+    <header className="space-y-3">
+      <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Talibon, Bohol</p>
+      <h1 className="text-3xl font-semibold tracking-tight">Demographics</h1>
+      <p className="text-muted-foreground">{registry
+        ? 'People registered in GAD programs during the selected year. These figures are separate from population counts.'
+        : 'Compare male and female population counts from published barangay reports.'}</p>
+    </header>
+    <nav aria-label="Demographic views" className="flex w-fit max-w-full flex-wrap gap-1 rounded-xl border bg-card p-1">
+      {([['Population', '/demographics', UsersRound], ['GAD participants', '/demographics?view=programs', ClipboardList]] as const)
+        .map(([label, path, Icon], i) => <Link key={path} to={path} aria-current={Number(registry) === i ? 'page' : undefined}
+          className="flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-medium hover:bg-muted aria-[current=page]:bg-primary aria-[current=page]:text-white">
+          <Icon aria-hidden size={18} />{label}
+        </Link>)}
+    </nav>
+    {registry ? <ProgramRegistry /> : <PublicPopulation />}
+  </div>;
+};
+
+const ProgramRegistry: React.FC = () => {
   const currentYear = new Date().getFullYear();
   const [selectedYear, setSelectedYear] = useState<number>(currentYear);
   const [selectedBarangayId, setSelectedBarangayId] = useState<string>('');
@@ -86,23 +110,8 @@ export const PublicDemographics: React.FC = () => {
   };
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-8 py-12 space-y-12">
-      {/* Header Section */}
-      <section className="space-y-4">
-        <div className="text-xs font-semibold tracking-wider uppercase text-muted-foreground dark:text-muted-foreground">
-          Demographic Registry • Talibon, Bohol
-        </div>
-        <h1 className="text-3xl font-semibold text-foreground dark:text-foreground tracking-tight">
-          Sex-Disaggregated Demographics
-        </h1>
-        <p className="text-sm text-muted-foreground dark:text-muted-foreground max-w-3xl leading-relaxed">
-          Aggregated demographic indicators of participants reached across Talibon&apos;s 25 mainland and island barangays. Records are maintained to monitor equitable service delivery.
-        </p>
-      </section>
-
-      <hr className="border-border dark:border-border" />
-
-      {/* Filter Controls */}
+    <div className="analytics-panel min-w-0 space-y-6">
+      <h2>GAD participants</h2>
       <section className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-4 text-xs">
           <div className="flex items-center gap-2">
@@ -173,7 +182,8 @@ export const PublicDemographics: React.FC = () => {
         </div>
       )}
 
-      {!loading && !error && totals && (
+      {!loading && !error && totals?.totalBeneficiaries === 0 && <p role="status">No GAD participants registered for this selection.</p>}
+      {!loading && !error && totals && totals.totalBeneficiaries > 0 && (
         <div className="space-y-12">
           {/* Key Totals Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-8">

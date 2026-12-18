@@ -1,6 +1,6 @@
 import { chromium, expect } from '@playwright/test';
 
-export async function verifyRender(base, token, seriesId, draftYear) {
+export async function verifyRender(base, token, seriesId, draftYear, publisherToken) {
   if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(base)) throw new Error('Loopback only');
   const browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL });
   try {
@@ -54,6 +54,41 @@ export async function verifyRender(base, token, seriesId, draftYear) {
     await page.getByRole('spinbutton', { name: /Annual budget/ }).fill('2100');
     await page.getByRole('button', { name: 'Save annual budget' }).click();
     await expect(page.getByRole('button', { name: 'Edit annual budget' })).toBeVisible();
+    const reportUrl = base + '/barangay-statistics?seriesId=' + seriesId + '&period=2096';
+    await page.goto(reportUrl);
+    await expect(page.getByText('Private report', { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Review for publication' })).toHaveCount(0);
+    const publisher = await browser.newPage();
+    await publisher.addInitScript(value => localStorage.setItem('tagad_token', value), publisherToken);
+    await publisher.goto(base + '/barangay-statistics?seriesId=' + seriesId + '&period=2098');
+    await expect(publisher.getByText(/Waiting for 24 more barangays/)).toBeVisible();
+    await expect(publisher.getByRole('button', { name: 'Review for publication' })).toHaveCount(0);
+    const visitor = await browser.newPage({ viewport: { width: 360, height: 780 } });
+    await visitor.goto(base + '/demographics');
+    await expect(visitor.getByText('No population report published yet')).toBeVisible();
+    await publisher.goto(reportUrl);
+    await publisher.getByRole('button', { name: 'Review for publication' }).click();
+    const dialog = publisher.getByRole('dialog');
+    const publish = dialog.getByRole('button', { name: 'Publish counts' });
+    await expect(publish).toBeDisabled();
+    await dialog.getByRole('checkbox').check();
+    await publish.click();
+    await expect(publisher.getByRole('link', { name: 'View public counts' })).toBeVisible();
+    await visitor.reload();
+    await expect(visitor.getByLabel('Recorded counts summary')).toContainText('Total recorded900Male300Female600');
+    await expect(visitor.getByRole('main')).not.toContainText('Test source');
+    await visitor.getByRole('button', { name: 'Circles' }).click();
+    await expect(visitor.locator('.share-ring')).toHaveCount(24);
+    await visitor.getByLabel('Barangay', { exact: true }).selectOption({ index: 1 });
+    await expect(visitor.getByLabel('Recorded counts summary')).toContainText('Total recorded0Male0Female0');
+    await expect(visitor.getByText(/Percentages are unavailable/)).toBeVisible();
+    expect(await visitor.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await publisher.getByRole('button', { name: 'Unpublish', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Confirm unpublish' }).click();
+    await expect(publisher.getByText('Private report', { exact: true })).toBeVisible();
+    await visitor.getByRole('button', { name: 'Refresh', exact: true }).click();
+    await expect(visitor.getByText('No population report published yet')).toBeVisible();
+    console.log('PASS super-admin review, anonymous population view and withdrawal');
     expect(errors).toEqual([]);
     console.log('PASS production browser render after reload and navigation with real HTTP');
   } finally {

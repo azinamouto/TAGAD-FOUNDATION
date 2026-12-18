@@ -52,7 +52,21 @@ After approval, setup reuses 23 matching identities and creates the missing two.
 | Workflow | `POST /api/gad-plans/:id/{submit,revise,approve}` | A line ID resolves to the whole annual plan. Draft or revised plans can be submitted. Reviewers approve or return with remarks. |
 | Results and evidence | `/api/accomplishments`, `/api/admin/accomplishments`, `/api/admin/accomplishments/:accomplishmentId/mov` | The UI's `gadPlanId` identifies an activity. Plan-linked outputs require an approved plan. Validate fiscal year and office. An omitted quarter remains unassigned. |
 | Reports | `GET /api/reports/{gpb-excel,gar-excel,gar-variance}` | Filter by fiscal year. Validate downloaded workbook contents. |
-| Public portal | `GET /api/public/{dashboard,programs,gad-plans,accomplishments,barangays}` | Registry aggregates and public GAD projections. Never publish provisional counts automatically. |
+| Population publication | `GET` and `POST /api/provisional-gad/publication` | Office-scoped status and audited super-admin publication or withdrawal. |
+| Published population | `GET /api/public/population` | Active, approved 25-barangay snapshots only. No private source fields. |
+| Public portal | `GET /api/public/{dashboard,demographics,programs,gad-plans,accomplishments,barangays}` | Registry aggregates and public GAD projections. Never publish provisional counts automatically. |
+
+### Public Demographics
+
+Apply [the population releases migration](../supabase/migrations/20261218000001_population_releases.sql) through the normal SQL migration process before deploying the application. It creates an empty release table, a unique index for active releases and a restrictive Data API policy. Existing reports remain private.
+
+In **Barangay Statistics**, choose one report and one period with all barangays selected. Publication requires an active super admin assigned to the owning active office, without a single-barangay restriction. An unassigned global account cannot access office records. Choose **Review for publication**, check the 25 rows, confirm that public release has been approved, then choose **Publish counts**. Neither completing a report nor confirming the barangay list publishes anything.
+
+The authenticated status request takes `seriesId` and `period`. Publishing sends those fields, `action: "publish"`, `approved: true` and the 25 reviewed rows of `code`, `male` and `female`. The server checks the current office, role, official identities, active nonsynthetic references and exact counts in one transaction. It stores a snapshot from the database and records an audit. Missing, duplicate, changed, inactive and synthetic rows block release. A confirmed zero counts as a report.
+
+The public endpoint returns active releases newest first, with a release ID, period, publication date and official barangay codes, names and counts. It excludes internal record IDs, source titles, files, references, approval records and staff information. The public page selects one release at a time. An empty list means no reports have been published. A failed request displays an error. The separate **GAD participants** view continues to use the registry endpoint.
+
+**Unpublish** requires the same authorization, report, period, `action: "withdraw"`, `releaseId` and `confirmed: true`. It withdraws that snapshot and records an audit without deleting any counts. The public endpoint is uncached. Reloading or refreshing removes withdrawn data. A later publication gets a new release ID.
 
 ### Count semantics
 
@@ -66,7 +80,7 @@ For statistics, trends and export, omit `barangayIds` for all authorized baranga
 
 The existing activity form supplies an activity budget. For an annual plan without a documented budget base, the server stores zero as unconfigured. For standard approval, supply the verified amount as `totalBudget` via `PUT /api/admin/gad-plans/:planId` while the plan is draft or revised. Use the header ID from `meta.plans`. The system no longer estimates that amount by multiplying an activity cost by 20. Approved plans stay locked. A budget exception follows the existing explicit, audited override workflow.
 
-The program form's manually entered actuals and activity accomplishment totals are separate. Do not add them together. The public dashboard counts registry records across years, with programs and spending filtered by fiscal year. Public population release, rules for correcting submitted counts, and automatic reconciliation of program actuals require separate decisions. The current UI reads plan headers and lets authorized users set the documented annual budget on a draft or revised plan. It does not request the trend endpoint.
+The program form's manually entered actuals and activity accomplishment totals are separate. Do not add them together. The public dashboard counts registry records across years, with programs and spending filtered by fiscal year. Rules for correcting submitted counts and automatic reconciliation of program actuals require separate decisions. The current UI reads plan headers and lets authorized users set the documented annual budget on a draft or revised plan. It does not request the trend endpoint.
 
 ## Verification and maintenance
 
@@ -76,7 +90,7 @@ The program form's manually entered actuals and activity accomplishment totals a
 | --- | --- | --- |
 | Before first intake | Confirm the roster evidence, office assignment, population source and reference period. | Check 25 active references. Compare the saved counts against the source and confirm missing submissions are labelled. |
 | Before first plan approval | Record the approved annual budget base for the relevant office and year. | Read back the header, then verify allocation and expenditure separately in GPB and GAR. |
-| Before public population reporting | Agree on who approves a particular source and period and how a release can be withdrawn. | Add a separately authorized publication workflow. Verify unpublished rows and source documents stay private. |
+| Before public population reporting | Verify the office assignment, all 25 submissions and approval for the exact report and period. | Test publication and withdrawal on a disposable database. Verify unpublished rows and source documents stay private. |
 | Before editing submitted counts | Define who can amend a row and what evidence they must record. | Test revision history, concurrency, export consistency and rollback. Preserve the original submission. |
 | Before combining program actuals | Decide how repeat attendance and direct program entries should be reconciled with accomplishment reports. | Check an example with repeat participants. Avoid counting one activity twice. |
 | Before operational rollout | Verify live attachment storage, access by role, backup recovery and office acceptance. | Use authorized test accounts and approved samples. A disposable PostgreSQL run cannot certify external storage or operational recovery. |

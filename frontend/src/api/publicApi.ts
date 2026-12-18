@@ -21,7 +21,26 @@ export interface ApiResponse<T> {
   };
 }
 
+export type PopulationRelease = {
+  releaseId: string;
+  period: string;
+  publishedAt: string;
+  rows: { code: string; barangayName: string; male: number; female: number }[];
+};
+
 export const publicApi = {
+  async getPopulation(signal: AbortSignal): Promise<PopulationRelease[]> {
+    const response = await api.get<ApiResponse<PopulationRelease[]>>('/public/population', { signal });
+    const releases = response.data.data;
+    if (!Array.isArray(releases) || releases.some(report =>
+      !report.releaseId || !report.period || !Number.isFinite(Date.parse(report.publishedAt)) ||
+      !Array.isArray(report.rows) || report.rows.length !== 25 || new Set(report.rows.map(row => row.code)).size !== 25 ||
+      report.rows.some(row => !row.code || !row.barangayName || !Number.isSafeInteger(row.male) || row.male < 0 ||
+        !Number.isSafeInteger(row.female) || row.female < 0)
+    )) throw new Error('Incomplete population report');
+    return releases;
+  },
+
   /**
    * Fetch executive public dashboard metrics (summary, sector, barangay)
    */

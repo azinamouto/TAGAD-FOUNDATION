@@ -11,6 +11,23 @@ import { AuditService } from '../services/AuditService';
 import { sendSuccess, sendError } from '../lib/response';
 import { StatisticalPublicationStatus } from '@prisma/client';
 import { FeedbackService } from '../services/FeedbackService';
+import prisma from '../lib/prisma';
+import { publicPopulation } from '../lib/populationRelease';
+import { AppError } from '../lib/errors';
+
+export const getPublicPopulation = async (_req: Request, res: Response) => {
+  res.set('Cache-Control', 'no-store');
+  try {
+    const releases = await prisma.populationRelease.findMany({
+      where: { withdrawnAt: null },
+      select: { id: true, period: true, publishedAt: true, snapshot: true },
+      orderBy: [{ publishedAt: 'desc' }, { id: 'desc' }],
+    });
+    return sendSuccess(res, releases.map(publicPopulation));
+  } catch {
+    return sendError(res, new AppError('Published counts are temporarily unavailable.', 503, 'DATA_UNAVAILABLE'));
+  }
+};
 
 export const getPublicDashboard = async (req: Request, res: Response) => {
   try {

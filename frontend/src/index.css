@@ -589,3 +589,10 @@ html:has(.workspace-shell[data-large-text="true"]) { font-size: 118.75%; }
   .entry-steps li span { width: 1.35rem; height: 1.35rem; }
   .entry-page [data-slot=tabs-trigger] svg { display: none; }
 }
+
+.public-population .chart-switch button { min-height: 44px; cursor: pointer; }
+.public-population .analytics-table :is(td, th) { text-align: right; }
+.public-population .analytics-table th:first-child { text-align: left; }
+@container (max-width: 28rem) {
+  .public-population .analytics-table :is(td, th) { padding: .75rem .25rem; font-size: .83rem; }
+}

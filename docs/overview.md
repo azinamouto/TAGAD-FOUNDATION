@@ -20,6 +20,8 @@ Show counts and percentages for one barangay, a selected group or Talibon. Sum c
 
 Use side-by-side bars to compare barangays, a distribution chart to show shares, and comparable periods for trends. Never add monthly, quarterly and annual snapshots together. Map geometry is optional.
 
+**Public reporting rule confirmed on 18 December 2026.** Only a super admin can publish a complete population report after explicitly confirming approval. All 25 current barangays must have submitted counts for the same office, source and period. The public Demographics page separates published population counts from GAD participants. Unpublished counts stay private.
+
 ## 2. GAD programs and accountability
 
 Track the implementing office, fiscal year, program, objectives, status, male and female targets, actual participation, planned budget, expenditure, outputs and supporting evidence. Use plans and accomplishments for GAD Plan and Budget (GPB) and GAD Accomplishment Report (GAR) preparation.

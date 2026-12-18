@@ -21,14 +21,14 @@ export const PublicLayout: React.FC = () => {
     <div className="min-h-screen bg-muted/50 dark:bg-background text-foreground dark:text-foreground flex flex-col font-sans selection:bg-primary selection:text-primary-foreground">
       {/* Institutional Top Bar */}
       <header className="border-b border-border dark:border-border bg-card/90 dark:bg-background/90 backdrop-blur-sm sticky top-0 z-40 px-4 sm:px-8">
-        <div className="max-w-6xl mx-auto h-16 flex items-center justify-between gap-6">
+        <div className="max-w-6xl mx-auto h-16 flex items-center justify-between gap-1 sm:gap-6">
           {/* Brand Identity */}
           <Link
             to="/"
             className="flex items-center gap-3 shrink-0"
             onClick={() => setMobileMenuOpen(false)}
           >
-            <Logo size="sm" />
+            <Logo size="sm" className="max-[400px]:[&_span+span]:hidden" />
           </Link>
 
           {/* Desktop Navigation Links */}
@@ -52,10 +52,10 @@ export const PublicLayout: React.FC = () => {
           </nav>
 
           {/* Action / Official Login */}
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-1 sm:gap-3 shrink-0">
             <Link
               to="/login"
-              className="py-1.5 px-3.5 text-xs font-medium text-foreground dark:text-foreground hover:text-foreground dark:hover:text-white border border-border dark:border-border hover:border-border dark:hover:border-border rounded transition-colors whitespace-nowrap"
+              className="py-1.5 px-2 sm:px-3.5 text-xs font-medium text-foreground dark:text-foreground hover:text-foreground dark:hover:text-white border border-border dark:border-border hover:border-border dark:hover:border-border rounded transition-colors whitespace-nowrap"
             >
               {location.pathname === '/' ? 'Personnel portal' : 'Personnel Portal'}
             </Link>
@@ -137,7 +137,7 @@ export const PublicLayout: React.FC = () => {
             <div>
               © {new Date().getFullYear()} Municipal Government of Talibon. All rights reserved.
             </div>
-            <div className="flex items-center gap-6">
+            <div className="flex flex-wrap justify-center gap-x-6 gap-y-3">
               <Link to="/demographics" className="hover:text-foreground dark:hover:text-white transition-colors">
                 Demographics
               </Link>

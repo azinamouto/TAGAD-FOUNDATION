@@ -78,6 +78,14 @@ router.get('/statistics', async (req: AuthenticatedRequest, res) => {
   try { sendSuccess(res, await provisionalGadService.statistics(req.user!.id, selection(req.query.seriesId), selection(req.query.period), parseBarangaySelection(req.query.barangayIds))); }
   catch (error) { sendError(res, provisionalError(error)); }
 });
+router.get('/publication', async (req: AuthenticatedRequest, res) => {
+  try { sendSuccess(res, await provisionalGadService.publicationStatus(req.user!.id, req.query)); }
+  catch (error) { sendError(res, provisionalError(error)); }
+});
+router.post('/publication', async (req: AuthenticatedRequest, res) => {
+  try { sendSuccess(res, await provisionalGadService.changePublication(req.user!.id, req.body, req)); }
+  catch (error) { sendError(res, provisionalError(error)); }
+});
 router.get('/trends', async (req: AuthenticatedRequest, res) => {
   try { sendSuccess(res, await provisionalGadService.trends(req.user!.id, selection(req.query.seriesId), req.query.interval, parseBarangaySelection(req.query.barangayIds))); }
   catch (error) { sendError(res, provisionalError(error)); }

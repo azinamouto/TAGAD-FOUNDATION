@@ -9,6 +9,7 @@ import { Card, CardContent } from '../components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
 import { BarangaySelection, type BarangayOption } from '../components/BarangaySelection';
 import { ArrowRight, ChartColumn, CheckCircle2, Download, FileSpreadsheet, FolderKanban, Info, ListChecks, PenLine, Plus, Printer, Search } from 'lucide-react';
+import { PopulationPublication } from '../components/PopulationPublication';
 import { BarangayApproval } from '../components/BarangayApproval';
 import { CountReview, EntrySteps, type Row, type Preview } from '../components/CountReview';
 import { CountSummary, EmptyStatistics } from '../components/EmptyStatistics';
@@ -17,7 +18,7 @@ type Place = { code: string; name: string };
 type Reference = { barangayId: string; isSynthetic: boolean; barangay: Place };
 const searchKey = (value: string) => value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
 type Series = { id: string; code: string; name: string; sourceReference: string; owningOfficeId?: string };
-type Statistics = { scope?: { barangayId: string | null }; coverage?: { recorded: number; recordedEligible: number; eligible: number; inactiveRecorded: number }; period: string; rows: { barangayId: string; name: string; isSynthetic: boolean; eligible: boolean; male: number | null; female: number | null; total: number | null; sourceReference: string | null }[]; totals: { male: number; female: number; total: number } | null; missing: number };
+type Statistics = { completeMunicipalCoverage: boolean; scope?: { barangayId: string | null }; coverage?: { recorded: number; recordedEligible: number; eligible: number; inactiveRecorded: number }; period: string; rows: { barangayId: string; code: string; name: string; isSynthetic: boolean; eligible: boolean; male: number | null; female: number | null; total: number | null; sourceReference: string | null }[]; totals: { male: number; female: number; total: number } | null; missing: number };
 const errorMessage = (e: any) => e.response?.data?.error?.message?.replace(/roster/gi, 'barangay list') || 'Request failed. Check your connection and retry.';
 const fieldStyle = 'w-full rounded-md border border-input bg-background px-3 py-2 text-sm';
 const display = (value: number | null | undefined) => value == null ? 'No data' : value.toLocaleString();
@@ -354,7 +355,7 @@ export default function BarangayStatistics({ dashboard = false, encoding = false
         {selectedSeries && <details><summary className="cursor-pointer text-primary">Report details</summary><section className="source-metadata" aria-label="Selected source metadata"><dl>
           <div><dt>Document title or number</dt><dd>{selectedSeries.sourceReference || 'Not supplied'}</dd></div>
           <div><dt>Office ID</dt><dd>{selectedSeries.owningOfficeId || 'Not supplied'}</dd></div>
-          <div><dt>Status</dt><dd>For office use only. These are not approved LGU statistics.</dd></div>
+          <div><dt>Status</dt><dd>Saved counts are private until a super admin publishes the complete report.</dd></div>
           <div><dt>What’s included</dt><dd>Only counts from this source and period are included. Registry records and program attendance are separate.</dd></div>
         </dl></section></details>}
         {available?.key === datasetKey && <BarangaySelection key={datasetKey} options={available.options} value={barangayIds} disabled={busy} onChange={setBarangayIds} />}
@@ -383,6 +384,9 @@ export default function BarangayStatistics({ dashboard = false, encoding = false
             <p><strong>{stats.missing}</strong> missing {stats.missing === 1 ? 'report' : 'reports'}</p>
             {stats.missing > 0 && <a className="analytics-text-link gad-report-detail-controls" href="#counts-table">Review missing barangays</a>}
           </div>
+          {stats.scope?.barangayId === null && barangayIds === null && selectedSeries &&
+            <PopulationPublication key={datasetKey} seriesId={seriesId} reportName={selectedSeries.name} period={stats.period}
+              rows={stats.rows} complete={stats.completeMunicipalCoverage} missing={stats.missing} />}
           {stats.missing > 0 && <p role="status">Totals include only the barangays that reported.</p>}
           {!!stats.coverage?.inactiveRecorded && <p>{stats.coverage.inactiveRecorded} recorded barangay(s) have inactive references and remain included in totals.</p>}
           {stats.rows.some(r => r.total !== null) && <BarangayGraphs rows={stats.rows} />}
@@ -413,7 +417,7 @@ export default function BarangayStatistics({ dashboard = false, encoding = false
             }
           })}><Download aria-hidden />Export CSV</Button>
         </div>
-        <p className="count-note"><Info size={17} aria-hidden />For office use only. These are not official population totals.</p>
+        <p className="count-note"><Info size={17} aria-hidden />Only approved reports covering all 25 barangays can appear on the public page.</p>
       </section>}
       {encoding && !context.canWrite && <p role="status">Your account has read-only access. <Link className="analytics-text-link" to="/barangay-statistics">View authorized statistics</Link></p>}
       {encoding && context.canWrite && <Card className="min-w-0 gap-0 py-0 ring-0"><CardContent className="min-w-0 space-y-4 px-4 py-5 sm:p-6">
@@ -430,7 +434,7 @@ export default function BarangayStatistics({ dashboard = false, encoding = false
         {notice && <div role="status" ref={feedback} tabIndex={-1} className="entry-success">
           <p><CheckCircle2 size={22} aria-hidden />{notice}</p>
           {savedBatch && <>
-            <span>These counts are for office use only.</span>
+            <span>Your counts are saved privately. Publishing is a separate step.</span>
             <div className="flex flex-wrap items-center gap-3">
               <Button onClick={returnToEntry}><Plus aria-hidden />{mode === 'manual' ? 'Add another barangay' : 'Upload another file'}</Button>
               {period && <Link className="analytics-text-link" to={'/barangay-statistics?' + selectionQuery}>View saved counts</Link>}

@@ -3,6 +3,7 @@ import { Router } from 'express';
 import {
   getPublicDashboard,
   getPublicDemographics,
+  getPublicPopulation,
   getPublicPrograms,
   getPublicAccomplishments,
   getPublicGADPlans,
@@ -23,6 +24,7 @@ router.use(enforcePIISafety);
 
 router.get('/dashboard', getPublicDashboard);
 router.get('/demographics', getPublicDemographics);
+router.get('/population', getPublicPopulation);
 router.get('/programs', getPublicPrograms);
 router.get('/accomplishments', getPublicAccomplishments);
 router.get('/gad-plans', getPublicGADPlans);

@@ -176,8 +176,18 @@ try {
   if (process.env.CHECK_BROWSER === '1') {
     const draftYear = year === 2025 ? 2026 : 2025;
     const budgetItem = await request('/gad-plans', { ...form, year: draftYear, programId: null }, 201);
+    const rows = context.references.map(({ barangay }, i) => ({
+      ...row, barangay_code: barangay.code, period: '2096', male: i, female: i * 2,
+    }));
+    const complete = await request(root + '/preview', { seriesId, rows });
+    assert.equal((await request(root + '/commit', { ...complete, seriesId, confirmed: true })).inserted, 25);
+    const publisher = await prisma.user.create({ data: {
+      email: 'publisher@synthetic.invalid', fullName: 'Test publisher', passwordHash: await bcrypt.hash(password, 10),
+      role: 'SUPER_ADMIN', officeId: office.id,
+    } });
+    const session = await request('/auth/login', { email: publisher.email, password });
     const { verifyRender } = await import('../../frontend/scripts/verify-render.mjs');
-    await verifyRender(base, token, seriesId, draftYear);
+    await verifyRender(base, token, seriesId, draftYear, session.accessToken ?? session.token);
     assert.equal((await request('/gad-plans/' + budgetItem.planId)).totalBudget, 2100);
   }
   await request('/auth/logout', {});
