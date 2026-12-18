@@ -11,8 +11,8 @@ export function PublicDemographics() {
   const [params] = useSearchParams();
   const registry = params.get('view') === 'programs';
   return <PublicPage title={<mark>Demographics</mark>} intro={registry
-    ? 'Explore people registered in GAD programs during the selected year. These figures are separate from population counts.'
-    : 'Compare male and female population counts from published barangay reports.'}
+    ? 'See how many people registered for GAD programs each year. These figures are separate from population counts.'
+    : 'How many people live in your barangay? Explore the latest published counts or choose an earlier report.'}
     actions={<nav aria-label="Demographic views" className="overview-actions">
       {([['Population', '/demographics', UsersRound], ['GAD participants', '/demographics?view=programs', ClipboardList]] as const)
         .map(([label, path, Icon], i) => <Link key={path} to={path} aria-current={Number(registry) === i ? 'page' : undefined}
@@ -41,7 +41,7 @@ function ProgramRegistry() {
   return <>
     <div className="overview-card public-filters">
       <h2>GAD participants</h2>
-      <YearSelect id="demographics-year" year={year} onChange={setYear} />
+      <YearSelect id="demographics-year" label="Year registered" year={year} onChange={setYear} />
       <label>Barangay
         <select id="demographics-barangay" value={id} onChange={e => setId(e.target.value)}>
           <option value="">All barangays</option>

@@ -16,6 +16,8 @@ test.beforeEach(async ({ page }) => {
   await page.route(url => url.pathname.startsWith('/api/'), route => {
     const url = new URL(route.request().url());
     const endpoints: Record<string, unknown> = {
+      dashboard: { summary: { totalBeneficiaries: 0, totalMale: 0, totalFemale: 0, femalePercentage: 0,
+        totalPrograms: 0, totalBudgetAllocated: 0, totalBudgetUsed: 0, budgetUtilizationRate: 0 } },
       population: [{ releaseId: 'first', period: '2026-Q1', publishedAt: '2026-05-01T01:00:00Z', rows: places }],
       programs: Array.from({ length: 8 }, (_, i) => ({ ...program, id: String(i), title: program.title + ' ' + (i + 1) })),
       offices: [{ id: 'office', code: 'CSO', officeName }],
@@ -41,7 +43,9 @@ test('explore shares, search and sort within a release, and view participants se
   await page.getByRole('button', { name: 'Bagacay' }).click();
   await expect(summary).toContainText('Total recorded35Male10Female25');
   await expect(page.getByText('Female 71.43%')).toBeVisible();
+  await expect(page.getByText('4.00% of the people counted in this report live in Bagacay.')).toBeVisible();
   await page.getByRole('button', { name: 'Clear selection' }).click();
+  await expect(page.getByText(/people counted in this report/)).toHaveCount(0);
   await page.getByRole('button', { name: 'Male', exact: true }).click();
   await expect(page.getByRole('row').nth(1)).toContainText('Zamora');
   await page.getByRole('searchbox').fill('Bagacay');
@@ -92,6 +96,9 @@ test('feedback checks trimmed length, preserves a failed draft and clears it on 
   await submit.click();
   await expect(page.getByRole('alert')).toContainText('10 characters');
   await message.fill('Test message for the office');
+  await page.getByLabel('Topic').selectOption('Barangay Suggestion');
+  await expect(message).toHaveAttribute('placeholder', /your idea/);
+  await expect(message).toHaveValue('Test message for the office');
   await page.route('**/api/public/feedback', route => route.fulfill({ status: 503, json: {} }), { times: 1 });
   await submit.click();
   await expect(page.getByRole('alert')).toContainText('try again');
@@ -99,6 +106,33 @@ test('feedback checks trimmed length, preserves a failed draft and clears it on 
   await submit.click();
   await expect(page.getByText('Feedback submitted successfully.')).toBeVisible();
   await expect(message).toHaveValue('');
+  await expect(page.getByLabel('Topic')).toHaveValue('Program Inquiry');
+});
+
+for (const width of [375, 1280]) test('personnel access appears only at the foot of public pages at ' + width, async ({ page }) => {
+  await page.setViewportSize({ width, height: 900 });
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  const menu = page.getByRole('button', { name: 'Toggle menu' });
+  if (width < 960) {
+    await menu.click();
+    await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeFocused();
+    await menu.click();
+  }
+  const login = page.getByRole('contentinfo').getByRole('link', { name: 'Personnel portal' });
+  await expect(page.locator('a[href="/login"]')).toHaveCount(1);
+  await expect(login).not.toBeInViewport();
+  await page.getByRole('navigation', { name: 'Main' }).getByText('Programs').click();
+  await expect(page.getByText('Showing 6 of 8')).toBeVisible();
+  await page.getByRole('searchbox').fill('unmatched');
+  await expect(page.getByText('No programs found')).toBeVisible();
+  await expect(login).not.toBeInViewport();
+  await login.scrollIntoViewIfNeeded();
+  await expect(login).toBeInViewport();
+  await login.click();
+  await expect(page).toHaveURL(/\/login$/);
 });
 
 test('public pages fit a narrow phone', async ({ page }) => {

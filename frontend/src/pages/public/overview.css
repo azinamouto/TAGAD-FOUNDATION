@@ -1,22 +1,46 @@
-/* Shared navigation, footer and design for the public portal. */
-body:has(.tagad-overview) { background: #faf9ff; }
-body:has(.tagad-overview) #root > div { font-family: Inter, sans-serif; }
-body:has(.tagad-overview) header { background: #fff; border-color: #e9e5f7; backdrop-filter: none; padding-inline: 24px; }
-body:has(.tagad-overview) header > div:first-child { max-width: 1112px; height: 59px; }
-body:has(.tagad-overview) header a { color: #57496e; font-size: 13px; }
-body:has(.tagad-overview) header a[aria-current='page'] { color: #6d28d9; border-color: #6d28d9; }
-body:has(.tagad-overview) header a[href='/login'] { color: #6d28d9; border: 1px solid #c4b5fd; border-radius: 8px; }
-body:has(.tagad-overview) header a[href='/'] span:first-child { color: #4c1d95; font-weight: 600; }
-body:has(.tagad-overview) header a[href='/'] span:last-child { color: #57496e; }
-body:has(.tagad-overview) header button { color: #4c1d95; }
-body:has(.tagad-overview) header > div:nth-child(2) { background: #fff; border-color: #e9e5f7; }
-body:has(.tagad-overview) header > div:nth-child(2) a:is(:hover, [aria-current='page']) { background: #f3efff; }
-body:has(.tagad-overview) footer { margin-top: 0; background: #fff; border-color: #e9e5f7; color: #57496e; }
-body:has(.tagad-overview) footer .text-foreground { color: #3b0764; }
-body:has(.tagad-overview) footer .text-muted-foreground { color: #57496e; }
-body:has(.tagad-overview) footer svg { filter: grayscale(1) sepia(1) hue-rotate(215deg) saturate(2); }
-body:has(.tagad-overview) footer [aria-hidden='true'] { background: none; }
-body:has(.tagad-overview) :is(a, button, select):focus-visible { outline: 2px solid #6d28d9; outline-offset: 2px; }
+/* Leave the personnel entry below the initial viewport, even on short pages. */
+.public-shell { display: flex; flex-direction: column; min-height: calc(100svh + 88px); background: #faf9ff; font-family: Inter, sans-serif; color: #57496e; }
+.public-shell > main { flex: 1; }
+.public-shell :is(a, button, select):focus-visible { outline: 2px solid #6d28d9; outline-offset: 2px; }
+.public-header { position: sticky; top: 0; z-index: 40; background: white; border-bottom: 1px solid #e9e5f7; }
+.public-header .overview-container { display: flex; justify-content: space-between; align-items: center; min-height: 64px; }
+.public-header a span:first-child { color: #4c1d95; }
+.public-header a span:last-child { color: #57496e; }
+.public-header button { display: none; }
+.public-header nav, .public-footer nav { display: flex; gap: clamp(16px, 2.3vw, 32px); }
+.public-header nav a {
+  display: flex; align-items: center; min-height: 64px; font-size: 14px; font-weight: 500;
+  border-bottom: 3px solid transparent; padding-top: 3px; transition: color .15s, border-color .15s;
+}
+.public-header nav a:hover, .public-footer a:hover { color: #6d28d9; }
+.public-header nav a[aria-current] { color: #6d28d9; border-color: #6d28d9; }
+.public-footer { background: white; border-top: 1px solid #e9e5f7; font-size: 13px; line-height: 1.65; }
+.public-footer-info { display: grid; grid-template-columns: 200px 1fr auto; align-items: center; gap: 32px; padding-block: 24px; }
+.public-footer-art { width: 100%; filter: grayscale(1) sepia(1) hue-rotate(215deg) saturate(2); }
+.public-footer-info p { max-width: 490px; }
+.public-footer-info strong { color: #3b0764; font-size: 14px; font-weight: 600; }
+.public-footer-bottom { border-top: 1px solid #e9e5f7; display: flex; align-items: center; justify-content: space-between; gap: 18px; padding-block: 22px; font-size: 12px; }
+.public-footer nav { flex-wrap: wrap; gap: 10px 18px; }
+.public-footer .personnel-link { display: inline-flex; align-items: center; gap: 7px; border: 1px solid #e9e5f7; border-radius: 8px; padding: 9px 12px; white-space: nowrap; }
+.public-footer .personnel-link:hover { background: #faf9ff; border-color: #c4b5fd; }
+@media (max-width: 960px) {
+  .public-header .overview-container { min-height: 60px; }
+  .public-header button { display: grid; place-items: center; cursor: pointer; width: 42px; height: 42px; border-radius: 9px; color: #4c1d95; }
+  .public-header button[aria-expanded=true] { background: #f3efff; }
+  .public-header nav { display: none; position: absolute; top: 100%; left: 0; right: 0; padding: 10px 16px 16px; gap: 2px; background: white; box-shadow: 0 12px 20px #3b076410; max-height: calc(100dvh - 60px); overflow: auto; }
+  .public-header nav.is-open { display: grid; }
+  .public-header nav a { min-height: 44px; padding: 0 14px; border: 0; border-radius: 8px; }
+  .public-header nav a:is(:hover, [aria-current]) { background: #f3efff; }
+  .public-footer-info { grid-template-columns: 1fr auto; }
+  .public-footer-art { display: none; }
+  .public-footer-bottom { flex-wrap: wrap; }
+  .public-footer nav { width: 100%; order: -1; }
+}
+@media (max-width: 600px) {
+  .public-header .overview-container, .public-footer .overview-container { padding-inline: 16px; }
+  .public-footer-info { grid-template-columns: 1fr; gap: 14px; }
+  .public-footer-bottom { flex-direction: column; align-items: start; gap: 14px; }
+}
 .tagad-overview { background: #faf9ff; color: #1f1235; font-family: Inter, sans-serif; font-size: 14px; line-height: 1.5; }
 .tagad-overview * { box-sizing: border-box; }
 .tagad-overview :is(h1, h2, h3, p) { margin: 0; }
@@ -126,13 +150,4 @@ body:has(.tagad-overview) :is(a, button, select):focus-visible { outline: 2px so
   .overview-actions { gap: 8px; }
   .overview-button { padding-inline: 12px; }
   .overview-eyebrow { font-size: 12px; }
-}
-@media (max-width: 540px) {
-  body:has(.tagad-overview) header > div:first-child { gap: 8px; }
-  body:has(.tagad-overview) header > div:first-child > div { gap: 6px; }
-  body:has(.tagad-overview) header a[href='/login'] { padding: 6px 8px; font-size: 11px; }
-  body:has(.tagad-overview) header a[href='/'] > div { gap: 7px; }
-  body:has(.tagad-overview) header a[href='/'] img { width: 24px; height: 24px; }
-  body:has(.tagad-overview) header a[href='/'] span:last-child { font-size: 9px; }
-  body:has(.tagad-overview) header button { padding: 4px; }
 }

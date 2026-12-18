@@ -1,6 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { CircleAlert, Search, type LucideIcon } from 'lucide-react';
-import './overview.css';
 import './public.css';
 
 export function PublicPage({ title, intro, actions, children }: {
@@ -12,7 +11,7 @@ export function PublicPage({ title, intro, actions, children }: {
       <div className="overview-hero-overlay" aria-hidden />
       <div className="overview-container overview-hero-grid">
         <div className="overview-hero-copy">
-          <p className="overview-eyebrow"><span aria-hidden />GAD Transparency Portal · Talibon, Bohol</p>
+          <p className="overview-eyebrow"><span aria-hidden />Talibon, Bohol</p>
           <h1 id="public-title">{title}</h1>
           <p className="overview-intro">{intro}</p>
           {actions}
@@ -24,8 +23,10 @@ export function PublicPage({ title, intro, actions, children }: {
   </div>;
 }
 
-export function YearSelect({ id, year, onChange }: { id: string; year: number; onChange: (year: number) => void }) {
-  return <label>Fiscal year
+export function YearSelect({ id, year, onChange, label = 'Fiscal year' }: {
+  id: string; year: number; onChange: (year: number) => void; label?: string;
+}) {
+  return <label>{label}
     <select id={id} value={year} onChange={e => onChange(Number(e.target.value))}>
       {Array.from({ length: new Date().getFullYear() - 2023 }, (_, i) => new Date().getFullYear() - i)
         .map(value => <option key={value}>{value}</option>)}

@@ -8,8 +8,8 @@ type SortKey = 'name' | 'male' | 'female' | 'total';
 const format = (n: number | null) => n === null ? 'No data' : n.toLocaleString();
 const share = (value: number, total: number) => (value / total * 100).toFixed(2) + '%';
 
-function Distribution({ counts, title, registry, reset }: {
-  counts: Counts | null; title: string; registry: boolean; reset?: () => void;
+function Distribution({ counts, title, registry, reset, overall }: {
+  counts: Counts | null; title: string; registry: boolean; reset?: () => void; overall: number | null;
 }) {
   const { male, female, total } = counts ?? { male: null, female: null, total: null };
   const hasShare = total !== null && total > 0;
@@ -31,6 +31,9 @@ function Distribution({ counts, title, registry, reset }: {
     </div> : <p className="overview-data-note">{total === 0
       ? 'Percentages are unavailable because the recorded total is zero.'
       : 'No counts published for this barangay yet.'}</p>}
+    {reset && hasShare && overall > 0 && <p className="demo-context">
+      <strong>{share(total, overall)}</strong> of {registry ? 'the participants in this view are from' : 'the people counted in this report live in'} {title}.
+    </p>}
   </section>;
 }
 
@@ -61,7 +64,7 @@ export function DemographicComparison({ rows, totals, title, registry = false }:
   }
 
   return <div className="demo-grid" ref={grid}>
-    <Distribution counts={focus ?? totals} title={focus?.name ?? title} registry={registry}
+    <Distribution counts={focus ?? totals} title={focus?.name ?? title} registry={registry} overall={totals?.total ?? null}
       reset={focus ? () => setSelected('') : undefined} />
     <section className="overview-card demo-comparison" aria-label="Compare barangays">
       <div className="overview-chart-heading">
@@ -76,7 +79,7 @@ export function DemographicComparison({ rows, totals, title, registry = false }:
           <input type="search" aria-label="Find a barangay" placeholder="Find a barangay" value={query}
             onChange={e => { setQuery(e.target.value); setSelected(''); }} />
         </span>
-        <p className="overview-data-note">{visible.length} of {rows.length} · Select a name to see its shares.</p>
+        <p className="overview-data-note">{query ? `${visible.length} of ${rows.length} barangays` : 'Choose a barangay to see its breakdown.'}</p>
       </div>}
       <div className="demo-table" tabIndex={0} role="region" aria-label={registry ? 'Participant table' : 'Population table'}>
         <table>
@@ -98,7 +101,7 @@ export function DemographicComparison({ rows, totals, title, registry = false }:
               <th scope="row">{rows.length === 1 ? row.name :
                 <button onClick={() => {
                   setSelected(focus === row ? '' : row.id);
-                  if (grid.current && grid.current.getBoundingClientRect().top < 60) grid.current.scrollIntoView();
+                  if (grid.current && grid.current.getBoundingClientRect().top < 65) grid.current.scrollIntoView();
                 }} aria-pressed={focus === row}>
                   {row.name}
                 </button>}</th>

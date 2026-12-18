@@ -72,6 +72,10 @@ The public endpoint returns active releases newest first, with a release ID, per
 
 ### Public portal display
 
+The **Personnel portal** link to `/login` sits at the bottom of the shared public footer. It stays out of the header and phone menu. This placement changes navigation only. Authentication and permissions are unchanged.
+
+When a visitor selects a barangay name in Demographics, the chart also describes its share of everyone counted in the current report or participant view. This uses the total before the name search, never a projection for missing barangays. It appears only for positive counts and a positive denominator. The feedback prompt adapts to the selected topic without replacing the visitor’s message.
+
 The five public pages share Overview’s navigation and styling. On Demographics, the period and barangay selectors set the population summary and comparison. Selecting a name in the comparison shows that barangay’s distribution. **Clear selection** restores the summary. Searching or sorting the rows never recalculates a total for the search results. **Bars** uses a common count scale and **Circles** shows each row’s shares. Zero and missing totals have no shares. The GAD participants view uses separate year and barangay filters and an expandable sector breakdown.
 
 Programs, Accomplishments and Approved plans summarize all matching records, initially showing up to six collapsed entries. **Show more** adds six at a time. Searching plan activities matches whole plans. Withheld accomplishment fields stay withheld. Feedback checks the existing message length limits and retains the draft after an unsuccessful submission.

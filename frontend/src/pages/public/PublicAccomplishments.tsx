@@ -7,8 +7,8 @@ const loadReports = (year: number, quarter: string) =>
 
 export function PublicAccomplishments() {
   return <PublicDirectory title={<>GAD <mark>Accomplishments</mark></>}
-    intro="See what municipal offices delivered each quarter, how much they spent, and how many people took part."
-    heading="Accomplishment reports" prefix="accomp" placeholder="Search output or office..."
+    intro="Follow what happened each quarter, from the funds spent to the number of people who took part."
+    heading="Accomplishment reports" prefix="accomp" placeholder="Activity, result or office"
     filterLabel="Quarter" options={<>
       <option value="">All quarters</option>
       <option value="1">Q1 (Jan – Mar)</option>

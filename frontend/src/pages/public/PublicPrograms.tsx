@@ -5,9 +5,9 @@ import { pesos, PublicDirectory, RecordTitle } from './PublicDirectory';
 const loadPrograms = (year: number, sector: string) => publicApi.getPrograms({ year, sector: sector || undefined });
 
 export function PublicPrograms() {
-  return <PublicDirectory title={<>Municipal GAD <mark>Programs</mark></>}
-    intro="Explore Talibon’s programs, the offices behind them, and how spending and participation compare with targets."
-    heading="Programs" prefix="programs" placeholder="Search programs or office..."
+  return <PublicDirectory title={<>GAD <mark>Programs</mark></>}
+    intro="Find a program, see who runs it and check how many people took part."
+    heading="Programs" prefix="programs" placeholder="Program or office name"
     filterLabel="Sector" options={<>
       <option value="">All sectors</option>
       <option value="Health">Health &amp; Nutrition</option>

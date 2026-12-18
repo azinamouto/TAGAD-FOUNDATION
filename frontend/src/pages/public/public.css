@@ -1,10 +1,14 @@
 /* Use the Overview hero, type, buttons and cards at a shorter reading height. */
 .public-page { min-height: 65vh; color-scheme: light; }
-.public-page .overview-hero { padding-block: 28px 68px; }
+.public-page .overview-hero { padding-block: 24px 64px; }
+.public-page .overview-hero-photo { opacity: .66; }
 .public-page .overview-hero-grid { grid-template-columns: 1.6fr 1fr; }
 .public-page .overview-hero-copy { max-width: none; }
-.public-page .overview-community { max-width: 365px; justify-self: end; }
-.public-page .overview-intro { max-width: 570px; }
+.public-page .overview-community { max-width: 335px; justify-self: end; }
+.public-page .overview-intro { max-width: 530px; text-wrap: pretty; }
+.public-page .overview-eyebrow { margin-bottom: 10px !important; }
+.public-page h1 { margin-bottom: 14px; }
+.public-page .overview-actions { margin-top: 20px; }
 .public-page .overview-button { gap: 8px; }
 .public-page button, .public-page summary { cursor: pointer; }
 .public-page :disabled { opacity: .65; cursor: default; }
@@ -45,19 +49,33 @@
 .public-notice h3, .public-content .overview-chart-heading h3 { font-size: 17px; color: #3b0764; font-weight: 600; }
 .public-notice .overview-icon { width: 46px; height: 46px; border-radius: 14px; margin-bottom: 6px; }
 .public-notice button, .public-records > button { margin: 10px auto 0; }
-.public-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-.public-metrics .overview-figure { padding: 18px 22px; }
+.public-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding-block: 8px; }
+.public-metrics .overview-figure { background: transparent; border: 0; border-radius: 0; padding: 0 22px; }
+.public-metrics .overview-figure + .overview-figure { border-left: 1px solid #e2dcf3; }
+.public-metrics .overview-number { padding-left: 42px; font-size: clamp(20px, 2vw, 26px); }
+.public-metrics .overview-figure-label { margin-bottom: 0; }
 .public-records { display: grid; gap: 12px; margin-top: 8px; min-width: 0; }
 .public-records .overview-section-header { flex-direction: row; align-items: center; margin-bottom: 2px; font-size: 13px; }
+.public-results { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; justify-content: end; }
+.public-results button { color: #6d28d9; font-weight: 500; }
+.public-results button:hover { text-decoration: underline; }
 .public-record { overflow-wrap: anywhere; }
+.public-record + .public-record { border-top: 1px solid #eeeaf8; }
 .public-record summary {
   display: grid; align-items: center; grid-template-columns: auto 1fr auto auto;
-  list-style: none; gap: 16px; padding: 20px 22px; border-radius: 14px; color: #57496e;
+  list-style: none; gap: 16px; padding: 18px 22px; color: #57496e;
 }
+.public-record:first-child summary { border-radius: 14px 14px 0 0; }
+.public-record:last-child:not([open]) summary { border-bottom-left-radius: 14px; border-bottom-right-radius: 14px; }
+.public-record summary:focus-visible { outline-offset: -3px; }
 .public-record summary::-webkit-details-marker { display: none; }
 .public-record summary:hover, .public-record[open] summary { background: #f6f3ff; }
 .public-record summary > svg { color: #6d28d9; }
 .public-record[open] summary > svg { transform: rotate(180deg); }
+@media (prefers-reduced-motion: no-preference) {
+  .public-record summary, .public-page :is(input, select, textarea) { transition: background-color .18s, border-color .18s; }
+  .public-record summary > svg { transition: transform .18s; }
+}
 .public-record-title { display: grid; gap: 4px; font-size: 13px; }
 .public-record-title strong { color: #1f1235; font-size: 16px; font-weight: 600; }
 .public-highlight { color: #4c1d95; font-weight: 600; }
@@ -89,7 +107,7 @@
   .public-filters h2, .public-filters .public-search { flex-basis: 100%; }
   .public-filters label, .public-filters label:last-of-type { flex: 1; max-width: none; min-width: 0; }
   .public-metrics .overview-figure { padding: 14px; }
-  .public-metrics .overview-number { font-size: 21px; }
+  .public-metrics .overview-number { padding-left: 0; font-size: 21px; }
 }
 @media (max-width: 640px) {
   .public-page .overview-hero-grid { grid-template-columns: minmax(0, 1fr); }
@@ -106,7 +124,8 @@
   .public-filters h2 { font-size: 18px; padding-right: 95px; }
   .public-filters:has(h2) { position: relative; padding-top: 20px; min-height: 76px; row-gap: 22px; }
   .public-filters .overview-button { position: absolute; top: 14px; right: 14px; padding: 8px; gap: 4px; }
-  .public-metrics { grid-template-columns: 1fr; gap: 0; background: white; border: 1px solid #e9e5f7; border-radius: 14px; }
+  .public-metrics { grid-template-columns: 1fr; padding: 0; }
+  .public-metrics .overview-figure + .overview-figure { border: 0; }
   .public-metrics .overview-figure { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border: 0; }
   .public-metrics .overview-figure-label { margin: 0; }
   .public-metrics .overview-number { font-size: 16px; text-align: right; }
@@ -115,6 +134,7 @@
   .public-record summary > svg { grid-row: 1; grid-column: 2; }
   .public-records .overview-section-header p { flex-shrink: 0; font-size: 12px; }
   .public-records h2 { font-size: 18px; }
+  .public-results { flex-direction: column; align-items: end; flex-shrink: 0; }
   .public-detail { padding: 16px; }
   .public-feedback > .overview-card { padding: 18px; }
   .public-contact-fields { grid-template-columns: 1fr; }

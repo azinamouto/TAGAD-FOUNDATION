@@ -3,11 +3,20 @@ import { CheckCircle2, Clock, Mail, MapPin, Phone, Send } from 'lucide-react';
 import { publicApi } from '../../api/publicApi';
 import { PublicPage } from './PublicPage';
 
+const prompts = {
+  'Program Inquiry': 'Which program are you interested in? What would you like to know?',
+  'Barangay Suggestion': 'What would help your barangay? Tell us about your idea.',
+  'Gender Issue Report': 'Describe your concern without including anyone’s private details.',
+  'Transparency Question': 'Which plan, budget or report would you like to ask about?',
+  'General Feedback': 'What worked well? What could we improve?',
+};
+
 export function PublicFeedback() {
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState('');
   const [error, setError] = useState('');
   const [length, setLength] = useState(0);
+  const [topic, setTopic] = useState<keyof typeof prompts>('Program Inquiry');
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -25,6 +34,7 @@ export function PublicFeedback() {
       });
       setSuccess(response.message || 'Your feedback has been submitted successfully.');
       form.reset();
+      setTopic('Program Inquiry');
       setLength(0);
     } catch (err: any) {
       setError(err?.response?.data?.error?.message || 'We couldn’t submit your feedback. Please try again.');
@@ -33,8 +43,8 @@ export function PublicFeedback() {
     }
   }
 
-  return <PublicPage title={<>Citizen <mark>Feedback</mark></>}
-    intro="Ask about a program, suggest a project, or share a concern with Talibon’s GAD team.">
+  return <PublicPage title={<>Share your <mark>feedback</mark></>}
+    intro="Have a question or an idea for your barangay? Send it to Talibon’s GAD team.">
     <div className="public-feedback">
       <div className="overview-card">
         <h2>Send a message</h2>
@@ -45,7 +55,8 @@ export function PublicFeedback() {
               <label>Email address<input id="feedback-email" name="email" type="email" autoComplete="email" required maxLength={255} placeholder="you@example.com" /></label>
             </div>
             <label>Topic
-              <select id="feedback-category" name="subject">
+              <select id="feedback-category" name="subject" value={topic}
+                onChange={event => setTopic(event.target.value as keyof typeof prompts)}>
                 <option value="Program Inquiry">Program inquiry and eligibility</option>
                 <option value="Barangay Suggestion">Barangay project suggestion</option>
                 <option value="Gender Issue Report">Community gender issue</option>
@@ -55,7 +66,7 @@ export function PublicFeedback() {
             </label>
             <label>Message
               <textarea id="feedback-message" name="message" required rows={5} maxLength={10000}
-                placeholder="What would you like the GAD team to know?" aria-describedby="message-hint"
+                placeholder={prompts[topic]} aria-describedby="message-hint"
                 onChange={e => setLength(e.target.value.length)} />
             </label>
             <div id="message-hint">At least 10 characters <span>{length.toLocaleString()} / 10,000</span></div>
@@ -68,7 +79,7 @@ export function PublicFeedback() {
         </form>
       </div>
       <aside className="overview-card">
-        <h2>GFPS focal desk</h2>
+        <h2>Other ways to reach us</h2>
         <ul>
           <li><span className="overview-icon"><MapPin size={17} aria-hidden /></span>
             <div><h3>Municipal Hall of Talibon</h3>Executive Building, Poblacion, Talibon, Bohol 6325</div></li>

@@ -13,8 +13,8 @@ export function PublicGADPlans() {
   }, []);
 
   return <PublicDirectory title={<>Approved GAD <mark>Plans</mark></>}
-    intro="Find each office’s approved activities, who they’re for, and how the GAD budget is allocated."
-    heading="Approved plans" prefix="plans" placeholder="Search activities, issues..."
+    intro="See what each office plans to do, who it will help and how much it will cost."
+    heading="Approved plans" prefix="plans" placeholder="Activity, issue or office"
     filterLabel="Office" options={<>
       <option value="">All municipal offices</option>
       {offices.map(o => <option key={o.id} value={o.id}>{o.name} ({o.code})</option>)}

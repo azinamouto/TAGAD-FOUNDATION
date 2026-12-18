@@ -9,6 +9,14 @@ const formatDate = (value: string) => new Date(value).toLocaleString('en-PH', {
   timeZone: 'Asia/Manila', dateStyle: 'medium', timeStyle: 'short',
 });
 
+function readablePeriod(period: string) {
+  const [year, part] = period.split('-');
+  if (!part) return year;
+  if (/^Q[1-4]$/.test(part)) return part + ' ' + year;
+  if (!/^(0[1-9]|1[0-2])$/.test(part)) return period;
+  return new Date(Number(year), Number(part) - 1, 1).toLocaleDateString('en-PH', { month: 'long', year: 'numeric' });
+}
+
 export function PublicPopulation() {
   const [params, setParams] = useSearchParams();
   const [reports, setReports] = useState<PopulationRelease[] | null>(null);
@@ -38,7 +46,8 @@ export function PublicPopulation() {
   const report = selected ? reports?.find(r => r.releaseId === selected) : reports?.[0];
   const periodLabel = (item: PopulationRelease) => {
     const samePeriod = reports?.filter(other => other.period === item.period) ?? [];
-    return samePeriod.length > 1 ? `${item.period} · Report ${samePeriod.length - samePeriod.indexOf(item)}` : item.period;
+    const period = readablePeriod(item.period);
+    return samePeriod.length > 1 ? `${period} · Report ${samePeriod.length - samePeriod.indexOf(item)}` : period;
   };
   const reported = report?.rows.filter(row => row.male !== null).length ?? 0;
   const partial = reported < 25;
@@ -78,13 +87,14 @@ export function PublicPopulation() {
     {!reports ? <RequestStatus failed={failed} retry={refresh} label="published reports" /> :
       !report ? <>
         <Notice icon={FileClock} title={selected ? 'This report is no longer available' : 'No population report published yet'}>
-          <p>Approved counts will appear here once published.</p>
+          <p>{selected ? 'This link may point to an older report.' : directory.length
+            ? 'You can still look up your barangay below.' : 'Check back here for the first published counts.'}</p>
           {selected && !!reports.length && <button className="overview-button public-primary"
             onClick={() => { setCode(''); setParams({}); }}>View latest report</button>}
         </Notice>
         {!reports.length && directory.length > 0 && <section className="overview-card demo-directory">
           <div className="overview-chart-heading">
-            <div><h3>All {directory.length} barangays</h3><p className="overview-data-note">No public report for this directory yet.</p></div>
+            <h3>All {directory.length} barangays</h3>
             <SearchField label="Find a barangay" placeholder="Search by name" value={query} onChange={setQuery} />
           </div>
           <ul aria-label="Barangay directory">
@@ -100,7 +110,7 @@ export function PublicPopulation() {
           </div>
           <p>Published {formatDate(report.publishedAt)}</p>
         </div>
-        {partial && <p className="demo-explainer">Totals include only published counts. “No report” means the counts are missing. A confirmed zero appears as 0.</p>}
+        {partial && <p className="demo-explainer">Only reporting barangays count toward this total. “No report” means the counts are missing. A confirmed zero appears as 0.</p>}
         <DemographicComparison key={report.releaseId + ':' + code} rows={rows} totals={totals}
           title={code ? rows[0]?.name : partial ? 'Reporting barangays' : 'Talibon population'} />
       </>}
