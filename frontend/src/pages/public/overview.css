@@ -1,4 +1,4 @@
-﻿/* Overview scope includes its existing layout chrome without changing other pages. */
+/* Shared navigation, footer and design for the public portal. */
 body:has(.tagad-overview) { background: #faf9ff; }
 body:has(.tagad-overview) #root > div { font-family: Inter, sans-serif; }
 body:has(.tagad-overview) header { background: #fff; border-color: #e9e5f7; backdrop-filter: none; padding-inline: 24px; }
@@ -9,6 +9,8 @@ body:has(.tagad-overview) header a[href='/login'] { color: #6d28d9; border: 1px 
 body:has(.tagad-overview) header a[href='/'] span:first-child { color: #4c1d95; font-weight: 600; }
 body:has(.tagad-overview) header a[href='/'] span:last-child { color: #57496e; }
 body:has(.tagad-overview) header button { color: #4c1d95; }
+body:has(.tagad-overview) header > div:nth-child(2) { background: #fff; border-color: #e9e5f7; }
+body:has(.tagad-overview) header > div:nth-child(2) a:is(:hover, [aria-current='page']) { background: #f3efff; }
 body:has(.tagad-overview) footer { margin-top: 0; background: #fff; border-color: #e9e5f7; color: #57496e; }
 body:has(.tagad-overview) footer .text-foreground { color: #3b0764; }
 body:has(.tagad-overview) footer .text-muted-foreground { color: #57496e; }

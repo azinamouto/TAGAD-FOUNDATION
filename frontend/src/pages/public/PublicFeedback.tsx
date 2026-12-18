@@ -1,182 +1,85 @@
-import React, { useState } from 'react';
+import { useState, type FormEvent } from 'react';
+import { CheckCircle2, Clock, Mail, MapPin, Phone, Send } from 'lucide-react';
 import { publicApi } from '../../api/publicApi';
+import { PublicPage } from './PublicPage';
 
-export const PublicFeedback: React.FC = () => {
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [subject, setSubject] = useState('Program Inquiry');
-  const [message, setMessage] = useState('');
-
+export function PublicFeedback() {
   const [loading, setLoading] = useState(false);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [success, setSuccess] = useState('');
+  const [error, setError] = useState('');
+  const [length, setLength] = useState(0);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!name.trim() || !email.trim() || !message.trim()) {
-      setErrorMessage('Please complete all required fields.');
-      return;
-    }
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const values = new FormData(form);
+    const field = (key: string) => String(values.get(key) ?? '').trim();
+    if (!field('name')) return setError('Enter your full name.');
+    if (field('message').length < 10) return setError('Please enter at least 10 characters in your message.');
 
+    setLoading(true);
+    setError('');
     try {
-      setLoading(true);
-      setErrorMessage(null);
-      setSuccessMessage(null);
-
-      const res = await publicApi.submitFeedback({
-        name: name.trim(),
-        email: email.trim(),
-        subject,
-        message: message.trim(),
+      const response = await publicApi.submitFeedback({
+        name: field('name'), email: field('email'), subject: field('subject'), message: field('message'),
       });
-
-      setSuccessMessage(res.message || 'Your feedback has been submitted successfully.');
-      setName('');
-      setEmail('');
-      setMessage('');
+      setSuccess(response.message || 'Your feedback has been submitted successfully.');
+      form.reset();
+      setLength(0);
     } catch (err: any) {
-      console.error('Feedback submission error:', err);
-      setErrorMessage(err?.response?.data?.error?.message || 'Failed to submit feedback. Please try again.');
+      setError(err?.response?.data?.error?.message || 'We couldn’t submit your feedback. Please try again.');
     } finally {
       setLoading(false);
     }
-  };
+  }
 
-  return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-8 py-12 space-y-12">
-      {/* Header Section */}
-      <section className="space-y-4">
-        <div className="text-xs font-semibold tracking-wider uppercase text-muted-foreground dark:text-muted-foreground">
-          Citizen Desk • Municipality of Talibon
-        </div>
-        <h1 className="text-3xl font-semibold text-foreground dark:text-foreground tracking-tight">
-          Citizen Inquiries & Feedback
-        </h1>
-        <p className="text-sm text-muted-foreground dark:text-muted-foreground max-w-2xl leading-relaxed">
-          Submit community suggestions, inquiries regarding GAD programs, or report localized gender issues to the Talibon Gender and Development Focal Point System (GFPS).
-        </p>
-      </section>
-
-      <hr className="border-border dark:border-border" />
-
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-12">
-        {/* Contact Information (1 Col) */}
-        <div className="space-y-6 text-xs text-muted-foreground dark:text-muted-foreground">
-          <div className="space-y-1">
-            <h2 className="font-semibold text-foreground dark:text-foreground text-sm">
-              GFPS Focal Desk
-            </h2>
-            <p>Municipal Hall of Talibon</p>
-            <p>Executive Building, Poblacion, Talibon, Bohol 6325</p>
-          </div>
-
-          <div className="space-y-1">
-            <span className="font-medium text-foreground dark:text-foreground block">Email</span>
-            <p>gad.talibon@gmail.com</p>
-          </div>
-
-          <div className="space-y-1">
-            <span className="font-medium text-foreground dark:text-foreground block">Telephone</span>
-            <p>(038) 515-9000</p>
-          </div>
-
-          <div className="space-y-1">
-            <span className="font-medium text-foreground dark:text-foreground block">Office Hours</span>
-            <p>Monday – Friday, 8:00 AM – 5:00 PM</p>
-          </div>
-        </div>
-
-        {/* Form (2 Cols) */}
-        <div className="md:col-span-2 space-y-6">
-          {successMessage && (
-            <div className="p-4 bg-violet-50 dark:bg-violet-950/30 border border-violet-200 dark:border-violet-800 text-violet-900 dark:text-violet-200 text-xs">
-              {successMessage}
+  return <PublicPage title={<>Citizen <mark>Feedback</mark></>}
+    intro="Ask about a program, suggest a project, or share a concern with Talibon’s GAD team.">
+    <div className="public-feedback">
+      <div className="overview-card">
+        <h2>Send a message</h2>
+        <form onSubmit={handleSubmit} onChange={() => { setError(''); setSuccess(''); }}>
+          <fieldset disabled={loading}>
+            <div className="public-contact-fields">
+              <label>Full name<input id="feedback-name" name="name" autoComplete="name" required maxLength={255} placeholder="Your full name" /></label>
+              <label>Email address<input id="feedback-email" name="email" type="email" autoComplete="email" required maxLength={255} placeholder="you@example.com" /></label>
             </div>
-          )}
-
-          {errorMessage && (
-            <div className="p-4 bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 text-rose-900 dark:text-rose-200 text-xs">
-              {errorMessage}
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit} className="space-y-5">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-1">
-                <label htmlFor="feedback-name" className="text-xs font-medium text-foreground dark:text-foreground">
-                  Full Name
-                </label>
-                <input
-                  id="feedback-name"
-                  type="text"
-                  required
-                  placeholder="e.g. Maria Santos"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="w-full px-3 py-2 text-xs bg-card dark:bg-background border border-border dark:border-border rounded text-foreground dark:text-foreground focus:outline-none focus:border-border"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label htmlFor="feedback-email" className="text-xs font-medium text-foreground dark:text-foreground">
-                  Email Address
-                </label>
-                <input
-                  id="feedback-email"
-                  type="email"
-                  required
-                  placeholder="e.g. maria@example.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="w-full px-3 py-2 text-xs bg-card dark:bg-background border border-border dark:border-border rounded text-foreground dark:text-foreground focus:outline-none focus:border-border"
-                />
-              </div>
-            </div>
-
-            <div className="space-y-1">
-              <label htmlFor="feedback-category" className="text-xs font-medium text-foreground dark:text-foreground">
-                Topic
-              </label>
-              <select
-                id="feedback-category"
-                value={subject}
-                onChange={(e) => setSubject(e.target.value)}
-                className="w-full px-3 py-2 text-xs bg-card dark:bg-background border border-border dark:border-border rounded text-foreground dark:text-foreground focus:outline-none focus:border-border"
-              >
-                <option value="Program Inquiry">Program Inquiry & Beneficiary Qualifications</option>
-                <option value="Barangay Suggestion">Barangay GAD Project Suggestion</option>
-                <option value="Gender Issue Report">Report Community Gender Issue</option>
-                <option value="Transparency Question">Budget & Transparency Question</option>
-                <option value="General Feedback">General Feedback</option>
+            <label>Topic
+              <select id="feedback-category" name="subject">
+                <option value="Program Inquiry">Program inquiry and eligibility</option>
+                <option value="Barangay Suggestion">Barangay project suggestion</option>
+                <option value="Gender Issue Report">Community gender issue</option>
+                <option value="Transparency Question">Budget and transparency</option>
+                <option value="General Feedback">General feedback</option>
               </select>
-            </div>
-
-            <div className="space-y-1">
-              <label htmlFor="feedback-message" className="text-xs font-medium text-foreground dark:text-foreground">
-                Message
-              </label>
-              <textarea
-                id="feedback-message"
-                required
-                rows={5}
-                placeholder="Enter details here..."
-                value={message}
-                onChange={(e) => setMessage(e.target.value)}
-                className="w-full px-3 py-2 text-xs bg-card dark:bg-background border border-border dark:border-border rounded text-foreground dark:text-foreground focus:outline-none focus:border-border"
-              />
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="px-5 py-2 bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-medium rounded disabled:opacity-50 transition-colors"
-            >
-              {loading ? 'Submitting...' : 'Submit Message'}
+            </label>
+            <label>Message
+              <textarea id="feedback-message" name="message" required rows={5} maxLength={10000}
+                placeholder="What would you like the GAD team to know?" aria-describedby="message-hint"
+                onChange={e => setLength(e.target.value.length)} />
+            </label>
+            <div id="message-hint">At least 10 characters <span>{length.toLocaleString()} / 10,000</span></div>
+            {error && <p role="alert">{error}</p>}
+            {success && <p role="status"><CheckCircle2 size={18} aria-hidden />{success}</p>}
+            <button type="submit" className="overview-button public-primary">
+              <Send size={16} aria-hidden />{loading ? 'Submitting…' : 'Submit message'}
             </button>
-          </form>
-        </div>
+          </fieldset>
+        </form>
       </div>
+      <aside className="overview-card">
+        <h2>GFPS focal desk</h2>
+        <ul>
+          <li><span className="overview-icon"><MapPin size={17} aria-hidden /></span>
+            <div><h3>Municipal Hall of Talibon</h3>Executive Building, Poblacion, Talibon, Bohol 6325</div></li>
+          <li><span className="overview-icon"><Mail size={17} aria-hidden /></span>
+            <div><h3>Email</h3><a href="mailto:gad.talibon@gmail.com">gad.talibon@gmail.com</a></div></li>
+          <li><span className="overview-icon"><Phone size={17} aria-hidden /></span>
+            <div><h3>Telephone</h3><a href="tel:+63385159000">(038) 515-9000</a></div></li>
+          <li><span className="overview-icon"><Clock size={17} aria-hidden /></span>
+            <div><h3>Office hours</h3>Monday – Friday, 8 AM – 5 PM</div></li>
+        </ul>
+      </aside>
     </div>
-  );
-};
-
+  </PublicPage>;
+}

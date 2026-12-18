@@ -13,7 +13,7 @@ export const PublicLayout: React.FC = () => {
     { label: 'Demographics', to: '/demographics' },
     { label: 'Programs', to: '/public-programs' },
     { label: 'Accomplishments', to: '/public-accomplishments' },
-    { label: location.pathname === '/' ? 'Approved plans' : 'Approved Plans', to: '/public-plans' },
+    { label: 'Approved plans', to: '/public-plans' },
     { label: 'Feedback', to: '/feedback' },
   ];
 
@@ -57,7 +57,7 @@ export const PublicLayout: React.FC = () => {
               to="/login"
               className="py-1.5 px-2 sm:px-3.5 text-xs font-medium text-foreground dark:text-foreground hover:text-foreground dark:hover:text-white border border-border dark:border-border hover:border-border dark:hover:border-border rounded transition-colors whitespace-nowrap"
             >
-              {location.pathname === '/' ? 'Personnel portal' : 'Personnel Portal'}
+              Personnel portal
             </Link>
 
             {/* Mobile Menu Button */}
@@ -66,6 +66,7 @@ export const PublicLayout: React.FC = () => {
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               className="lg:hidden p-1.5 text-muted-foreground dark:text-foreground hover:text-foreground transition-colors"
               aria-label="Toggle menu"
+              aria-expanded={mobileMenuOpen}
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
@@ -157,4 +158,3 @@ export const PublicLayout: React.FC = () => {
     </div>
   );
 };
-

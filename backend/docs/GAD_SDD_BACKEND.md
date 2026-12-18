@@ -70,6 +70,14 @@ The public endpoint returns active releases newest first, with a release ID, per
 
 **Unpublish** requires the same authorization, report, period, `action: "withdraw"`, `releaseId` and `confirmed: true`. It withdraws that snapshot and records an audit without deleting any counts. The public endpoint is uncached. Reloading or refreshing removes withdrawn data. A later publication gets a new release ID.
 
+### Public portal display
+
+The five public pages share Overview’s navigation and styling. On Demographics, the period and barangay selectors set the population summary and comparison. Selecting a name in the comparison shows that barangay’s distribution. **Clear selection** restores the summary. Searching or sorting the rows never recalculates a total for the search results. **Bars** uses a common count scale and **Circles** shows each row’s shares. Zero and missing totals have no shares. The GAD participants view uses separate year and barangay filters and an expandable sector breakdown.
+
+Programs, Accomplishments and Approved plans summarize all matching records, initially showing up to six collapsed entries. **Show more** adds six at a time. Searching plan activities matches whole plans. Withheld accomplishment fields stay withheld. Feedback checks the existing message length limits and retains the draft after an unsuccessful submission.
+
+Run `npm --prefix frontend run test:browser -- public-population.spec.ts public-portal.spec.ts` with Chromium or set `PLAYWRIGHT_CHANNEL=chrome`. All API calls in these tests are intercepted, including feedback submissions.
+
 ### Count semantics
 
 Use `tagad_provisional_gad_references` for eligibility, `tagad_provisional_gad_series` for office and source ownership and `tagad_provisional_gad_entries` for integer counts. The database enforces one entry per series, barangay and period. There is no dependence on household records, geographic coordinates or the general statistical catalog.

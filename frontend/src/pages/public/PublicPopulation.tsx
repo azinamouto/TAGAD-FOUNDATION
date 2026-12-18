@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { CircleCheck, FileClock, RefreshCw } from 'lucide-react';
+import { FileClock, RefreshCw } from 'lucide-react';
 import { publicApi, type PopulationRelease, type PublicPlace } from '../../api/publicApi';
-import { BarangayGraphs } from '../../components/BarangayGraphs';
-import { CountSummary } from '../../components/EmptyStatistics';
-import { Button } from '../../components/ui/button';
+import { DemographicComparison } from './DemographicComparison';
+import { Notice, RequestStatus, SearchField } from './PublicPage';
 
 const formatDate = (value: string) => new Date(value).toLocaleString('en-PH', {
   timeZone: 'Asia/Manila', dateStyle: 'medium', timeStyle: 'short',
@@ -17,6 +16,7 @@ export function PublicPopulation() {
   const [revision, setRevision] = useState(0);
   const [failed, setFailed] = useState(false);
   const [code, setCode] = useState('');
+  const [query, setQuery] = useState('');
   useEffect(() => {
     const controller = new AbortController();
     setReports(null);
@@ -42,74 +42,67 @@ export function PublicPopulation() {
   };
   const reported = report?.rows.filter(row => row.male !== null).length ?? 0;
   const partial = reported < 25;
+
   const rows = report?.rows.filter(row => !code || row.code === code).map(row => ({
-    barangayId: row.code, name: row.barangayName, male: row.male, female: row.female,
+    id: row.code, name: row.barangayName, male: row.male, female: row.female,
     total: row.male === null || row.female === null ? null : row.male + row.female,
-  })).sort((a, b) => Number(a.total === null) - Number(b.total === null)) ?? [];
+  })) ?? [];
   const totals = rows.reduce<{ male: number; female: number; total: number } | null>((sum, row) => {
     if (row.total === null || row.male === null || row.female === null) return sum;
     return { male: (sum?.male ?? 0) + row.male, female: (sum?.female ?? 0) + row.female, total: (sum?.total ?? 0) + row.total };
   }, null);
+  const refresh = () => setRevision(n => n + 1);
+  const matches = directory.filter(place => place.barangayName.toLowerCase().includes(query.trim().toLowerCase()));
 
-  return <section className="analytics-panel counts-panel public-population" aria-label="Published population counts">
-    <div className="flex flex-wrap items-center justify-between gap-2">
+  return <section aria-label="Published population counts" className="public-population-view">
+    <div className="overview-card public-filters">
       <h2>Population by barangay</h2>
-      <Button variant="outline" disabled={!reports && !failed} onClick={() => setRevision(n => n + 1)}>
-        <RefreshCw aria-hidden />Refresh
-      </Button>
+      {report && <>
+        <label>Reporting period
+          <select aria-label="Reporting period" value={report.releaseId}
+            onChange={e => { setCode(''); setParams({ release: e.target.value }); }}>
+            {reports.map(item => <option key={item.releaseId} value={item.releaseId}>{periodLabel(item)}</option>)}
+          </select>
+        </label>
+        <label>Barangay
+          <select aria-label="Barangay" value={code} onChange={e => setCode(e.target.value)}>
+            <option value="">All 25 barangays</option>
+            {report.rows.map(row => <option key={row.code} value={row.code}>{row.barangayName}</option>)}
+          </select>
+        </label>
+      </>}
+      <button className="overview-button overview-button-secondary" disabled={!reports && !failed} onClick={refresh}>
+        <RefreshCw size={16} aria-hidden />Refresh
+      </button>
     </div>
-    {failed ? <p role="alert">We couldn’t load published reports. Please refresh to try again.</p>
-      : !reports ? <p role="status">Loading published reports…</p>
-      : !report ? <><div className="grid justify-items-center gap-2 rounded-xl bg-muted px-4 py-6 text-center" role="status">
-        <FileClock className="size-10 text-primary" aria-hidden />
-        <h3 className="text-xl font-semibold">{selected ? 'This report is no longer available' : 'No population report published yet'}</h3>
-        <p className="max-w-md text-muted-foreground">Approved counts will appear here as each barangay reports.</p>
-        {selected && !!reports.length && <Button onClick={() => { setCode(''); setParams({}); }}>View latest report</Button>}
-      </div>
-      {!reports.length && directory.length > 0 && <>
-        <h3 className="font-semibold">All {directory.length} barangays</h3>
-        <ul aria-label="Barangay directory" className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-          {directory.map(place => <li key={place.code} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border p-3">
-            <span className="font-medium">{place.barangayName}</span><span className="text-sm text-muted-foreground">No public report</span>
-          </li>)}
-        </ul>
-      </>}</> : <>
-        <div className="grid min-w-0 gap-4 sm:grid-cols-2">
-          <label className="grid min-w-0 gap-1 font-medium">Reporting period
-            <select className="h-11 w-full min-w-0 rounded-lg border bg-card px-3 font-normal" aria-label="Reporting period" value={report.releaseId}
-              onChange={e => { setCode(''); setParams({ release: e.target.value }); }}>
-              {reports.map(item => <option key={item.releaseId} value={item.releaseId}>
-                {periodLabel(item)}
-              </option>)}
-            </select>
-          </label>
-          <label className="grid min-w-0 gap-1 font-medium">Barangay
-            <select className="h-11 w-full min-w-0 rounded-lg border bg-card px-3 font-normal" aria-label="Barangay" value={code} onChange={e => setCode(e.target.value)}>
-              <option value="">All 25 barangays</option>
-              {report.rows.map(row => <option key={row.code} value={row.code}>{row.barangayName}</option>)}
-            </select>
-          </label>
-        </div>
-        <p className="flex items-center gap-2 text-sm text-muted-foreground">
-          <CircleCheck className="size-5 shrink-0 text-emerald-700" aria-hidden />
-          {code ? rows[0]?.name : partial ? 'Partial report' : 'Talibon'} · {reported} of 25 barangays reported · Published {formatDate(report.publishedAt)}
-        </p>
-        {rows.length > 0 ? <>
-          {partial && <p className="rounded-lg bg-muted px-4 py-3 text-sm">
-            {code && !totals ? 'No counts published for this barangay yet.' : 'Totals include only published counts.'} “No report” means counts are missing. A recorded zero appears as 0.
-          </p>}
-          <CountSummary totals={totals} />
-          <BarangayGraphs rows={rows} publicView />
-          <div className="table-scroll" role="region" aria-label="Population table" tabIndex={0}>
-            <table className="analytics-table"><caption>Population counts for {report.period}</caption>
-              <thead><tr>{['Barangay', 'Male', 'Female', 'Total'].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
-              <tbody>{rows.map(row => <tr key={row.barangayId}><th scope="row">{row.name}</th>
-                {row.total === null ? <td colSpan={3} className="text-muted-foreground">No report</td> : <>
-                  <td>{row.male?.toLocaleString()}</td><td>{row.female?.toLocaleString()}</td><td>{row.total.toLocaleString()}</td>
-                </>}</tr>)}</tbody>
-            </table>
+    {!reports ? <RequestStatus failed={failed} retry={refresh} label="published reports" /> :
+      !report ? <>
+        <Notice icon={FileClock} title={selected ? 'This report is no longer available' : 'No population report published yet'}>
+          <p>Approved counts will appear here once published.</p>
+          {selected && !!reports.length && <button className="overview-button public-primary"
+            onClick={() => { setCode(''); setParams({}); }}>View latest report</button>}
+        </Notice>
+        {!reports.length && directory.length > 0 && <section className="overview-card demo-directory">
+          <div className="overview-chart-heading">
+            <div><h3>All {directory.length} barangays</h3><p className="overview-data-note">No public report for this directory yet.</p></div>
+            <SearchField label="Find a barangay" placeholder="Search by name" value={query} onChange={setQuery} />
           </div>
-        </> : <p role="status">Choose a barangay in this report.</p>}
+          <ul aria-label="Barangay directory">
+            {matches.map(place => <li key={place.code}>{place.barangayName}</li>)}
+          </ul>
+          {!matches.length && <p role="status">No matching barangays.</p>}
+        </section>}
+      </> : <>
+        <div className="demo-coverage">
+          <div>
+            <p><strong>{partial ? 'Partial report' : 'Talibon'}</strong> · {reported} of 25 barangays reported</p>
+            <progress max={25} value={reported} aria-label="Reporting coverage" />
+          </div>
+          <p>Published {formatDate(report.publishedAt)}</p>
+        </div>
+        {partial && <p className="demo-explainer">Totals include only published counts. “No report” means the counts are missing. A confirmed zero appears as 0.</p>}
+        <DemographicComparison key={report.releaseId + ':' + code} rows={rows} totals={totals}
+          title={code ? rows[0]?.name : partial ? 'Reporting barangays' : 'Talibon population'} />
       </>}
   </section>;
 }
