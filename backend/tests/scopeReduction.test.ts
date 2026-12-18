@@ -159,7 +159,10 @@ test('strict report reads cannot return fallback fixtures, even on a query failu
 test('report controllers propagate actor and export incomplete plans without invented content', async () => {
   mock.method(GADPlanService, 'getGADPlans', async (_params: any, user: any, options: any) => {
     assert.deepEqual(user, actor); assert.equal(options?.strict, true);
-    return { plans: [{ items: [], totalBudget: 123, status: 'DRAFT', office: { name: 'Fixture Office' } }], items: [] } as any;
+    return { plans: [
+      { items: [], totalBudget: 2000, gadBudget: 123, status: 'DRAFT', office: { name: 'Fixture Office' } },
+      { items: [], totalBudget: 123, status: 'DRAFT', office: { name: 'Unconfigured' } },
+    ], items: [] } as any;
   });
   mock.method(AccomplishmentService, 'getAccomplishments', async (_params: any, user: any, options: any) => {
     assert.deepEqual(user, actor); assert.equal(options?.strict, true); return [];
@@ -179,6 +182,7 @@ test('report controllers propagate actor and export incomplete plans without inv
         for (const column of [2, 3, 5, 6, 7, 10]) assert.equal(row.getCell(column).value, null);
         assert.equal(row.getCell(4).value, 'No activity items recorded');
         assert.equal(row.getCell(9).value, 123);
+        assert.equal(book.worksheets[0].getRow(4).getCell(9).value, null);
         assert.equal(row.getCell(11).value, 'DRAFT');
       }
     }

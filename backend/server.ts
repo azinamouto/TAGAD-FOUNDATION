@@ -65,7 +65,7 @@ async function startServer() {
     }
   }
 
-  httpServer.listen(PORT, "0.0.0.0", () => {
+  httpServer.listen(PORT, process.env.HOST || (process.env.NODE_ENV === 'production' ? '0.0.0.0' : '127.0.0.1'), () => {
     logger.info('TAGAD_BACKEND_SERVER_STARTED', {
       port: PORT,
       url: `http://localhost:${PORT}`,

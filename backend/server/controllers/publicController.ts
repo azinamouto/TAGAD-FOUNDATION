@@ -69,7 +69,7 @@ export const getPublicGADPlans = async (req: Request, res: Response) => {
 export const getPublicOffices = async (req: Request, res: Response) => {
   try {
     const offices = await OfficeService.getOffices(true);
-    return sendSuccess(res, offices);
+    return sendSuccess(res, offices.map(({ id, code, name }) => ({ id, code, officeName: name })));
   } catch (error: any) {
     return sendError(res, error, error.statusCode || 500);
   }
@@ -108,7 +108,12 @@ export const getPublicDatasets = async (req: Request, res: Response) => {
       search: search as string | undefined,
     };
     const result = await StatisticalDatasetService.listDatasets(filter);
-    return sendSuccess(res, result.datasets, { pagination: result.pagination });
+    const datasets = result.datasets.map(d => ({
+      datasetCode: d.datasetCode, title: d.name, reportingYear: d.reportingYear,
+      reportingPeriod: d.reportingPeriod, geographicLevel: d.geographicLevel,
+      sourceAgency: d.sourceAgency, publicationStatus: d.publicationStatus,
+    }));
+    return sendSuccess(res, datasets, { pagination: result.pagination });
   } catch (error: any) {
     return sendError(res, error, error.statusCode || 500);
   }

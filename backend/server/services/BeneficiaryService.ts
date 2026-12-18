@@ -1,4 +1,6 @@
-import prisma, { isDatabaseConnected } from '../lib/prisma';
+import { requireTestFixtures } from '../lib/prisma';
+import { currentDirectory } from '../lib/talibonRoster';
+import prisma, { usePersistentStorage } from '../lib/prisma';
 import { Sex, Role } from '@prisma/client';
 import { AppError, NotFoundError, OfficeScopeError, ForbiddenError, ValidationError } from '../lib/errors';
 import { AuditService } from './AuditService';
@@ -7,7 +9,7 @@ import { Request } from 'express';
 export const MEMORY_BENEFICIARIES: any[] = [];
 
 export class BeneficiaryService {
-  private static readOffice(actor?: { id: string; role: Role; officeId: string | null }): string | null {
+  private static readOffice(actor?: { id: string; role: Role; officeId: string | null; barangayId?: string | null }): string | null {
     if (!actor) throw new ForbiddenError('Authentication required to read beneficiaries');
     if (actor.role !== Role.ENCODER) return null;
     if (!actor.officeId) throw new OfficeScopeError('Encoder has no assigned office');
@@ -27,7 +29,7 @@ export class BeneficiaryService {
       year?: number;
       isArchived?: boolean;
     },
-    actorUser?: { id: string; role: Role; officeId: string | null },
+    actorUser?: { id: string; role: Role; officeId: string | null; barangayId?: string | null },
     options: { strict?: boolean } = {}
   ) {
     const officeScope = this.readOffice(actorUser);
@@ -37,13 +39,17 @@ export class BeneficiaryService {
       }
       params = { ...params, officeId: officeScope };
     }
+    if (actorUser?.role === Role.ENCODER && actorUser.barangayId) {
+      if (params.barangayId && params.barangayId !== actorUser.barangayId) throw new OfficeScopeError('Barangay outside your assignment');
+      params = { ...params, barangayId: actorUser.barangayId };
+    }
     const page = Number(params.page) || 1;
     const limit = Number(params.limit) || 10;
     const skip = (page - 1) * limit;
 
-    if (!isDatabaseConnected()) {
+    if (!usePersistentStorage()) {
       if (options.strict) throw new AppError('Registry source unavailable', 503, 'DATA_UNAVAILABLE');
-      let filtered = [...MEMORY_BENEFICIARIES];
+      let filtered = MEMORY_BENEFICIARIES.filter(b => !params.barangayId || b.barangayId === params.barangayId);
       if (params.isArchived !== undefined) {
         filtered = filtered.filter((b) => b.isArchived === params.isArchived);
       }
@@ -85,7 +91,7 @@ export class BeneficiaryService {
       where.barangayId = params.barangayId;
     } else if (params.barangay) {
       where.barangay = {
-        OR: [{ name: params.barangay }, { code: params.barangay }, { id: params.barangay }],
+        OR: [{ name: params.barangay }, { code: params.barangay }],
       };
     }
 
@@ -131,7 +137,6 @@ export class BeneficiaryService {
         ...b,
         barangay: b.barangay.name,
         office: b.office?.code || b.office?.name || '',
-        program: 'General GAD',
         dateEncoded: b.createdAt,
         encodedBy: b.encodedBy?.fullName || 'System',
       }));
@@ -146,8 +151,9 @@ export class BeneficiaryService {
         },
       };
     } catch {
+      requireTestFixtures();
       if (options.strict) throw new AppError('Registry source unavailable', 503, 'DATA_UNAVAILABLE');
-      let filtered = [...MEMORY_BENEFICIARIES];
+      let filtered = MEMORY_BENEFICIARIES.filter(b => !params.barangayId || b.barangayId === params.barangayId);
       if (params.isArchived !== undefined) {
         filtered = filtered.filter((b) => b.isArchived === params.isArchived);
       }
@@ -180,11 +186,11 @@ export class BeneficiaryService {
 
   public static async getBeneficiaryById(
     id: string,
-    actorUser?: { id: string; role: Role; officeId: string | null }
+    actorUser?: { id: string; role: Role; officeId: string | null; barangayId?: string | null }
   ) {
     const officeScope = this.readOffice(actorUser);
-    if (!isDatabaseConnected()) {
-      const ben = MEMORY_BENEFICIARIES.find((b) => b.id === id && (!officeScope || b.officeId === officeScope));
+    if (!usePersistentStorage()) {
+      const ben = MEMORY_BENEFICIARIES.find((b) => b.id === id && (!officeScope || (b.officeId === officeScope && (!actorUser?.barangayId || b.barangayId === actorUser.barangayId))));
       if (!ben) throw new NotFoundError('Beneficiary');
       return ben;
     }
@@ -195,12 +201,12 @@ export class BeneficiaryService {
         include: {
           barangay: true,
           office: true,
-          household: true,
+          household: !officeScope,
           encodedBy: { select: { id: true, fullName: true, email: true } },
         },
       });
 
-      if (!beneficiary || (officeScope && beneficiary.officeId !== officeScope)) {
+      if (!beneficiary || (officeScope && (beneficiary.officeId !== officeScope || (actorUser?.barangayId && beneficiary.barangayId !== actorUser.barangayId)))) {
         throw new NotFoundError('Beneficiary');
       }
 
@@ -212,7 +218,8 @@ export class BeneficiaryService {
       };
     } catch (err: any) {
       if (err instanceof NotFoundError) throw err;
-      const ben = MEMORY_BENEFICIARIES.find((b) => b.id === id && (!officeScope || b.officeId === officeScope));
+      requireTestFixtures();
+      const ben = MEMORY_BENEFICIARIES.find((b) => b.id === id && (!officeScope || (b.officeId === officeScope && (!actorUser?.barangayId || b.barangayId === actorUser.barangayId))));
       if (!ben) throw new NotFoundError('Beneficiary');
       return ben;
     }
@@ -220,16 +227,17 @@ export class BeneficiaryService {
 
   public static async createBeneficiary(
     data: any,
-    actorUser: { id: string; role: Role; officeId: string | null },
+    actorUser: { id: string; role: Role; officeId: string | null; barangayId?: string | null },
     req?: Request
   ) {
+    this.readOffice(actorUser);
     let effectiveOfficeId = data.officeId;
 
     if (actorUser.role === Role.ENCODER) {
       effectiveOfficeId = actorUser.officeId;
     }
 
-    if (!isDatabaseConnected()) {
+    if (!usePersistentStorage()) {
       const created = {
         id: `ben-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
         firstName: data.firstName.trim(),
@@ -265,7 +273,7 @@ export class BeneficiaryService {
 
     if (!effectiveOfficeId && data.office) {
       const foundOffice = await prisma.office.findFirst({
-        where: { OR: [{ code: data.office }, { name: data.office }] },
+        where: { isActive: true, OR: [{ code: data.office }, { name: data.office }] },
       });
       if (!foundOffice) throw new ValidationError('Select an existing office. The supplied office was not found.');
       effectiveOfficeId = foundOffice.id;
@@ -283,7 +291,13 @@ export class BeneficiaryService {
       throw new ValidationError('Select an existing barangay. The supplied barangay was not found.');
     }
 
+    if (actorUser.role === Role.ENCODER && actorUser.barangayId && resolvedBarangayId !== actorUser.barangayId) {
+      throw new OfficeScopeError('Barangay outside your assignment');
+    }
     const beneficiary = await prisma.$transaction(async (tx) => {
+      if (data.householdId && !await tx.household.findFirst({ where: { id: data.householdId, barangayId: resolvedBarangayId }, select: { id: true } })) {
+        throw new ValidationError('Select a household belonging to this barangay.');
+      }
       const created = await tx.beneficiary.create({
         data: {
           firstName: data.firstName.trim(),
@@ -336,14 +350,14 @@ export class BeneficiaryService {
   public static async updateBeneficiary(
     id: string,
     data: any,
-    actorUser: { id: string; role: Role; officeId: string | null },
+    actorUser: { id: string; role: Role; officeId: string | null; barangayId?: string | null },
     req?: Request
   ) {
-    if (!isDatabaseConnected()) {
+    if (!usePersistentStorage()) {
       const idx = MEMORY_BENEFICIARIES.findIndex((b) => b.id === id);
       if (idx === -1) throw new NotFoundError('Beneficiary');
       const existing = MEMORY_BENEFICIARIES[idx];
-      if (actorUser.role === Role.ENCODER && existing.officeId && existing.officeId !== actorUser.officeId) {
+      if (actorUser.role === Role.ENCODER && (!actorUser.officeId || existing.officeId !== actorUser.officeId || (actorUser.barangayId && existing.barangayId !== actorUser.barangayId))) {
         throw new OfficeScopeError('Encoders cannot modify beneficiaries encoded under other offices');
       }
       MEMORY_BENEFICIARIES[idx] = { ...existing, ...data };
@@ -367,7 +381,7 @@ export class BeneficiaryService {
     }
 
     // Encoder office scoping verification
-    if (actorUser.role === Role.ENCODER && existing.officeId && existing.officeId !== actorUser.officeId) {
+    if (actorUser.role === Role.ENCODER && (!actorUser.officeId || existing.officeId !== actorUser.officeId || (actorUser.barangayId && existing.barangayId !== actorUser.barangayId))) {
       throw new OfficeScopeError('Encoders cannot modify beneficiaries encoded under other offices');
     }
 
@@ -389,16 +403,28 @@ export class BeneficiaryService {
       const foundBrgy = await prisma.barangay.findFirst({
         where: { OR: [{ name: data.barangay }, { code: data.barangay }] },
       });
-      if (foundBrgy) updateData.barangayId = foundBrgy.id;
+      if (!foundBrgy) throw new ValidationError('Select an existing barangay');
+      updateData.barangayId = foundBrgy.id;
     }
 
-    if (actorUser.role === Role.ADMIN && data.officeId !== undefined) {
+    if (actorUser.role === Role.ENCODER && actorUser.barangayId && updateData.barangayId && updateData.barangayId !== actorUser.barangayId) {
+      throw new OfficeScopeError('Barangay outside your assignment');
+    }
+    if (actorUser.role !== Role.ENCODER && data.officeId !== undefined) {
       updateData.officeId = data.officeId;
+    } else if (actorUser.role !== Role.ENCODER && data.office) {
+      const office = await prisma.office.findFirst({ where: { isActive: true, OR: [{ code: data.office }, { name: data.office }] } });
+      if (!office) throw new ValidationError('Select an active office.');
+      updateData.officeId = office.id;
     }
 
     const updated = await prisma.$transaction(async (tx) => {
+      const householdId = data.householdId === undefined ? existing.householdId : data.householdId;
+      if (householdId && !await tx.household.findFirst({ where: { id: householdId, barangayId: updateData.barangayId ?? existing.barangayId }, select: { id: true } })) {
+        throw new ValidationError('Select a household belonging to this barangay.');
+      }
       const ben = await tx.beneficiary.update({
-        where: { id },
+        where: { id, officeId: existing.officeId, barangayId: existing.barangayId },
         data: updateData,
         include: { barangay: true, office: true },
       });
@@ -426,14 +452,14 @@ export class BeneficiaryService {
 
   public static async archiveBeneficiary(
     id: string,
-    actorUser: { id: string; role: Role; officeId: string | null },
+    actorUser: { id: string; role: Role; officeId: string | null; barangayId?: string | null },
     req?: Request
   ) {
-    if (!isDatabaseConnected()) {
+    if (!usePersistentStorage()) {
       const idx = MEMORY_BENEFICIARIES.findIndex((b) => b.id === id);
       if (idx === -1) throw new NotFoundError('Beneficiary');
       const existing = MEMORY_BENEFICIARIES[idx];
-      if (actorUser.role === Role.ENCODER && existing.officeId && existing.officeId !== actorUser.officeId) {
+      if (actorUser.role === Role.ENCODER && (!actorUser.officeId || existing.officeId !== actorUser.officeId || (actorUser.barangayId && existing.barangayId !== actorUser.barangayId))) {
         throw new OfficeScopeError('Encoders cannot archive beneficiaries under other offices');
       }
       MEMORY_BENEFICIARIES[idx].isArchived = true;
@@ -452,13 +478,13 @@ export class BeneficiaryService {
       throw new NotFoundError('Beneficiary');
     }
 
-    if (actorUser.role === Role.ENCODER && existing.officeId && existing.officeId !== actorUser.officeId) {
+    if (actorUser.role === Role.ENCODER && (!actorUser.officeId || existing.officeId !== actorUser.officeId || (actorUser.barangayId && existing.barangayId !== actorUser.barangayId))) {
       throw new OfficeScopeError('Encoders cannot archive beneficiaries under other offices');
     }
 
     await prisma.$transaction(async (tx) => {
       await tx.beneficiary.update({
-        where: { id },
+        where: { id, officeId: existing.officeId, barangayId: existing.barangayId },
         data: { isArchived: true },
       });
 
@@ -478,7 +504,7 @@ export class BeneficiaryService {
    * Strictly aggregated demographic metrics for public consumption with ZERO PII
    */
   public static async getDemographicsAggregates(params?: { year?: number; barangayId?: string }) {
-    if (!isDatabaseConnected()) {
+    if (!usePersistentStorage()) {
       throw new AppError('Demographic data unavailable', 503, 'DATA_UNAVAILABLE');
     }
 
@@ -510,13 +536,13 @@ export class BeneficiaryService {
             where,
             _count: { id: true },
           }),
-          prisma.barangay.findMany({ select: { id: true, name: true } }),
+          prisma.barangay.findMany({ select: { id: true, name: true, code: true } }),
         ]);
 
       const brgyMap = new Map(barangays.map((b) => [b.id, b.name]));
       const byBarangayMap: Record<string, { barangay: string; male: number; female: number; total: number }> = {};
 
-      barangays.forEach((b) => {
+      currentDirectory(barangays).forEach((b) => {
         byBarangayMap[b.id] = { barangay: b.name, male: 0, female: 0, total: 0 };
       });
 

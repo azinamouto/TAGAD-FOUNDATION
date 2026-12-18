@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import express from 'express';
 import prisma, { testDatabaseConnection } from '../server/lib/prisma';
-import adminRoutes from '../server/routes/admin';
+// Exercise the retired module in isolation. The TAGAD app no longer mounts it.
+import searchRoutes from '../server/routes/admin/statisticalSearch';
+import { requireAuth } from '../server/middleware/authMiddleware';
 import { signAccessToken } from '../server/lib/jwt';
 import { CBMS_SOURCE_ROWS } from '../server/data/cbmsSourceRows';
 
@@ -26,7 +28,7 @@ await prisma.statisticalObservation.createMany({ data: [
   { datasetId: own.id, tableDefinitionId: table.id, period: '2094', numericValue: 999999, dimensions: { category: 'SUPPRESSED_ONLY' }, suppressionStatus: 'SUPPRESSED', unit: 'persons' },
   { datasetId: own.id, tableDefinitionId: table.id, period: '2094', numericValue: 20, dimensions: { category: 'RATE_ONLY' }, suppressionStatus: 'NONE', unit: 'percent' },
 ] });
-const app = express(); app.use('/api/admin', adminRoutes);
+const app = express(); app.use('/api/admin/statistical-search', requireAuth, searchRoutes);
 const server = app.listen(0, '127.0.0.1'); await new Promise<void>(resolve => server.once('listening', resolve));
 const base = `http://127.0.0.1:${(server.address() as any).port}/api/admin/statistical-search`;
 async function get(user: any, path: string) {

@@ -11,7 +11,7 @@ const router = Router();
 router.post('/discover-schema', IngestionController.discoverSchema);
 
 // Phase 2 Step A: CSV Dry-run validation and row-level preview
-router.post('/preview', validate(csvPreviewSchema), IngestionController.previewData);
+router.post('/preview', requireRole(Role.ADMIN, Role.ENCODER), validate(csvPreviewSchema), IngestionController.previewData);
 
 // Phase 2 Step B: Transactional CSV Ingestion execution
 router.post(

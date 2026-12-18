@@ -9,8 +9,11 @@ function visibility(actor: ActorContext) {
   if (!actor?.id) throw new ForbiddenError('Authentication required');
   if (['ADMIN', 'SUPER_ADMIN'].includes(actor.role)) return Prisma.sql`TRUE`;
   if (actor.role === 'VIEWER') return Prisma.sql`d.publication_status = 'PUBLISHED'`;
-  if (actor.role === 'ENCODER') return Prisma.sql`(d.publication_status = 'PUBLISHED' OR d.imported_by_id::text = ${actor.id}
-    ${actor.officeId ? Prisma.sql`OR u.office_id::text = ${actor.officeId}` : Prisma.empty})`;
+  if (actor.role === 'ENCODER') {
+    const barangay = actor.barangayId ? Prisma.sql`o.barangay_id = ${actor.barangayId}::uuid AND` : Prisma.empty;
+    return Prisma.sql`${barangay} (d.publication_status = 'PUBLISHED' OR d.imported_by_id::text = ${actor.id}
+      ${actor.officeId ? Prisma.sql`OR u.office_id::text = ${actor.officeId}` : Prisma.empty})`;
+  }
   throw new ForbiddenError('Unrecognized role');
 }
 

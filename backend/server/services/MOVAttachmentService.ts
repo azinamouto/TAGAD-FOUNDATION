@@ -12,7 +12,7 @@
  *   to accomplishments owned by their assigned office.
  */
 
-import prisma, { isDatabaseConnected } from '../lib/prisma';
+import prisma, { usePersistentStorage } from '../lib/prisma';
 import { supabaseAdmin, isSupabaseConfigured } from '../lib/supabase';
 import { Role } from '@prisma/client';
 import {
@@ -132,7 +132,7 @@ export class MOVAttachmentService {
     }
 
     // 6. Record in database atomically with audit log
-    if (!isDatabaseConnected()) {
+    if (!usePersistentStorage()) {
       // In-memory path for testing without a real database
       const attachment: MOVUploadResult = {
         id: `mov-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
@@ -219,7 +219,7 @@ export class MOVAttachmentService {
       accomplishmentId: string;
     } | null = null;
 
-    if (isDatabaseConnected()) {
+    if (usePersistentStorage()) {
       attachment = await prisma.mOVAttachment.findUnique({
         where: { id: attachmentId },
         select: {
@@ -272,7 +272,7 @@ export class MOVAttachmentService {
   ): Promise<Array<{ id: string; fileName: string; fileType: string; fileSizeBytes: number; uploadedAt: string }>> {
     await this.assertAccomplishmentAccess(accomplishmentId, actor, 'read');
 
-    if (!isDatabaseConnected()) {
+    if (!usePersistentStorage()) {
       return [];
     }
 
@@ -304,7 +304,7 @@ export class MOVAttachmentService {
     actor: { id: string; role: Role; officeId: string | null },
     mode: 'read' | 'write'
   ): Promise<void> {
-    if (!isDatabaseConnected()) {
+    if (!usePersistentStorage()) {
       throw new AppError('Cannot verify attachment access while database is unavailable', 503, 'SCOPE_UNAVAILABLE');
     }
 

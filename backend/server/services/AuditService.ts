@@ -1,6 +1,6 @@
 import type { Prisma } from '@prisma/client';
 import { AppError } from '../lib/errors';
-import prisma, { isDatabaseConnected } from '../lib/prisma';
+import prisma, { isDatabaseConnected, usePersistentStorage } from '../lib/prisma';
 import { Request } from 'express';
 
 export interface AuditLogParams {
@@ -16,27 +16,28 @@ export interface AuditLogParams {
 const MEMORY_AUDIT_LOGS: any[] = [];
 
 export class AuditService {
-  public static async logActionTx(tx: Prisma.TransactionClient | null, params: AuditLogParams) {
+  public static auditData(params: AuditLogParams) {
     const ipAddress = params.req
       ? params.req.ip || params.req.socket?.remoteAddress || null
       : null;
 
     const userAgent = params.req ? (params.req.headers['user-agent'] as string) || null : null;
 
+    return {
+      userId: params.userId || null,
+      action: params.action,
+      entityType: params.entityType,
+      entityId: params.entityId || null,
+      beforeState: params.beforeState ? JSON.parse(JSON.stringify(params.beforeState)) : null,
+      afterState: params.afterState ? JSON.parse(JSON.stringify(params.afterState)) : null,
+      ipAddress: ipAddress ? String(ipAddress).slice(0, 45) : null,
+      userAgent: userAgent ? String(userAgent).slice(0, 255) : null,
+    };
+  }
+
+  public static async logActionTx(tx: Prisma.TransactionClient | null, params: AuditLogParams) {
     if (tx) {
-      // Direct write within transaction context: failures propagate to rollback the transaction
-      await tx.auditLog.create({
-        data: {
-          userId: params.userId || null,
-          action: params.action,
-          entityType: params.entityType,
-          entityId: params.entityId || null,
-          beforeState: params.beforeState ? JSON.parse(JSON.stringify(params.beforeState)) : null,
-          afterState: params.afterState ? JSON.parse(JSON.stringify(params.afterState)) : null,
-          ipAddress: ipAddress ? String(ipAddress).slice(0, 45) : null,
-          userAgent: userAgent ? String(userAgent).slice(0, 255) : null,
-        },
-      });
+      await tx.auditLog.create({ data: this.auditData(params) });
       return;
     }
 
@@ -53,7 +54,7 @@ export class AuditService {
     const userAgent = params.req ? (params.req.headers['user-agent'] as string) || null : null;
 
     if (!isDatabaseConnected()) {
-      if (process.env.NODE_ENV === 'production') {
+      if (!process.env.NODE_TEST_CONTEXT || process.env.NODE_ENV === 'production') {
         throw new AppError('Audit storage unavailable', 503, 'AUDIT_UNAVAILABLE');
       }
       MEMORY_AUDIT_LOGS.unshift({
@@ -96,7 +97,7 @@ export class AuditService {
     const page = params.page || 1;
     const limit = params.limit || 20;
 
-    if (!isDatabaseConnected()) {
+    if (!usePersistentStorage()) {
       let filtered = [...MEMORY_AUDIT_LOGS];
       if (params.userId) filtered = filtered.filter((l) => l.userId === params.userId);
       if (params.action) filtered = filtered.filter((l) => l.action.toLowerCase().includes(params.action!.toLowerCase()));

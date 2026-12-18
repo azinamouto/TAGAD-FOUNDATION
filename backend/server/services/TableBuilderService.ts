@@ -1,7 +1,8 @@
 import { statisticalDataStatus } from '../lib/statisticalDataStatus';
 import { ObservationService } from './ObservationService';
-import prisma, { isDatabaseConnected } from '../lib/prisma';
+import prisma, { usePersistentStorage } from '../lib/prisma';
 import {
+  type Prisma,
   StatisticalTableClassification,
   StatisticalVerificationStatus,
   StatisticalPublicationStatus,
@@ -19,6 +20,7 @@ import { Request } from 'express';
 import { v4 as uuidv4 } from 'uuid';
 
 export interface ActorContext {
+  barangayId?: string | null;
   id: string;
   email?: string;
   fullName?: string;
@@ -246,8 +248,11 @@ export class TableBuilderService {
     const limit = Math.max(1, Math.min(100, filter.limit || 20));
     const skip = (page - 1) * limit;
 
-    if (isDatabaseConnected()) {
-      const where: any = {};
+    if (usePersistentStorage()) {
+      // Preserve custom tables and existing records, but retire the source register from discovery.
+      const where: Prisma.StatisticalTableDefinitionWhereInput = {
+        NOT: { isSystemTable: true, tableCode: { in: STATISTICAL_69_TABLE_CATALOG.map(item => item.tableCode) } },
+      };
 
       if (filter.domain) {
         where.domain = { contains: filter.domain, mode: 'insensitive' };
@@ -311,7 +316,7 @@ export class TableBuilderService {
         isSystemTable: t.isSystemTable,
         isArchived: t.isArchived,
         verificationStatus: t.verificationStatus,
-        ...statisticalDataStatus(t, isDatabaseConnected()),
+        ...statisticalDataStatus(t, usePersistentStorage()),
         dimensionCount: t.dimensionBindings.length,
         indicatorCount: t.indicators.length,
         dimensionBindings: t.dimensionBindings,
@@ -375,7 +380,7 @@ export class TableBuilderService {
 
       return {
         ...t,
-        ...statisticalDataStatus(t, isDatabaseConnected()),
+        ...statisticalDataStatus(t, usePersistentStorage()),
         dimensionCount: boundDims.length,
         indicatorCount: indicators.length,
         dimensionBindings: boundDims,
@@ -398,7 +403,7 @@ export class TableBuilderService {
    * Retrieves single table definition with bound dimensions and indicators.
    */
   public static async getTableById(id: string, actor?: ActorContext) {
-    if (isDatabaseConnected()) {
+    if (usePersistentStorage()) {
       // Polymorphic search: by id (UUID), tableCode, or tableNumber if integer
       const isNum = /^\d+$/.test(id);
       const whereClause = isNum
@@ -429,7 +434,7 @@ export class TableBuilderService {
 
       return {
         ...table,
-        ...statisticalDataStatus(table, isDatabaseConnected()),
+        ...statisticalDataStatus(table, usePersistentStorage()),
       };
     }
 
@@ -457,7 +462,7 @@ export class TableBuilderService {
 
     return {
       ...table,
-      ...statisticalDataStatus(table, isDatabaseConnected()),
+      ...statisticalDataStatus(table, usePersistentStorage()),
       dimensionBindings: boundDims,
       indicators,
     };
@@ -484,7 +489,7 @@ export class TableBuilderService {
     let tableCode = params.tableCode ? params.tableCode.trim().toUpperCase() : '';
     let tableNumber = 100;
 
-    if (isDatabaseConnected()) {
+    if (usePersistentStorage()) {
       const highestTable = await prisma.statisticalTableDefinition.findFirst({
         orderBy: { tableNumber: 'desc' },
       });
@@ -651,6 +656,7 @@ export class TableBuilderService {
       throw new NotFoundError(`Statistical Table '${id}'`);
     }
 
+    if (table.isSystemTable && params.isArchived === true) throw new ForbiddenError('System tables cannot be archived.');
     // Protect system table identity: tableNumber and tableCode can never be changed
     const updateData: any = {};
     if (params.title !== undefined) updateData.title = params.title.trim();
@@ -665,7 +671,7 @@ export class TableBuilderService {
     if (params.verificationStatus !== undefined) updateData.verificationStatus = params.verificationStatus;
     if (params.isArchived !== undefined) updateData.isArchived = params.isArchived;
 
-    if (isDatabaseConnected()) {
+    if (usePersistentStorage()) {
       const updated = await prisma.$transaction(async (tx) => {
         const res = await tx.statisticalTableDefinition.update({
           where: { id: table.id },
@@ -735,7 +741,7 @@ export class TableBuilderService {
       throw new ForbiddenError('System CBMS tables cannot be deleted.');
     }
 
-    if (isDatabaseConnected()) {
+    if (usePersistentStorage()) {
       // Check if referenced by statistical observations
       const observationCount = await prisma.statisticalObservation.count({
         where: { tableDefinitionId: table.id },
@@ -848,7 +854,7 @@ export class TableBuilderService {
     const dimension = await this.getDimensionById(params.dimensionId);
     if (!dimension) throw new NotFoundError(`Statistical Dimension '${params.dimensionId}'`);
 
-    if (isDatabaseConnected()) {
+    if (usePersistentStorage()) {
       const existing = await prisma.tableDimensionBinding.findUnique({
         where: {
           tableDefinitionId_dimensionId: {
@@ -961,7 +967,7 @@ export class TableBuilderService {
     const dimension = await this.getDimensionById(dimensionId);
     if (!dimension) throw new NotFoundError(`Statistical Dimension '${dimensionId}'`);
 
-    if (isDatabaseConnected()) {
+    if (usePersistentStorage()) {
       const officialObservation = await prisma.statisticalObservation.findFirst({
         where: {
           tableDefinitionId: table.id,
@@ -1068,7 +1074,7 @@ export class TableBuilderService {
       throw new ValidationError('Duplicate dimension IDs in reorder request');
     }
 
-    if (isDatabaseConnected()) {
+    if (usePersistentStorage()) {
       const currentBindings = await prisma.tableDimensionBinding.findMany({
         where: { tableDefinitionId: table.id },
       });
@@ -1134,7 +1140,7 @@ export class TableBuilderService {
    * Retrieves single dimension by ID or Code.
    */
   public static async getDimensionById(idOrCode: string) {
-    if (isDatabaseConnected()) {
+    if (usePersistentStorage()) {
       const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(idOrCode);
       const whereClause = isUuid ? { id: idOrCode } : { dimensionCode: idOrCode.toUpperCase() };
 
@@ -1168,7 +1174,7 @@ export class TableBuilderService {
     if (!dimensionCode) throw new ValidationError('Dimension code is required');
     if (!name) throw new ValidationError('Dimension name is required');
 
-    if (isDatabaseConnected()) {
+    if (usePersistentStorage()) {
       const existing = await prisma.statisticalDimension.findUnique({
         where: { dimensionCode },
       });
@@ -1242,7 +1248,7 @@ export class TableBuilderService {
     search?: string;
     verificationStatus?: StatisticalVerificationStatus;
   } = {}) {
-    if (isDatabaseConnected()) {
+    if (usePersistentStorage()) {
       const where: any = {};
       if (query.verificationStatus) {
         where.verificationStatus = query.verificationStatus;
@@ -1303,7 +1309,7 @@ export class TableBuilderService {
     if (!name) throw new ValidationError('Indicator name is required');
     if (!title) throw new ValidationError('Indicator title is required');
 
-    if (isDatabaseConnected()) {
+    if (usePersistentStorage()) {
       const existing = await prisma.statisticalIndicator.findUnique({
         where: { indicatorCode },
       });
@@ -1392,7 +1398,7 @@ export class TableBuilderService {
       throw new ForbiddenError('Only ADMIN or SUPER_ADMIN may update indicators');
     }
 
-    if (isDatabaseConnected()) {
+    if (usePersistentStorage()) {
       const ind = await prisma.statisticalIndicator.findUnique({
         where: { id: indicatorId },
       });
@@ -1468,7 +1474,7 @@ export class TableBuilderService {
       throw new ForbiddenError('Only ADMIN or SUPER_ADMIN may delete indicators');
     }
 
-    if (isDatabaseConnected()) {
+    if (usePersistentStorage()) {
       const ind = await prisma.statisticalIndicator.findUnique({
         where: { id: indicatorId },
       });

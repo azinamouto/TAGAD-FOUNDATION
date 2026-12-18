@@ -1,16 +1,13 @@
 import { Router } from 'express';
-import { getUsers, createUser, updateUser, deleteUser } from '../controllers/admin/userController';
-import { requireAuth, requireRole } from '../middleware/authMiddleware';
-import { validate } from '../middleware/validate';
-import { uuidParamSchema } from '../validation/schemas';
-import { Role } from '@prisma/client';
+import { requireAuth } from '../middleware/authMiddleware';
+import users from './admin/users';
 
+// Legacy form sends the display name as "name" and the office as a code.
 const router = Router();
-
-router.use(requireAuth, requireRole(Role.ADMIN));
-router.get('/', getUsers);
-router.post('/', createUser);
-router.put('/:id', validate(uuidParamSchema, 'params'), updateUser);
-router.delete('/:id', validate(uuidParamSchema, 'params'), deleteUser);
-
+router.use(requireAuth, (req, _res, next) => {
+  if (req.body && typeof req.body === 'object' && req.body.name !== undefined) {
+    req.body.fullName ??= req.body.name;
+  }
+  next();
+}, users);
 export default router;

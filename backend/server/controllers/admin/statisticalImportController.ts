@@ -15,6 +15,7 @@ export class StatisticalImportController {
             email: req.user.email,
             role: req.user.role as any,
             officeId: req.user.officeId,
+            barangayId: req.user.barangayId,
           }
         : undefined;
 
@@ -40,6 +41,7 @@ export class StatisticalImportController {
         email: req.user.email,
         role: req.user.role as any,
         officeId: req.user.officeId,
+        barangayId: req.user.barangayId,
       };
 
       const { csvContent, filename, datasetId, tableId, ingestionMode, mapping, duplicateStrategy } = req.body;
@@ -65,6 +67,7 @@ export class StatisticalImportController {
         email: req.user.email,
         role: req.user.role as any,
         officeId: req.user.officeId,
+        barangayId: req.user.barangayId,
       };
 
       const {

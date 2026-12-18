@@ -2,13 +2,15 @@ import './testEnvironment';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
-import adminRoutes from '../server/routes/admin';
+// Exercise the retired module in isolation. The TAGAD app no longer mounts it.
+import searchRoutes from '../server/routes/admin/statisticalSearch';
+import { requireAuth } from '../server/middleware/authMiddleware';
 import { signAccessToken } from '../server/lib/jwt';
 import { StatisticalSearchService as Search } from '../server/services/StatisticalSearchService';
 
 test('statistical search requires authentication and reports unavailable data honestly', async () => {
   await assert.rejects(Search.search('population', undefined as any), (e: any) => e.statusCode === 403);
-  const app = express(); app.use('/admin', adminRoutes);
+  const app = express(); app.use('/admin/statistical-search', requireAuth, searchRoutes);
   const server = app.listen(0, '127.0.0.1');
   await new Promise<void>(resolve => server.once('listening', resolve));
   try {

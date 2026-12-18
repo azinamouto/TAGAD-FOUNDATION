@@ -26,7 +26,6 @@ import gadPlanRoutes from './server/routes/gadPlans';
 import accomplishmentRoutes from './server/routes/accomplishments';
 import dashboardRoutes from './server/routes/dashboard';
 import reportRoutes from './server/routes/reports';
-import statisticalCatalogRoutes from './server/routes/statisticalCatalog';
 import provisionalGadRoutes from './server/routes/provisionalGad';
 
 export { configureCors };
@@ -100,6 +99,19 @@ export async function createApp() {
     });
   });
 
+  app.use('/api', (_req, res, next) => {
+    res.set('Cache-Control', 'private, no-store');
+    next();
+  });
+
+  app.use('/api/auth', (_req, res, next) => {
+    if (!isDatabaseConnected()) {
+      res.status(503).json({ success: false, error: { code: 'DATA_UNAVAILABLE', message: 'Storage temporarily unavailable' } });
+      return;
+    }
+    next();
+  });
+
   // Canonical Target API Boundaries
   app.use('/api/auth', authRoutes);
   app.use('/api/public', publicRoutes);
@@ -113,7 +125,6 @@ export async function createApp() {
   app.use('/api/accomplishments', accomplishmentRoutes);
   app.use('/api/dashboard', dashboardRoutes);
   app.use('/api/reports', reportRoutes);
-  app.use('/api/statistical-catalog', statisticalCatalogRoutes);
   app.use('/api/provisional-gad', provisionalGadRoutes);
 
   // Centralized Error Handling Middleware for API routes (BE-6)

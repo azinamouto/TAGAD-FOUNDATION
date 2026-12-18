@@ -10,11 +10,22 @@ import { parseCsv } from '../lib/csvParser';
 import { AuditService } from './AuditService';
 import { statisticsCsv } from '../lib/gadStatisticsCsv';
 import { validateBarangayIds } from '../lib/gadBarangaySelection';
+import { TALIBON_ROSTER, TALIBON_PSGC_SOURCE, rosterName, legacySeedPlace, currentDirectory } from '../lib/talibonRoster';
 import { managementFilters, entryOrigin } from '../lib/gadManagement';
+
+function shares(male: number, female: number) {
+  const total = male + female;
+  if (!total) return null;
+  const maleBasisPoints = Math.round(male * 10000 / total);
+  return { male: maleBasisPoints / 100, female: (10000 - maleBasisPoints) / 100 };
+}
 
 export const COLUMNS = ['barangay_code', 'period', 'male', 'female', 'source_reference'];
 const MAX_ROWS = 1000;
-const secret = randomBytes(32); // Restart invalidates previews; never persists draft contents.
+// Derive a domain-specific key shared across serverless workers.
+const secret = process.env.JWT_SECRET
+  ? createHmac('sha256', process.env.JWT_SECRET).update('tagad:provisional-gad:preview:v1').digest()
+  : randomBytes(32);
 const count = z.union([z.number(), z.string().regex(/^\d+$/, 'Use a nonnegative whole number')])
   .transform(Number).pipe(z.number().int().min(0).max(2147483647));
 const rowSchema = z.object({
@@ -148,11 +159,69 @@ export class ProvisionalGadService {
   }
   async context(actorId: string) {
     const actor = await this.actor(this.db, actorId);
-    const [series, references] = await Promise.all([
+    const canManageRoster = ['ADMIN', 'SUPER_ADMIN'].includes(actor.role);
+    const [series, references, directory] = await Promise.all([
       this.db.provisionalGadSeries.findMany({ where: { owningOfficeId: actor.officeId }, orderBy: { name: 'asc' } }),
       this.references(this.db, actor),
+      actor.barangayId || canManageRoster
+        ? this.db.barangay.findMany({
+          where: actor.barangayId ? { id: actor.barangayId } : {},
+          select: { name: true, code: true },
+        }) : Promise.resolve([]),
     ]);
-    return { series, references, canWrite: actor.role !== 'VIEWER', owningOfficeId: actor.officeId };
+    const unmatched = actor.barangayId ? [] : currentDirectory(directory).filter(b => !TALIBON_ROSTER.some(item => rosterName(item.name) === rosterName(b.name)));
+    // Directory names are available for lookup before setup. Only active references
+    // carry a database identity or authorize a preview, import or count.
+    const pendingBarangays = TALIBON_ROSTER.filter(item => {
+      if (actor.barangayId) {
+        const assigned = directory[0];
+        if (references.length || !assigned || rosterName(assigned.name) !== rosterName(item.name)) return false;
+        if (TALIBON_ROSTER.some(other => other !== item && [other.code, other.correspondenceCode].includes(assigned.code))) return false;
+      }
+      return !references.some(ref => ref.barangay.code === item.code);
+    }).map(({ name, code }) => ({ name, code }));
+    return { series, references, pendingBarangays, unmatched: unmatched.map(b => b.name), canManageRoster, canWrite: actor.role !== 'VIEWER', owningOfficeId: actor.officeId };
+  }
+  async setupRoster(actorId: string, input: unknown, req?: Request) {
+    const parsed = z.object({ evidence: z.string().trim().min(1).max(700) }).strict().safeParse(input);
+    if (!parsed.success) throw new ValidationError('Provide the roster approval document or reference.');
+    return this.db.$transaction(async tx => {
+      const actor = await this.actor(tx, actorId, true);
+      if (!['ADMIN', 'SUPER_ADMIN'].includes(actor.role)) throw new ForbiddenError('Only administrators can set up roster evidence.');
+      const existing = await tx.barangay.findMany({ include: { provisionalReference: true } });
+      const scoped = actor.barangayId ? existing.find(b => b.id === actor.barangayId) : null;
+      const roster = TALIBON_ROSTER.filter(r => !actor.barangayId || (scoped && (rosterName(scoped.name) === rosterName(r.name) || [r.code, r.correspondenceCode].includes(scoped.code))));
+      if (!roster.length) throw new ValidationError('Your assigned barangay does not match the PSA Talibon roster. Contact the municipal administrator.');
+      // Retain the two known legacy fixtures as historical identities. Any
+      // other unmatched name or approved legacy reference needs review.
+      if (!scoped && existing.some(b => !TALIBON_ROSTER.some(r => rosterName(r.name) === rosterName(b.name)) &&
+          (!legacySeedPlace(b) || b.provisionalReference?.isActive))) {
+        throw new ConflictError('Reconcile unmatched and missing barangays with the roster custodian before setup. No changes were made.');
+      }
+      const audits: Parameters<typeof AuditService.auditData>[0][] = [];
+      let activated = 0;
+      for (const item of roster) {
+        const matches = existing.filter(b => rosterName(b.name) === rosterName(item.name) || [item.code, item.correspondenceCode].includes(b.code));
+        if (matches.length > 1 || (matches[0] && rosterName(matches[0].name) !== rosterName(item.name))) throw new ConflictError(`Resolve conflicting barangay records for ${item.name} before setup.`);
+        const before = matches[0] ?? null;
+        if (actor.barangayId && before?.id !== actor.barangayId) throw new ForbiddenError('Barangay is outside your assigned scope.');
+        const barangay = before
+          ? before.code === item.code && before.name === item.name ? before : await tx.barangay.update({ where: { id: before.id }, data: { code: item.code, name: item.name } })
+          : await tx.barangay.create({ data: { code: item.code, name: item.name } });
+        const previous = before?.provisionalReference ?? null;
+        // Keep active approved evidence; repeated setup is idempotent.
+        if (previous?.isActive && !previous.isSynthetic) {
+          if (before?.code !== barangay.code || before?.name !== barangay.name) audits.push({ userId: actor.id, action: 'PROVISIONAL_GAD_ROSTER_CODE_UPDATED', entityType: 'Barangay', entityId: barangay.id, beforeState: before, afterState: barangay, req });
+          continue;
+        }
+        const evidence = `${TALIBON_PSGC_SOURCE}; administrator approval: ${parsed.data.evidence}`;
+        const reference = await tx.provisionalGadReference.upsert({ where: { barangayId: barangay.id }, create: { barangayId: barangay.id, evidence, isActive: true, isSynthetic: false }, update: { evidence, isActive: true, isSynthetic: false } });
+        audits.push({ userId: actor.id, action: 'PROVISIONAL_GAD_ROSTER_SETUP', entityType: 'ProvisionalGadReference', entityId: barangay.id, beforeState: { barangay: before, reference: previous }, afterState: { barangay, reference }, req });
+        activated++;
+      }
+      if (audits.length) await tx.auditLog.createMany({ data: audits.map(a => AuditService.auditData(a)) });
+      return { activated, checked: roster.length };
+    }, { isolationLevel: 'Serializable', timeout: 30000 });
   }
   async createSeries(actorId: string, input: unknown, req?: Request) {
     const parsed = seriesSchema.safeParse(input);
@@ -207,14 +276,18 @@ export class ProvisionalGadService {
       const results = await this.validate(tx, actor, seriesId, rows);
       if (results.some(r => r.errors.length)) throw new ConflictError('Records changed or contain errors. Preview again.', results);
       const batchId = randomUUID();
-      for (const result of results) {
-        const row = result.row!;
-        const entry = await tx.provisionalGadEntry.create({ data: {
-          seriesId, barangayId: result.barangayId!, period: row.period, male: row.male, female: row.female,
-          sourceReference: row.source_reference, sourceFileName, batchId, owningOfficeId: actor.officeId, creatorId: actor.id,
-        } });
-        await AuditService.logActionTx(tx, { userId: actor.id, action: 'PROVISIONAL_GAD_ENTRY_CREATED', entityType: 'ProvisionalGadEntry', entityId: entry.id, afterState: entry, req });
-      }
+      // One batch and its per-record audit trail must fit the same transaction,
+      // even when the database is remote and a full roster is uploaded.
+      const entries = await tx.provisionalGadEntry.createManyAndReturn({
+        data: results.map(({ row, barangayId }) => ({
+          seriesId, barangayId: barangayId!, period: row!.period, male: row!.male, female: row!.female,
+          sourceReference: row!.source_reference, sourceFileName, batchId, owningOfficeId: actor.officeId, creatorId: actor.id,
+        })),
+      });
+      await tx.auditLog.createMany({ data: entries.map(entry => AuditService.auditData({
+        userId: actor.id, action: 'PROVISIONAL_GAD_ENTRY_CREATED', entityType: 'ProvisionalGadEntry',
+        entityId: entry.id, afterState: entry, req,
+      })) });
       return { inserted: results.length, batchId };
     }, { isolationLevel: 'Serializable', timeout: 30000 });
   }
@@ -243,17 +316,21 @@ export class ProvisionalGadService {
       const ref = references.find(r => r.barangayId === id);
       return { barangayId: id, code: entry?.barangay.code ?? ref!.barangay.code, name: entry?.barangay.name ?? ref!.barangay.name, isSynthetic: entry?.barangay.provisionalReference?.isSynthetic ?? ref?.isSynthetic ?? false,
         eligible: !!ref, male: entry?.male ?? null, female: entry?.female ?? null,
+        percentages: entry ? shares(entry.male, entry.female) : null,
         total: entry ? entry.male + entry.female : null, sourceReference: entry?.sourceReference ?? null };
     }).sort((a, b) => a.name.localeCompare(b.name) || a.barangayId.localeCompare(b.barangayId));
     const missing = rows.filter(r => r.total === null).length;
+    const male = entries.reduce((sum, e) => sum + e.male, 0);
+    const female = entries.reduce((sum, e) => sum + e.female, 0);
+    const reported = new Set(rows.filter(r => r.eligible && !r.isSynthetic && r.total !== null).map(r => r.code));
+    const completeMunicipalCoverage = !actor.barangayId && rows.length === TALIBON_ROSTER.length &&
+      TALIBON_ROSTER.every(r => reported.has(r.code));
     return { series, period, rows, selection: { barangayIds: selection ?? null },
       availableBarangays: [...options.values()].map(({ barangayId, code, name, eligible }) => ({ barangayId, code, name, eligible })).sort((a, b) => a.name.localeCompare(b.name) || a.barangayId.localeCompare(b.barangayId)),
       scope: { owningOfficeId: actor.officeId, barangayId: actor.barangayId },
       coverage: { eligible: references.length, recorded: entries.length, missing, recordedEligible: rows.filter(r => r.eligible && r.total !== null).length, inactiveRecorded: rows.filter(r => !r.eligible && r.total !== null).length },
-      totals: entries.length ? {
-      male: entries.reduce((s, e) => s + e.male, 0), female: entries.reduce((s, e) => s + e.female, 0),
-      total: entries.reduce((s, e) => s + e.male + e.female, 0),
-    } : null, missing };
+      totals: entries.length ? { male, female, total: male + female } : null,
+      percentages: shares(male, female), completeMunicipalCoverage, missing };
   }
   private entryScope(actor: Actor, seriesId: string): Prisma.ProvisionalGadEntryWhereInput {
     return { seriesId, owningOfficeId: actor.officeId, ...(actor.barangayId ? { barangayId: actor.barangayId } : {}), ...(process.env.NODE_ENV === 'test' ? {} : { NOT: { barangay: { provisionalReference: { isSynthetic: true } } } }) };
@@ -321,6 +398,31 @@ export class ProvisionalGadService {
       }));
       return { series, availableBarangays, rows, pagination: { page: filter.page, limit: filter.limit, total: counts.length, totalPages: Math.ceil(counts.length / filter.limit) } };
     }, { isolationLevel: 'RepeatableRead' });
+  }
+  // Trends use a fixed, active roster so a retired reference cannot change
+  // the comparison group between periods. Never combine time granularities.
+  async trends(actorId: string, seriesId: string, interval: unknown, barangayIds?: string[]) {
+    if (interval !== 'year' && interval !== 'quarter' && interval !== 'month') {
+      throw new ValidationError('Select year, quarter or month for the trend interval.');
+    }
+    const actor = await this.actor(this.db, actorId);
+    const series = await this.series(this.db, seriesId, actor);
+    const references = await this.references(this.db, actor);
+    const eligible = new Set(references.map(r => r.barangayId));
+    const ids = validateBarangayIds(barangayIds) ?? [...eligible];
+    if (ids.some(id => !eligible.has(id))) throw new ForbiddenError('Select only active barangays in your authorized scope.');
+    const groups = await this.db.provisionalGadEntry.groupBy({
+      by: ['period'], orderBy: { period: 'asc' },
+      where: { ...this.entryScope(actor, seriesId), AND: [{ barangayId: { in: ids } }] },
+      _sum: { male: true, female: true }, _count: { _all: true },
+    });
+    const pattern = { year: /^\d{4}$/, quarter: /^\d{4}-Q[1-4]$/, month: /^\d{4}-(0[1-9]|1[0-2])$/ }[interval];
+    const points = groups.filter(g => pattern.test(g.period)).map(g => {
+      const male = g._sum.male!, female = g._sum.female!;
+      return { period: g.period, totals: { male, female, total: male + female }, percentages: shares(male, female),
+        recorded: g._count._all, missing: ids.length - g._count._all };
+    });
+    return { series, interval, barangayIds: ids, eligible: ids.length, points };
   }
   async periods(actorId: string, seriesId: string) {
     const actor = await this.actor(this.db, actorId);

@@ -10,6 +10,7 @@ test('SUPER_ADMIN can approve a GAD plan through the status transition service',
       fiscalYear: 2099,
       officeId: 'off-mpdc',
       budget: 100,
+      totalBudget: 2000,
       genderIssue: 'Test approval plan',
     },
     { id: 'usr-superadmin-01', role: Role.SUPER_ADMIN, officeId: null }

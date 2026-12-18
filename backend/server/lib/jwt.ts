@@ -61,6 +61,9 @@ export function validateJwtConfig(): { jwtSecret: string; jwtRefreshSecret: stri
       );
     }
 
+    if (rawSecret.trim() === rawRefreshSecret.trim()) {
+      throw new JwtConfigurationError('JWT_SECRET and JWT_REFRESH_SECRET must be different in production.');
+    }
     return { jwtSecret: rawSecret, jwtRefreshSecret: rawRefreshSecret };
   }
 

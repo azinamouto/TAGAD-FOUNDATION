@@ -504,9 +504,10 @@ describe('TAGAD Issue #15 — Step 2: Statistical Observation Backend, Validatio
       assert.strictEqual(res.status, 401);
     });
 
-    test('VIEWER role can read observations but cannot create, update, delete, or bulk save', async () => {
-      // 1. Read -> 200 OK
-      const getRes = await request(`/tables/${testTable.id}/observations?datasetId=${testDataset.id}`, {
+    test('VIEWER can read published observations but cannot read drafts or mutate', async () => {
+      const draft = await request(`/tables/${testTable.id}/observations?datasetId=${testDataset.id}`, { token: viewerToken });
+      assert.strictEqual(draft.status, 403);
+      const getRes = await request(`/tables/${testTable.id}/observations?datasetId=d1111111-1111-1111-1111-111111111111`, {
         token: viewerToken,
       });
       assert.strictEqual(getRes.status, 200);
