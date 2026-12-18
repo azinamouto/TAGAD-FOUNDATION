@@ -51,6 +51,9 @@
     "typescript": "~5.8.2"
   },
   "overrides": {
+    "exceljs": {
+      "unzipper": "0.12.5"
+    },
     "uuid": "$uuid"
   },
   "prisma": {
