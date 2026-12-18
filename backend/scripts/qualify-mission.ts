@@ -131,7 +131,38 @@ try {
   await publish(withdraw, 409);
   assert.equal((await publicReports())[0].releaseId, republished.release.id);
   await publish({ ...withdraw, releaseId: republished.release.id });
-  console.log('PASS complete approved snapshots only, super-admin isolation, safe public fields and audited withdrawal');
+  const partial = { ...release, period: '2098', rows: release.rows.map((row: any) =>
+    row.code === rows[0].barangay_code ? row : { code: row.code, male: null, female: null }) };
+  await publish({ ...partial, approved: false }, 422);
+  await publish({ ...partial, rows: partial.rows.map((r: any) => ({ ...r, male: null, female: null })) }, 422);
+  await publish({ ...partial, rows: partial.rows.map((r: any) => ({ ...r, female: null })) }, 422);
+  await request(root + '/publication', partial, 403);
+  const initial = await publish(partial);
+  assert.equal(initial.release.reported, 1);
+  const [one] = await publicReports();
+  assert.equal(one.rows.length, 25);
+  assert.equal(one.rows.filter((r: any) => r.male === null && r.female === null).length, 24);
+  assert.equal(one.rows[0].male, rows[0].male);
+  const zero = { ...rows[1], male: 0, female: 0, period: '2098' };
+  const additional = await request(root + '/preview', { seriesId, rows: [zero] });
+  await request(root + '/commit', { seriesId, ...additional, confirmed: true });
+  assert.deepEqual(await publicReports(), [one]);
+  const replace = { ...partial, replaceReleaseId: one.releaseId };
+  await publish(replace, 409);
+  assert.deepEqual(await publicReports(), [one]); // failed replacement rolls back the withdrawal
+  const next = { ...replace, rows: replace.rows.map((r: any) =>
+    r.code === zero.barangay_code ? { ...r, male: 0, female: 0 } : r) };
+  const updated = await publish(next);
+  await publish(next, 409);
+  const [two] = await publicReports();
+  assert.equal(updated.release.reported, 2);
+  assert.equal(two.rows[1].male, 0);
+  assert.equal(two.rows[1].female, 0);
+  assert.equal(two.rows[2].male, null);
+  assert.equal(two.releaseId, updated.release.id);
+  await publish({ ...withdraw, period: '2098', releaseId: two.releaseId });
+  assert.deepEqual(await publicReports(), []);
+  console.log('PASS complete and partial approved snapshots, zeros, private additions, atomic updates and withdrawal');
 
   const program = await request('/programs', { title: 'Synthetic program', sector: 'GAD', office: 'MPDC',
     year: 2099, budget: 500, targetMale: 12, targetFemale: 13 }, 201);

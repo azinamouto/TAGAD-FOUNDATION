@@ -21,24 +21,31 @@ export interface ApiResponse<T> {
   };
 }
 
+export type PublicPlace = { code: string; barangayName: string };
 export type PopulationRelease = {
   releaseId: string;
   period: string;
   publishedAt: string;
-  rows: { code: string; barangayName: string; male: number; female: number }[];
+  rows: (PublicPlace & { male: number | null; female: number | null })[];
 };
 
 export const publicApi = {
-  async getPopulation(signal: AbortSignal): Promise<PopulationRelease[]> {
-    const response = await api.get<ApiResponse<PopulationRelease[]>>('/public/population', { signal });
+  async getPopulation(signal: AbortSignal) {
+    const response = await api.get<ApiResponse<PopulationRelease[]> & { meta?: { barangays?: PublicPlace[] } }>('/public/population', { signal });
     const releases = response.data.data;
     if (!Array.isArray(releases) || releases.some(report =>
       !report.releaseId || !report.period || !Number.isFinite(Date.parse(report.publishedAt)) ||
       !Array.isArray(report.rows) || report.rows.length !== 25 || new Set(report.rows.map(row => row.code)).size !== 25 ||
-      report.rows.some(row => !row.code || !row.barangayName || !Number.isSafeInteger(row.male) || row.male < 0 ||
-        !Number.isSafeInteger(row.female) || row.female < 0)
-    )) throw new Error('Incomplete population report');
-    return releases;
+      !report.rows.some(row => row.male !== null) ||
+      report.rows.some(row => !row.code || !row.barangayName ||
+        !((row.male === null && row.female === null) ||
+          (Number.isSafeInteger(row.male) && row.male! >= 0 && Number.isSafeInteger(row.female) && row.female! >= 0)))
+    )) throw new Error('Invalid population report');
+    const directory: PublicPlace[] = response.data.meta?.barangays ?? [];
+    if (!Array.isArray(directory) || directory.some(place => !place.code || !place.barangayName)) {
+      throw new Error('Invalid barangay list');
+    }
+    return { releases, directory };
   },
 
   /**

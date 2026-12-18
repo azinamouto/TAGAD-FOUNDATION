@@ -20,7 +20,7 @@ Show counts and percentages for one barangay, a selected group or Talibon. Sum c
 
 Use side-by-side bars to compare barangays, a distribution chart to show shares, and comparable periods for trends. Never add monthly, quarterly and annual snapshots together. Map geometry is optional.
 
-**Public reporting rule confirmed on 18 December 2026.** Only a super admin can publish a complete population report after explicitly confirming approval. All 25 current barangays must have submitted counts for the same office, source and period. The public Demographics page separates published population counts from GAD participants. Unpublished counts stay private.
+**Public reporting rule updated on 18 December 2026.** A super admin can publish submitted counts for one office, source and period after explicitly confirming approval. One or more reporting barangays are enough. Show all 25 current barangays, distinguish missing reports from confirmed zero counts, and label partial totals with coverage. New submissions stay private until a super admin approves an update. The public Demographics page separates published population counts from GAD participants.
 
 ## 2. GAD programs and accountability
 

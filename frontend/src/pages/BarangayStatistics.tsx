@@ -355,7 +355,7 @@ export default function BarangayStatistics({ dashboard = false, encoding = false
         {selectedSeries && <details><summary className="cursor-pointer text-primary">Report details</summary><section className="source-metadata" aria-label="Selected source metadata"><dl>
           <div><dt>Document title or number</dt><dd>{selectedSeries.sourceReference || 'Not supplied'}</dd></div>
           <div><dt>Office ID</dt><dd>{selectedSeries.owningOfficeId || 'Not supplied'}</dd></div>
-          <div><dt>Status</dt><dd>Saved counts are private until a super admin publishes the complete report.</dd></div>
+          <div><dt>Status</dt><dd>Saved counts are private until a super admin publishes them.</dd></div>
           <div><dt>What’s included</dt><dd>Only counts from this source and period are included. Registry records and program attendance are separate.</dd></div>
         </dl></section></details>}
         {available?.key === datasetKey && <BarangaySelection key={datasetKey} options={available.options} value={barangayIds} disabled={busy} onChange={setBarangayIds} />}
@@ -386,7 +386,7 @@ export default function BarangayStatistics({ dashboard = false, encoding = false
           </div>
           {stats.scope?.barangayId === null && barangayIds === null && selectedSeries &&
             <PopulationPublication key={datasetKey} seriesId={seriesId} reportName={selectedSeries.name} period={stats.period}
-              rows={stats.rows} complete={stats.completeMunicipalCoverage} missing={stats.missing} />}
+              rows={stats.rows} />}
           {stats.missing > 0 && <p role="status">Totals include only the barangays that reported.</p>}
           {!!stats.coverage?.inactiveRecorded && <p>{stats.coverage.inactiveRecorded} recorded barangay(s) have inactive references and remain included in totals.</p>}
           {stats.rows.some(r => r.total !== null) && <BarangayGraphs rows={stats.rows} />}
@@ -417,7 +417,7 @@ export default function BarangayStatistics({ dashboard = false, encoding = false
             }
           })}><Download aria-hidden />Export CSV</Button>
         </div>
-        <p className="count-note"><Info size={17} aria-hidden />Only approved reports covering all 25 barangays can appear on the public page.</p>
+        <p className="count-note"><Info size={17} aria-hidden />Only approved counts appear on the public page. Missing reports stay separate from confirmed zeros.</p>
       </section>}
       {encoding && !context.canWrite && <p role="status">Your account has read-only access. <Link className="analytics-text-link" to="/barangay-statistics">View authorized statistics</Link></p>}
       {encoding && context.canWrite && <Card className="min-w-0 gap-0 py-0 ring-0"><CardContent className="min-w-0 space-y-4 px-4 py-5 sm:p-6">

@@ -5,18 +5,18 @@ import api from '../api/axios';
 import { Button } from './ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from './ui/dialog';
 
-type Status = { canPublish: boolean; release: { id: string; publishedAt: string } | null };
-type Row = { code: string; name: string; male: number | null; female: number | null };
+type Status = { canPublish: boolean; release: { id: string; publishedAt: string; reported: number } | null };
+type Row = { code: string; name: string; eligible: boolean; isSynthetic: boolean; male: number | null; female: number | null };
 type Props = {
-  seriesId: string; reportName: string; period: string; rows: Row[]; complete: boolean; missing: number;
+  seriesId: string; reportName: string; period: string; rows: Row[];
 };
 
 // Mounted with a fresh key for every report/period so approval never follows a filter change.
-export function PopulationPublication({ seriesId, reportName, period, rows, complete, missing }: Props) {
+export function PopulationPublication({ seriesId, reportName, period, rows }: Props) {
   const [status, setStatus] = useState<Status | null>(null);
   const [revision, setRevision] = useState(0);
   const [error, setError] = useState('');
-  const [open, setOpen] = useState(false);
+  const [action, setAction] = useState<'publish' | 'withdraw' | null>(null);
   const [approved, setApproved] = useState(false);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
@@ -33,14 +33,18 @@ export function PopulationPublication({ seriesId, reportName, period, rows, comp
   }, [seriesId, period, revision]);
 
   const release = status?.release;
-  const close = () => { setOpen(false); setApproved(false); };
+  const withdrawing = action === 'withdraw';
+  const submitted = rows.filter(row => row.male !== null && row.female !== null);
+  const eligible = submitted.length > 0 && rows.length === 25 && rows.every(row => row.eligible && !row.isSynthetic);
+  const hasUpdates = release && release.reported < submitted.length;
+  const close = () => { setAction(null); setApproved(false); };
   async function confirm() {
-    if (!status?.canPublish || busy || (!release && (!complete || !approved))) return;
+    if (!status?.canPublish || busy || !action || (withdrawing ? !release : !eligible || !approved)) return;
     setBusy(true);
     try {
-      const action = release ? { action: 'withdraw', releaseId: release.id, confirmed: true }
-        : { action: 'publish', approved, rows: rows.map(({ code, male, female }) => ({ code, male, female })) };
-      const { data } = await api.post('/provisional-gad/publication', { seriesId, period, ...action });
+      const change = withdrawing && release ? { action: 'withdraw', releaseId: release.id, confirmed: true }
+        : { action: 'publish', approved, replaceReleaseId: release?.id, rows: rows.map(({ code, male, female }) => ({ code, male, female })) };
+      const { data } = await api.post('/provisional-gad/publication', { seriesId, period, ...change });
       setStatus({ ...status, release: data.data.release });
     } catch (e: any) {
       setStatus(null);
@@ -54,27 +58,29 @@ export function PopulationPublication({ seriesId, reportName, period, rows, comp
     {release ? <Globe aria-hidden className="text-primary" /> : <LockKeyhole aria-hidden className="text-muted-foreground" />}
     <div className="min-w-0 flex-1 basis-52 text-sm" aria-live="polite">
       <p className="font-semibold">{release ? 'Published on Demographics' : 'Private report'}</p>
-      {release ? <Link className="analytics-text-link" to={'/demographics?release=' + release.id}>View public counts</Link>
-        : <p className="text-muted-foreground">{!complete
-          ? missing > 0 ? `Waiting for ${missing} more ${missing === 1 ? 'barangay' : 'barangays'}. All 25 must report before a super admin can publish.`
-            : 'Publishing requires all 25 active Talibon barangays for the same period.'
-          : 'Only a super admin can publish after confirming approval.'}</p>}
+      {release ? <>
+        <p>{release.reported} of 25 barangays published.{hasUpdates && ' New submissions are private until approved.'}</p>
+        <Link className="analytics-text-link" to={'/demographics?release=' + release.id}>View public counts</Link>
+      </> : <p className="text-muted-foreground">{!submitted.length ? 'Enter counts for at least one barangay.'
+        : !eligible ? 'Check the approved barangay list before publishing.'
+        : 'A super admin can publish the reported counts after confirming approval.'}</p>}
     </div>
-    {status.canPublish && (release || complete) && <Button variant={release ? 'outline' : 'default'} onClick={() => setOpen(true)}>
-      {release ? 'Unpublish' : 'Review for publication'}
+    {status.canPublish && release && <Button variant="outline" onClick={() => setAction('withdraw')}>Unpublish</Button>}
+    {status.canPublish && eligible && (!release || hasUpdates) && <Button onClick={() => setAction('publish')}>
+      {release ? 'Review update' : 'Review for publication'}
     </Button>}
-    <Dialog open={open} onOpenChange={next => { if (!next && !busy) close(); }}>
+    <Dialog open={!!action} onOpenChange={next => { if (!next && !busy) close(); }}>
       <DialogContent className="portal-theme management-dialog sm:max-w-lg" showCloseButton={!busy}>
         <DialogHeader>
-          <DialogTitle>{release ? 'Remove public counts?' : 'Publish all 25 barangays?'}</DialogTitle>
-          <DialogDescription>{release ? 'The public page will stop showing this report. Saved office records will stay in place.'
-            : 'Anyone can see the period, barangay names and counts. Report titles, documents and staff details stay private.'}</DialogDescription>
+          <DialogTitle>{withdrawing ? 'Remove public counts?' : `Publish counts for ${submitted.length} of 25 barangays?`}</DialogTitle>
+          <DialogDescription>{withdrawing ? 'The public page will stop showing this report. Saved office records will stay in place.'
+            : 'Only the counts below will be public. All other barangays will show “No report”. Documents and staff details stay private.'}</DialogDescription>
         </DialogHeader>
         <p className="wrap-anywhere font-semibold">{reportName} · {period}</p>
-        {!release && <>
+        {!withdrawing && <>
           <div className="max-h-52 overflow-y-auto rounded-xl border" tabIndex={0} role="region" aria-label="Counts to publish">
             <table className="analytics-table"><thead className="sticky top-0"><tr><th>Barangay</th><th>Male</th><th>Female</th></tr></thead>
-              <tbody>{rows.map(row => <tr key={row.code}><th scope="row">{row.name}</th><td>{row.male?.toLocaleString()}</td><td>{row.female?.toLocaleString()}</td></tr>)}</tbody>
+              <tbody>{submitted.map(row => <tr key={row.code}><th scope="row">{row.name}</th><td>{row.male?.toLocaleString()}</td><td>{row.female?.toLocaleString()}</td></tr>)}</tbody>
             </table>
           </div>
           <label className="flex items-start gap-3"><input type="checkbox" className="mt-1 size-5 shrink-0" disabled={busy} checked={approved} onChange={e => setApproved(e.target.checked)} />
@@ -83,8 +89,8 @@ export function PopulationPublication({ seriesId, reportName, period, rows, comp
         </>}
         <div className="flex flex-wrap justify-end gap-2">
           <Button variant="outline" disabled={busy} onClick={close}>Cancel</Button>
-          <Button disabled={busy || (!release && !approved)} onClick={confirm}>
-            {busy ? 'Saving…' : release ? 'Confirm unpublish' : 'Publish counts'}
+          <Button disabled={busy || (!withdrawing && !approved)} onClick={confirm}>
+            {busy ? 'Saving…' : withdrawing ? 'Confirm unpublish' : release ? 'Publish update' : 'Publish counts'}
           </Button>
         </div>
       </DialogContent>

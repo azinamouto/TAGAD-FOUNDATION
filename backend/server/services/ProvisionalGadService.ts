@@ -12,7 +12,7 @@ import { statisticsCsv } from '../lib/gadStatisticsCsv';
 import { validateBarangayIds } from '../lib/gadBarangaySelection';
 import { TALIBON_ROSTER, TALIBON_PSGC_SOURCE, rosterName, legacySeedPlace, currentDirectory } from '../lib/talibonRoster';
 import { managementFilters, entryOrigin } from '../lib/gadManagement';
-import { releaseAction, reportKey } from '../lib/populationRelease';
+import { publishedCount, releaseAction, reportKey } from '../lib/populationRelease';
 
 function shares(male: number, female: number) {
   const total = male + female;
@@ -433,9 +433,11 @@ export class ProvisionalGadService {
     await this.series(this.db, key.data.seriesId, actor);
     const release = await this.db.populationRelease.findFirst({
       where: { ...key.data, owningOfficeId: actor.officeId, withdrawnAt: null },
-      select: { id: true, publishedAt: true },
+      select: { id: true, publishedAt: true, snapshot: true },
     });
-    return { canPublish: actor.role === 'SUPER_ADMIN', release };
+    return { canPublish: actor.role === 'SUPER_ADMIN', release: release && {
+      id: release.id, publishedAt: release.publishedAt, reported: publishedCount(release.snapshot),
+    } };
   }
 
   async changePublication(actorId: string, input: unknown, req?: Request) {
@@ -443,50 +445,53 @@ export class ProvisionalGadService {
       const actor = await this.actor(tx, actorId, true);
       if (actor.role !== 'SUPER_ADMIN' || actor.barangayId) throw new ForbiddenError('Only a municipal super admin can change public reports.');
       const result = releaseAction.safeParse(input);
-      if (!result.success) throw new ValidationError('Confirm approval and review all 25 barangays for one report and period.');
+      if (!result.success) throw new ValidationError('Review the barangay list and confirm approval for at least one submitted count.');
       const change = result.data;
       const scope = { seriesId: change.seriesId, period: change.period, owningOfficeId: actor.officeId };
       await this.series(tx, scope.seriesId, actor);
-      if (change.action === 'withdraw') {
+      const previousId = change.action === 'withdraw' ? change.releaseId : change.replaceReleaseId;
+      if (previousId) {
         const updated = await tx.populationRelease.updateMany({
-          where: { ...scope, id: change.releaseId, withdrawnAt: null },
+          where: { ...scope, id: previousId, withdrawnAt: null },
           data: { withdrawnAt: new Date(), withdrawnBy: actor.id },
         });
         if (updated.count !== 1) throw new ConflictError('This release has changed. Refresh and check its status.');
         await AuditService.logActionTx(tx, { userId: actor.id, action: 'POPULATION_WITHDRAWN',
-          entityType: 'PopulationRelease', entityId: change.releaseId, afterState: scope, req });
-        return { release: null };
+          entityType: 'PopulationRelease', entityId: previousId, afterState: scope, req });
       }
+      if (change.action === 'withdraw') return { release: null };
 
       // Rebuild from trusted records in the write transaction. The client's
       // values are only a check that the approved figures are still current.
       const entries = await tx.provisionalGadEntry.findMany({
         where: scope,
-        select: { male: true, female: true, barangay: { select: {
-          code: true, name: true, provisionalReference: { select: { isActive: true, isSynthetic: true } },
-        } } },
+        select: { male: true, female: true, barangayId: true },
       });
       const refs = await this.references(tx, actor);
-      if (entries.length !== TALIBON_ROSTER.length || refs.length !== TALIBON_ROSTER.length) {
-        throw new ConflictError('All 25 barangays must report for the same period before publishing.');
+      if (!entries.length || refs.length !== TALIBON_ROSTER.length ||
+          entries.some(entry => !refs.some(ref => ref.barangayId === entry.barangayId))) {
+        throw new ConflictError('Check the active barangay list and make sure at least one barangay has reported.');
       }
       const snapshot = TALIBON_ROSTER.map(({ name, code }) => {
-        const entry = entries.find(row => row.barangay.code === code);
-        const ref = entry?.barangay.provisionalReference;
+        const ref = refs.find(item => item.barangay.code === code);
+        const entry = entries.find(row => row.barangayId === ref?.barangayId);
         const reviewed = change.rows.find(row => row.code === code);
-        if (!entry || entry.barangay.name !== name || !ref?.isActive || ref.isSynthetic ||
-            reviewed?.male !== entry.male || reviewed?.female !== entry.female) {
+        const male = entry?.male ?? null;
+        const female = entry?.female ?? null;
+        if (!ref || ref.barangay.name !== name || ref.isSynthetic ||
+            reviewed?.male !== male || reviewed?.female !== female) {
           throw new ConflictError('Check the barangay list and review the latest counts before publishing.');
         }
-        return { code, male: entry.male, female: entry.female };
+        return { code, male, female };
       });
       const release = await tx.populationRelease.create({
         data: { ...scope, snapshot, publishedBy: actor.id },
         select: { id: true, publishedAt: true },
       });
       await AuditService.logActionTx(tx, { userId: actor.id, action: 'POPULATION_PUBLISHED',
-        entityType: 'PopulationRelease', entityId: release.id, afterState: { ...scope, approved: true }, req });
-      return { release };
+        entityType: 'PopulationRelease', entityId: release.id,
+        afterState: { ...scope, approved: true, reported: entries.length, previousId }, req });
+      return { release: { ...release, reported: entries.length } };
     }, { isolationLevel: 'Serializable' });
   }
 

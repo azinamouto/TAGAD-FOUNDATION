@@ -2,8 +2,12 @@ import { z } from 'zod';
 import { TALIBON_ROSTER } from './talibonRoster';
 
 const count = z.number().int().min(0).max(2147483647);
-const rows = z.array(z.object({ code: z.string(), male: count, female: count }).strict())
+const rows = z.array(z.union([
+  z.object({ code: z.string(), male: count, female: count }).strict(),
+  z.object({ code: z.string(), male: z.null(), female: z.null() }).strict(),
+]))
   .length(TALIBON_ROSTER.length)
+  .refine(values => values.some(row => row.male !== null))
   .refine(values => TALIBON_ROSTER.every(place => values.some(row => row.code === place.code)));
 
 export const reportKey = z.object({
@@ -12,9 +16,13 @@ export const reportKey = z.object({
 }).strict();
 
 export const releaseAction = z.discriminatedUnion('action', [
-  reportKey.extend({ action: z.literal('publish'), approved: z.literal(true), rows }),
+  reportKey.extend({ action: z.literal('publish'), approved: z.literal(true), rows, replaceReleaseId: z.string().uuid().optional() }),
   reportKey.extend({ action: z.literal('withdraw'), releaseId: z.string().uuid(), confirmed: z.literal(true) }),
 ]);
+
+export function publishedCount(snapshot: unknown) {
+  return rows.parse(snapshot).filter(row => row.male !== null).length;
+}
 
 // Validate the entire stored snapshot on read, and use only official display names.
 // No free text, private references or database barangay IDs cross this boundary.

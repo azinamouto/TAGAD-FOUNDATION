@@ -13,6 +13,7 @@ import { StatisticalPublicationStatus } from '@prisma/client';
 import { FeedbackService } from '../services/FeedbackService';
 import prisma from '../lib/prisma';
 import { publicPopulation } from '../lib/populationRelease';
+import { TALIBON_ROSTER } from '../lib/talibonRoster';
 import { AppError } from '../lib/errors';
 
 export const getPublicPopulation = async (_req: Request, res: Response) => {
@@ -23,7 +24,9 @@ export const getPublicPopulation = async (_req: Request, res: Response) => {
       select: { id: true, period: true, publishedAt: true, snapshot: true },
       orderBy: [{ publishedAt: 'desc' }, { id: 'desc' }],
     });
-    return sendSuccess(res, releases.map(publicPopulation));
+    return sendSuccess(res, releases.map(publicPopulation), {
+      barangays: TALIBON_ROSTER.map(({ code, name }) => ({ code, barangayName: name })),
+    });
   } catch {
     return sendError(res, new AppError('Published counts are temporarily unavailable.', 503, 'DATA_UNAVAILABLE'));
   }

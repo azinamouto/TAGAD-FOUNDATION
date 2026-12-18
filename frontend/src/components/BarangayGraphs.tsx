@@ -14,8 +14,8 @@ type Counts = {
 
 type ChartStyle = 'bars' | 'circles';
 
-export function BarangayGraphs({ rows, childrenOnly = false, registry = false }: {
-  rows: Counts[]; childrenOnly?: boolean; registry?: boolean;
+export function BarangayGraphs({ rows, childrenOnly = false, registry = false, publicView = false }: {
+  rows: Counts[]; childrenOnly?: boolean; registry?: boolean; publicView?: boolean;
 }) {
   const preference = registry ? 'tagad:registry-chart' : 'tagad:counts-chart';
   const [style, setStyle] = useState<ChartStyle>(() => {
@@ -47,7 +47,10 @@ export function BarangayGraphs({ rows, childrenOnly = false, registry = false }:
             <span>{row.name}</span>
             {row.total !== null && <span>Total {row.total.toLocaleString()}</span>}
           </figcaption>
-          {row.total === null ? <p className="text-sm text-muted-foreground">{registry ? 'No records' : 'No data'}</p> :
+          {row.total === null ? <div className="text-sm text-muted-foreground">
+            {publicView ? 'No report' : registry ? 'No records' : 'No data'}
+            {publicView && style === 'bars' && <div className="comparison-track mt-2" aria-hidden />}
+          </div> :
           <div className="comparison-body">
             {style === 'circles' && shares && <svg aria-hidden viewBox="0 0 40 40" className="share-ring">
               <circle cx="20" cy="20" r="16" stroke="var(--chart-2)" />
