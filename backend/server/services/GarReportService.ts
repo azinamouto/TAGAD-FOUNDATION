@@ -1,4 +1,4 @@
-import prisma, { isDatabaseConnected } from '../lib/prisma';
+import prisma, { usePersistentStorage } from '../lib/prisma';
 import { FALLBACK_GAD_PLANS, FALLBACK_ACCOMPLISHMENTS } from '../lib/fallbackStore';
 import { requireReadScope, ReadActor } from '../lib/readScope';
 import { AppError, ValidationError } from '../lib/errors';
@@ -77,7 +77,7 @@ export class GarReportService {
       targetQuarter = qNum;
     }
 
-    if (!isDatabaseConnected()) {
+    if (!usePersistentStorage()) {
       if (options.strict) throw new AppError('Report source unavailable', 503, 'DATA_UNAVAILABLE');
       return this.getFallbackGarVariance(fiscalYear, targetQuarter, officeFilter, statusFilter);
     }

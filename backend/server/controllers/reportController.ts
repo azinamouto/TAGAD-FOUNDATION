@@ -65,7 +65,7 @@ export const getGPBExcel = async (req: AuthenticatedRequest, res: Response) => {
           target: null,
           timeline: null,
           office: plan.office?.name || plan.officeName || (typeof plan.office === 'string' ? plan.office : null),
-          budget: plan.totalBudget == null ? null : Number(plan.totalBudget),
+          budget: plan.gadBudget == null ? null : Number(plan.gadBudget),
           source: null,
           status: plan.status || null,
         });

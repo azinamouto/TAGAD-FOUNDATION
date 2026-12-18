@@ -13,7 +13,7 @@ import { Role } from '@prisma/client';
 const router = Router();
 
 router.get('/', getOffices);
-router.get('/:id', validate(uuidParamSchema, 'params'), getOfficeById);
+router.get('/:id', requireRole(Role.ADMIN), validate(uuidParamSchema, 'params'), getOfficeById);
 router.post('/', requireRole(Role.ADMIN), validate(createOfficeSchema), createOffice);
 router.put('/:id', requireRole(Role.ADMIN), validate(uuidParamSchema, 'params'), validate(updateOfficeSchema), updateOffice);
 

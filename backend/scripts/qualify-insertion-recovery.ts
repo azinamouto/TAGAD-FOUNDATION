@@ -12,6 +12,7 @@ import auth from '../server/routes/auth';
 import dashboard from '../server/routes/dashboard';
 import publicRoutes from '../server/routes/public';
 import reports from '../server/routes/reports';
+import provisional from '../server/routes/provisionalGad';
 import ExcelJS from 'exceljs';
 
 const url = new URL(process.env.DATABASE_URL || '');
@@ -25,6 +26,7 @@ const viewer = await prisma.user.create({ data: { email: 'recovery-viewer@synthe
 const app = express(); app.use(express.json());
 app.use('/api/admin', adminRoutes);
 app.use('/api/auth', auth);
+app.use('/api/provisional-gad', provisional);
 app.use('/api/dashboard', dashboard);
 app.use('/api/public', publicRoutes);
 app.use('/api/reports', reports);
@@ -70,13 +72,17 @@ try {
     assert.equal(Number((await prisma.program.findUniqueOrThrow({ where: { id: record.id } })).budgetTarget), 123.45);
   });
   await check('legacy GAD item create/readback', async () => {
-    const record = await created('/api/gad-plans', { year: 2092, office: office.code, genderIssue: 'Synthetic issue', gadResult: 'Synthetic objective', activity: 'Synthetic activity', performanceIndicator: 'Synthetic indicator', targetGroup: 'Synthetic group', timeline: '2092', responsibleOffice: office.code, budget: 12.34 }); itemId = record.id;
+    const record = await created('/api/gad-plans', { year: 2092, office: office.code, genderIssue: 'Synthetic issue', gadResult: 'Synthetic objective', activity: 'Synthetic activity', performanceIndicator: 'Synthetic indicator', targetGroup: 'Synthetic group', timeline: '2092', responsibleOffice: office.code, totalBudget: 200, budget: 12.34 }); itemId = record.id;
     assert.equal((await request('/api/gad-plans/' + record.id)).status, 200);
     assert.equal(Number((await prisma.gADPlanItem.findUniqueOrThrow({ where: { id: record.id } })).budget), 12.34);
   });
   await check('canonical accomplishment preserves plan item relation', async () => {
     assert.ok(itemId);
-    const record = await created('/api/admin/accomplishments', { fiscalYear: 2092, gadPlanItemId: itemId, actualOutput: 'Synthetic output', actualMale: 2, actualFemale: 3 });
+    const input = { fiscalYear: 2092, gadPlanItemId: itemId, actualOutput: 'Synthetic output', actualMale: 2, actualFemale: 3 };
+    assert.equal((await request('/api/admin/accomplishments', input)).status, 422);
+    assert.equal((await request('/api/gad-plans/' + itemId + '/submit', {})).status, 200);
+    assert.equal((await request('/api/gad-plans/' + itemId + '/approve', {})).status, 200);
+    const record = await created('/api/admin/accomplishments', input);
     assert.equal((await prisma.gADAccomplishment.findUniqueOrThrow({ where: { id: record.id } })).gadPlanItemId, itemId);
     assert.ok((await request('/api/accomplishments')).body.data.some((row: any) => row.id === record.id));
   });
@@ -84,7 +90,9 @@ try {
     const record = await created('/api/admin/gad-plans', { officeId: office.id, fiscalYear: 2091, totalBudget: 1000, gadBudget: 80, items: [{ genderIssue: 'Synthetic nested issue', gadResult: 'Synthetic result', activity: 'Synthetic nested activity', performanceIndicator: 'Synthetic indicator', targetGroup: 'Synthetic group', timeline: '2091', responsibleOffice: office.code, budget: 80 }] });
     const plan = await prisma.gADPlan.findFirstOrThrow({ where: { officeId: office.id, fiscalYear: 2091 }, include: { items: true } });
     assert.equal(Number(plan.gadBudget), 80); assert.equal(plan.items.length, 1); assert.equal(plan.items[0].activity, 'Synthetic nested activity');
-    assert.equal((await request('/api/admin/gad-plans/' + plan.id)).status, 200);
+    const detail = await request('/api/admin/gad-plans/' + plan.id);
+    assert.equal(detail.status, 200);
+    assert.ok(!JSON.stringify(detail.body).includes('passwordHash'));
     assert.equal((await request('/api/admin/gad-plans', { officeId: office.id, fiscalYear: 2091 })).status, 409);
   });
   await check('user create/readback and duplicate conflict', async () => {
@@ -146,10 +154,35 @@ try {
     assert.equal(beneficiary.barangayId, barangay.id);
     assert.equal(await prisma.auditLog.count({ where: { entityId: beneficiaryId, action: 'BENEFICIARY_CREATED' } }), 1);
   });
-  await check('office isolation, real workbook contents and explicit barangay policy gap', async () => {
+  if (process.env.RECOVERY_BROWSER === '1') await check('admin catalog, accounts and persisted barangay charts', async () => {
+    const credentials = { email: 'catalog@synthetic.invalid', password: 'Synthetic-catalog-2092!' };
+    const admin = await created('/api/users', { ...credentials, name: 'Catalog tester', office: office.code, role: 'ADMIN' });
+    await prisma.provisionalGadReference.create({ data: { barangayId: barangay.id, isSynthetic: true, evidence: 'Qualification only' } });
+    assert.equal((await request('/api/users', { ...credentials, name: 'Test', email: 'other@synthetic.invalid', role: 'SUPER_ADMIN' }, admin)).status, 403);
+    assert.equal((await request('/api/admin/offices/' + office.id, undefined, encoder)).status, 403);
+    const { qualifyInsertionBrowser } = await import('../../frontend/scripts/qualify-insertion-browser.mjs');
+    await qualifyInsertionBrowser(base, credentials, office.code, barangay.name, true);
+    const row = await prisma.provisionalGadEntry.findFirstOrThrow({ where: { barangayId: barangay.id } });
+    assert.deepEqual([row.male, row.female, row.owningOfficeId], [3, 4, office.id]);
+    const account = await prisma.user.findUniqueOrThrow({ where: { email: 'browser@synthetic.invalid' } });
+    assert.equal(account.barangayId, barangay.id);
+    assert.equal(account.isActive, false);
+    // The next isolated scenario needs a clean statistical catalog.
+    const definition = await prisma.statisticalTableDefinition.findUniqueOrThrow({ where: { tableCode: 'QUAL-TABLE' } });
+    await prisma.tableDimensionBinding.deleteMany({ where: { tableDefinitionId: definition.id } });
+    await prisma.statisticalDimension.delete({ where: { dimensionCode: 'QUAL-AXIS' } });
+    await prisma.statisticalIndicator.deleteMany({ where: { tableDefinitionId: definition.id } });
+    await prisma.statisticalTableDefinition.delete({ where: { id: definition.id } });
+    assert.equal((await prisma.statisticalDataset.findUniqueOrThrow({ where: { datasetCode: 'QUAL-DATA' } })).publicationStatus, 'WITHDRAWN');
+  });
+  await check('office isolation, real workbook contents and assigned barangay enforcement', async () => {
     const otherOffice = await prisma.office.create({ data: { code: 'PILOT-OTHER', name: 'Synthetic other office' } });
     const otherBarangay = await prisma.barangay.create({ data: { code: 'PILOT-OTHER', name: 'Synthetic other barangay' } });
     await prisma.user.update({ where: { id: encoder.id }, data: { barangayId: barangay.id } });
+    const foreignPlan = await prisma.gADPlan.create({ data: { officeId: otherOffice.id, fiscalYear: 2091 } });
+    assert.equal((await request('/api/admin/gad-plans/' + foreignPlan.id, undefined, encoder)).status, 404);
+    assert.equal((await request('/api/gad-plans/' + foreignPlan.id, undefined, encoder)).status, 404);
+    assert.equal((await request('/api/admin/gad-plans/' + foreignPlan.id)).status, 200);
     const foreign = await created('/api/beneficiaries', { ...beneficiary, firstName: 'ForeignOfficeMarker', officeId: otherOffice.id });
     // The registry deliberately conceals foreign record existence with 404.
     assert.equal((await request('/api/beneficiaries/' + foreign.id, undefined, encoder)).status, 404);
@@ -170,11 +203,24 @@ try {
     assert.equal(pdf.status, 200);
     assert.equal(Buffer.from(await pdf.arrayBuffer()).subarray(0, 5).toString(), '%PDF-');
     assert.equal((await fetch(base + '/api/reports/gpb-excel')).status, 401);
-    // Characterize the unresolved D02 policy; these successes are NOT isolation acceptance.
-    const crossBarangay = await request('/api/beneficiaries', { ...beneficiary, barangayId: otherBarangay.id }, encoder);
-    assert.equal(crossBarangay.status, 201);
-    assert.equal((await request('/api/beneficiaries/' + crossBarangay.body.data.id, undefined, encoder)).status, 200);
-    console.log('PILOT BLOCKED U04: assigned encoder can create/read another barangay in the same office; D02 scope decision required.');
+    await created('/api/beneficiaries', { ...beneficiary, age: 17, sex: 'MALE' });
+    await created('/api/beneficiaries', { ...beneficiary, age: 18, sex: 'FEMALE' });
+    await created('/api/beneficiaries', { ...beneficiary, age: 8, officeId: otherOffice.id });
+    const children = await request('/api/admin/dashboard/barangays?age=under18', undefined, encoder);
+    assert.deepEqual(children.body.data, [{ barangayId: barangay.id, name: barangay.name, male: 1, female: 0, total: 1 }]);
+    assert.equal((await request('/api/admin/dashboard/barangays?age=unknown', undefined, encoder)).status, 422);
+    const payload = { ...beneficiary, barangayId: otherBarangay.id };
+    assert.equal((await request('/api/beneficiaries', payload, encoder)).status, 403);
+    const outside = await created('/api/beneficiaries', payload);
+    assert.equal((await request('/api/beneficiaries/' + outside.id, undefined, encoder)).status, 404);
+    assert.equal((await request('/api/admin/beneficiaries?barangayId=' + otherBarangay.id, undefined, encoder)).status, 403);
+    const scoped = await request('/api/admin/dashboard', undefined, encoder);
+    assert.deepEqual(scoped.body.data.byBarangay.map((b: any) => b.barangay), [barangay.name]);
+    for (const method of ['PUT', 'DELETE']) {
+      const response = await fetch(base + '/api/admin/beneficiaries/' + outside.id, { method,
+        headers: { ...headers, 'Content-Type': 'application/json' }, body: method === 'PUT' ? JSON.stringify(payload) : undefined });
+      assert.equal(response.status, 403);
+    }
     console.log('PILOT PARTIAL REP07: real GPB workbook values and PDF signature verified; official templates, export audit and PDF content remain unqualified.');
   });
   await check('missing revocation migration blocks writes with 503 and recovers after restoration', async () => {

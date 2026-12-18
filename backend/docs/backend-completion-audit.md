@@ -1,5 +1,8 @@
 # Backend completion audit — 2026-09-15
 
+See the [14 December 2026 GAD-SDD qualification report](../../docs/GAD_SDD_HARDENING.md)
+for the latest database isolation, browser workflows and deployment checks.
+
 Historical checkpoint: see [the follow-up verification](round-two-verification.md)
 for the subsequent defect fixes, completed local CBMS reconciliation, CI build
 hook, and synthetic backup/restore evidence. Open items below describe this

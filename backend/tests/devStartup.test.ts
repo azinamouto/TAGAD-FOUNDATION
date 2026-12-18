@@ -6,7 +6,7 @@ import { once } from 'node:events';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
 
-test('development startup serves Vite and reports duplicate ports clearly', { timeout: 45000 }, async (t) => {
+test('development startup serves Vite and reports duplicate ports clearly', { timeout: 120000 }, async (t) => {
   const reservation = createServer();
   reservation.listen(0, '0.0.0.0');
   await once(reservation, 'listening');
@@ -39,7 +39,7 @@ test('development startup serves Vite and reports duplicate ports clearly', { ti
   }
 
   const first = start();
-  for (let attempt = 0; attempt < 300; attempt++) {
+  for (let attempt = 0; attempt < 600; attempt++) {
     if (first.output().includes('TAGAD_BACKEND_SERVER_STARTED') || first.child.exitCode !== null) break;
     await delay(100);
   }

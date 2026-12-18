@@ -6,10 +6,11 @@
   "type": "module",
   "scripts": {
     "postinstall": "npm --prefix backend ci --include=dev",
-    "dev": "tsx server.ts",
+    "dev": "npm --prefix backend run dev",
     "build": "npm --prefix frontend run build && npm run build:api",
+    "test:production": "node backend/scripts/run-provisional-qualification.mjs --http",
     "vercel-build": "npm --prefix backend run db:generate",
-    "start": "NODE_ENV=production tsx server.ts",
+    "start": "npm --prefix backend start",
     "dev:backend": "npm --prefix backend run dev",
     "dev:frontend": "npm --prefix frontend run dev",
     "build:backend": "npm --prefix backend run typecheck",

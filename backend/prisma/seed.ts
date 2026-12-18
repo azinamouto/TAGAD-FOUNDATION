@@ -1,8 +1,7 @@
 import 'dotenv/config';
-import { PrismaClient, Role, Sex } from '@prisma/client';
+import { PrismaClient, Role } from '@prisma/client';
 import bcrypt from 'bcryptjs';
-import { STATISTICAL_69_TABLE_CATALOG } from '../server/services/StatisticalCatalogService';
-import { reconcileCbmsCatalog } from '../server/services/reconcileCbmsCatalog';
+import { TALIBON_ROSTER } from '../server/lib/talibonRoster';
 
 const prisma = new PrismaClient();
 
@@ -26,42 +25,13 @@ async function main() {
     });
   }
 
-  // 2. Seed 25 Barangays of Talibon
-  const barangays = [
-    { name: 'Bagacay', code: 'TLB-BAG' },
-    { name: 'Balintawak', code: 'TLB-BAL' },
-    { name: 'Burgos', code: 'TLB-BUR' },
-    { name: 'Busalian', code: 'TLB-BUS' },
-    { name: 'Calituban', code: 'TLB-CAL' },
-    { name: 'Cataban', code: 'TLB-CAT' },
-    { name: 'Guindacpan', code: 'TLB-GUI' },
-    { name: 'Magsaysay', code: 'TLB-MAG' },
-    { name: 'Mahanay', code: 'TLB-MAH' },
-    { name: 'Nocnocan', code: 'TLB-NOC' },
-    { name: 'Poblacion', code: 'TLB-POB' },
-    { name: 'Rizal', code: 'TLB-RIZ' },
-    { name: 'San Agustin', code: 'TLB-SAG' },
-    { name: 'San Carlos', code: 'TLB-SCA' },
-    { name: 'San Francisco', code: 'TLB-SFR' },
-    { name: 'San Isidro', code: 'TLB-SIS' },
-    { name: 'San Jose', code: 'TLB-SJO' },
-    { name: 'San Pedro', code: 'TLB-SPE' },
-    { name: 'San Roque', code: 'TLB-SRO' },
-    { name: 'Santo Niño', code: 'TLB-STN' },
-    { name: 'Sikatuna', code: 'TLB-SIK' },
-    { name: 'Suba', code: 'TLB-SUB' },
-    { name: 'Tanghaligi', code: 'TLB-TAN' },
-    { name: 'Tilmobo', code: 'TLB-TIL' },
-    { name: 'Zamora', code: 'TLB-ZAM' },
-  ];
-
-  for (const brgy of barangays) {
-    await prisma.barangay.upsert({
-      where: { name: brgy.name },
-      update: { code: brgy.code },
-      create: { ...brgy, captainName: 'Hon. Barangay Captain', latitude: null, longitude: null, geoSource: null, geoVerified: false },
-    });
-  }
+  // Only initialize an empty directory. Existing identities, links, and
+  // approvals are managed by the audited roster workflow.
+  await prisma.$transaction(async tx => {
+    if (await tx.barangay.count() === 0) {
+      await tx.barangay.createMany({ data: TALIBON_ROSTER.map(({ name, code }) => ({ name, code })) });
+    }
+  }, { isolationLevel: 'Serializable' });
 
   // 3. Seed System Administrator & Super Administrator
   const mpdcOffice = await prisma.office.findUnique({ where: { code: 'MPDC' } });
@@ -117,7 +87,6 @@ async function main() {
   console.log('Seeded admin user:', admin.email);
   console.log('Seeded super admin user:', superAdmin.email);
   console.log('Canonical seed completed successfully.');
-  console.log('CBMS catalog reconciliation:', await reconcileCbmsCatalog(prisma, STATISTICAL_69_TABLE_CATALOG));
 }
 
 main()

@@ -1,9 +1,37 @@
+import { currentDirectory } from '../lib/talibonRoster';
+import { publicAccomplishment, publicProgram } from '../lib/publicGad';
 import prisma, { isDatabaseConnected } from '../lib/prisma';
 import { Sex, Role, GADPlanStatus } from '@prisma/client';
 import { AppError } from '../lib/errors';
 import { requireReadScope } from '../lib/readScope';
 
 export class DashboardService {
+  /** Registry records across all years. Never blend these with source-series totals. */
+  public static async registryByBarangay(actor: { id: string; role: Role; officeId: string | null; barangayId: string | null }, children: boolean) {
+    if (!actor.officeId) throw new AppError('An assigned office is required', 403, 'OFFICE_REQUIRED');
+    const barangayId = actor.barangayId ?? undefined;
+    const grouped = prisma.beneficiary.groupBy({
+      by: ['barangayId', 'sex'],
+      where: { officeId: actor.officeId, barangayId, isArchived: false, ...(children ? { age: { gte: 0, lt: 18 } } : {}) },
+      _count: { id: true },
+    });
+    const [places, counts] = await prisma.$transaction([
+      prisma.barangay.findMany({ where: { id: barangayId }, select: { id: true, name: true, code: true }, orderBy: { name: 'asc' } }),
+      grouped,
+    ], { isolationLevel: 'RepeatableRead' });
+    const totals = new Map<string, { male: number; female: number }>();
+    for (const row of counts) {
+      const current = totals.get(row.barangayId) ?? { male: 0, female: 0 };
+      current[row.sex === Sex.MALE ? 'male' : 'female'] += row._count.id;
+      totals.set(row.barangayId, current);
+    }
+    return currentDirectory(places, b => totals.has(b.id)).map(({ id, name }) => {
+      const counts = totals.get(id);
+      return { barangayId: id, name, male: counts?.male ?? null, female: counts?.female ?? null,
+        total: counts ? counts.male + counts.female : null };
+    });
+  }
+
   /**
    * Public dashboard statistics (strictly aggregated, zero PII)
    */
@@ -28,8 +56,8 @@ export class DashboardService {
         prisma.beneficiary.count({ where: { isArchived: false } }),
         prisma.beneficiary.count({ where: { sex: Sex.MALE, isArchived: false } }),
         prisma.beneficiary.count({ where: { sex: Sex.FEMALE, isArchived: false } }),
-        prisma.program.findMany({ where: { fiscalYear: currentYear } }),
-        prisma.gADAccomplishment.findMany({ where: { fiscalYear: currentYear } }),
+        prisma.program.findMany({ where: { ...publicProgram, fiscalYear: currentYear }, select: { budgetTarget: true } }),
+        prisma.gADAccomplishment.findMany({ where: { ...publicAccomplishment, fiscalYear: currentYear }, select: { actualBudgetUsed: true } }),
         prisma.beneficiary.groupBy({
           by: ['sector'],
           where: { isArchived: false },
@@ -40,7 +68,7 @@ export class DashboardService {
           where: { isArchived: false },
           _count: { id: true },
         }),
-        prisma.barangay.findMany({ select: { id: true, name: true } }),
+        prisma.barangay.findMany({ select: { id: true, name: true, code: true } }),
       ]);
 
       const totalBudgetAllocated = programs.reduce((acc, curr) => acc + Number(curr.budgetTarget), 0);
@@ -50,7 +78,7 @@ export class DashboardService {
       const brgyMap = new Map(barangays.map((b) => [b.id, b.name]));
       const byBarangayMap: Record<string, { barangay: string; male: number; female: number; total: number }> = {};
 
-      barangays.forEach((b) => {
+      currentDirectory(barangays).forEach((b) => {
         byBarangayMap[b.id] = { barangay: b.name, male: 0, female: 0, total: 0 };
       });
 
@@ -96,7 +124,7 @@ export class DashboardService {
    */
   public static async getAdminDashboardStats(
     year?: number,
-    actorUser?: { id: string; role: Role; officeId: string | null }
+    actorUser?: { id: string; role: Role; officeId: string | null; barangayId?: string | null }
   ) {
     const currentYear = year || new Date().getFullYear();
 
@@ -104,7 +132,8 @@ export class DashboardService {
     if (!isDatabaseConnected()) {
       throw new AppError('Dashboard data unavailable', 503, 'DATA_UNAVAILABLE');
     }
-    const beneficiaryWhere = { isArchived: false, ...(officeId ? { officeId } : {}) };
+    const barangayId = officeId ? actorUser?.barangayId : null;
+    const beneficiaryWhere = { isArchived: false, ...(barangayId ? { barangayId } : {}), ...(officeId ? { officeId } : {}) };
     const accomplishmentWhere = { fiscalYear: currentYear, ...(officeId ? { OR: [
       { program: { officeId } },
       { gadPlanItem: { gadPlan: { officeId } } },
@@ -163,7 +192,7 @@ export class DashboardService {
           where: beneficiaryWhere,
           _count: { id: true },
         }),
-        prisma.barangay.findMany({ select: { id: true, name: true } }),
+        prisma.barangay.findMany({ where: barangayId ? { id: barangayId } : {}, select: { id: true, name: true, code: true } }),
       ]);
 
       const totalBudgetAllocated = programs.reduce((acc, curr) => acc + Number(curr.budgetTarget), 0);
@@ -183,7 +212,7 @@ export class DashboardService {
       const brgyMap = new Map(barangays.map((b) => [b.id, b.name]));
       const byBarangayMap: Record<string, { barangay: string; male: number; female: number; total: number }> = {};
 
-      barangays.forEach((b) => {
+      currentDirectory(barangays).forEach((b) => {
         byBarangayMap[b.id] = { barangay: b.name, male: 0, female: 0, total: 0 };
       });
 

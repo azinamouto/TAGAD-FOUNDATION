@@ -56,7 +56,7 @@ export class TokenRevocationService {
 
   // Offline demo sessions are explicitly non-durable and never allowed in production.
   private static allowOfflineDemo(): boolean {
-    return process.env.NODE_ENV !== 'production' && process.env.DEMO_MODE === 'true' && !isDatabaseConnected();
+    return !!process.env.NODE_TEST_CONTEXT && process.env.NODE_ENV !== 'production' && process.env.DEMO_MODE === 'true' && !isDatabaseConnected();
   }
 
   private static unavailable(): AppError {

@@ -1,9 +1,9 @@
-import prisma, { isDatabaseConnected } from '../lib/prisma';
+import prisma, { usePersistentStorage } from '../lib/prisma';
 import { Role, Sex, ProgramStatus } from '@prisma/client';
 import { CsvDiscoveryService, CsvDiscoveryResult, CsvToTagadFieldMapping } from './CsvDiscoveryService';
 import { FALLBACK_BARANGAYS, FALLBACK_OFFICES, FallbackBarangay, FallbackOffice } from '../lib/fallbackStore';
 import { AuditService } from './AuditService';
-import { ValidationError, ForbiddenError, OfficeScopeError } from '../lib/errors';
+import { AppError, ValidationError, ForbiddenError, OfficeScopeError } from '../lib/errors';
 import { Request } from 'express';
 import { v4 as uuidv4 } from 'uuid';
 import { MEMORY_BENEFICIARIES } from './BeneficiaryService';
@@ -70,6 +70,7 @@ export interface IngestionSummaryResult {
 }
 
 export interface ActorContext {
+  barangayId?: string | null;
   id: string;
   role: Role;
   officeId: string | null;
@@ -107,7 +108,7 @@ export class CsvIngestionService {
     let dbBarangays: Array<{ id: string; code: string; name: string }> = [];
     let dbOffices: Array<{ id: string; code: string; name: string; isActive: boolean }> = [];
 
-    if (isDatabaseConnected()) {
+    if (usePersistentStorage()) {
       try {
         dbBarangays = await prisma.barangay.findMany({
           select: { id: true, code: true, name: true },
@@ -116,14 +117,14 @@ export class CsvIngestionService {
           select: { id: true, code: true, name: true, isActive: true },
         });
       } catch (err) {
-        console.warn('Could not query database for reference data, using fallback store:', err);
+        throw new AppError('Reference data unavailable', 503, 'DATA_UNAVAILABLE');
       }
     }
 
-    if (dbBarangays.length === 0) {
+    if (!usePersistentStorage() && dbBarangays.length === 0) {
       dbBarangays = FALLBACK_BARANGAYS.map((b) => ({ id: b.id, code: b.code, name: b.name }));
     }
-    if (dbOffices.length === 0) {
+    if (!usePersistentStorage() && dbOffices.length === 0) {
       dbOffices = FALLBACK_OFFICES.map((o) => ({ id: o.id, code: o.code, name: o.name, isActive: o.isActive }));
     }
 
@@ -259,7 +260,7 @@ export class CsvIngestionService {
     // ADMIN scope rule: Check targetOfficeId override, then CSV value, then fallback
     if (targetOfficeIdOverride) {
       const target = ref.offices.byId.get(targetOfficeIdOverride);
-      if (!target) {
+      if (!target?.isActive) {
         return { officeId: '', officeName: '', error: `Specified target office ${targetOfficeIdOverride} does not exist` };
       }
       return { officeId: target.id, officeName: target.name };
@@ -275,10 +276,11 @@ export class CsvIngestionService {
     }
 
     // Default for Admin if unspecified
-    const defaultOffice = ref.offices.all[0];
+    const defaultOffice = actor.officeId ? ref.offices.byId.get(actor.officeId) : undefined;
+    if (!defaultOffice?.isActive) return { officeId: '', officeName: '', error: 'Select the owning office for this import.' };
     return {
-      officeId: defaultOffice?.id || '',
-      officeName: defaultOffice?.name || 'Municipal Planning and Development Coordinator',
+      officeId: defaultOffice.id,
+      officeName: defaultOffice.name,
     };
   }
 
@@ -526,6 +528,7 @@ export class CsvIngestionService {
     const mappingMap = this.buildMappingMap(headers, params.confirmedMappings, discovery.schemaMapping);
 
     const officeResolution = this.resolveOffice(undefined, ref, actorUser, targetOfficeId);
+    if (officeResolution.error) throw new OfficeScopeError(officeResolution.error);
 
     const allRows: IngestionPreviewRow[] = [];
     const allIssues: RowValidationIssue[] = [];
@@ -535,7 +538,7 @@ export class CsvIngestionService {
     let duplicateCount = 0;
 
     // Pre-fetch potential duplicates from DB or fallback
-    const existingDuplicatesMap = await this.fetchExistingDuplicatesMap(datasetType, rows, headers, mappingMap, ref);
+    const existingDuplicatesMap = officeResolution.officeId ? await this.fetchExistingDuplicatesMap(datasetType, officeResolution.officeId, actorUser) : new Map<string, string>();
 
     for (let rowIndex = 0; rowIndex < rows.length; rowIndex++) {
       const rowNumber = rowIndex + 1;
@@ -585,7 +588,7 @@ export class CsvIngestionService {
         Object.assign(canonicalData, result.data);
         rowIssues.push(...result.issues);
       } else if (datasetType === 'HOUSEHOLD_SURVEY') {
-        const result = this.processHouseholdRow(canonicalData, rowNumber, ref);
+        const result = this.processHouseholdRow(canonicalData, rowNumber, ref, actorUser);
         Object.assign(canonicalData, result.data);
         rowIssues.push(...result.issues);
       } else if (datasetType === 'GAD_ACCOMPLISHMENT') {
@@ -701,6 +704,7 @@ export class CsvIngestionService {
     const discovery = CsvDiscoveryService.discoverSchema(csvContent, filename);
     const mappingMap = this.buildMappingMap(headers, params.confirmedMappings, discovery.schemaMapping);
     const officeResolution = this.resolveOffice(undefined, ref, actorUser, params.targetOfficeId);
+    if (officeResolution.error) throw new OfficeScopeError(officeResolution.error);
 
     const CHUNK_SIZE = 250;
     let insertedCount = 0;
@@ -714,7 +718,7 @@ export class CsvIngestionService {
     for (let chunkStart = 0; chunkStart < rows.length; chunkStart += CHUNK_SIZE) {
       const chunkRows = rows.slice(chunkStart, chunkStart + CHUNK_SIZE);
 
-      if (isDatabaseConnected()) {
+      if (usePersistentStorage()) {
         await prisma.$transaction(async (tx) => {
           for (let i = 0; i < chunkRows.length; i++) {
             const rowIndex = chunkStart + i;
@@ -745,12 +749,18 @@ export class CsvIngestionService {
                 }
                 warnings.push(...res.issues.filter((iss) => iss.severity === 'WARNING'));
 
+                if (res.data.householdId && !await tx.household.findFirst({ where: { id: res.data.householdId, barangayId: res.data.barangayId }, select: { id: true } })) {
+                  throw new ValidationError('Household and barangay do not match');
+                }
                 // Deduplication check
                 const existing = await tx.beneficiary.findFirst({
                   where: {
                     firstName: { equals: res.data.firstName, mode: 'insensitive' },
                     lastName: { equals: res.data.lastName, mode: 'insensitive' },
                     barangayId: res.data.barangayId,
+                    officeId: res.data.officeId,
+                    birthdate: res.data.birthdate ?? null,
+                    ...(res.data.birthdate ? {} : { age: res.data.age }),
                     isArchived: false,
                   },
                 });
@@ -760,8 +770,9 @@ export class CsvIngestionService {
                     skippedCount++;
                   } else if (duplicateStrategy === 'UPDATE') {
                     await tx.beneficiary.update({
-                      where: { id: existing.id },
+                      where: { id: existing.id, officeId: res.data.officeId, barangayId: res.data.barangayId },
                       data: {
+                        sex: res.data.sex,
                         age: res.data.age,
                         birthdate: res.data.birthdate,
                         sector: res.data.sector,
@@ -837,7 +848,7 @@ export class CsvIngestionService {
                 });
                 insertedCount++;
               } else if (preview.datasetType === 'HOUSEHOLD_SURVEY') {
-                const res = this.processHouseholdRow(canonicalData, rowNumber, ref);
+                const res = this.processHouseholdRow(canonicalData, rowNumber, ref, actorUser);
                 if (res.issues.some((iss) => iss.severity === 'ERROR')) {
                   errors.push(...res.issues.filter((iss) => iss.severity === 'ERROR'));
                   errorCount++;
@@ -846,7 +857,7 @@ export class CsvIngestionService {
                 }
 
                 await tx.household.upsert({
-                  where: { householdNo: res.data.householdNo },
+                  where: { householdNo: res.data.householdNo, barangayId: res.data.barangayId },
                   update: {
                     purok: res.data.purok,
                     is4Ps: res.data.is4Ps,
@@ -872,6 +883,13 @@ export class CsvIngestionService {
                   continue;
                 }
 
+                const { programId, gadPlanItemId } = res.data;
+                const officeId = officeResolution.officeId;
+                if ((!programId && !gadPlanItemId) ||
+                    (programId && !await tx.program.findFirst({ where: { id: programId, officeId }, select: { id: true } })) ||
+                    (gadPlanItemId && !await tx.gADPlanItem.findFirst({ where: { id: gadPlanItemId, gadPlan: { officeId } }, select: { id: true } }))) {
+                  throw new OfficeScopeError('Choose an activity in the importing office.');
+                }
                 await tx.gADAccomplishment.create({
                   data: {
                     fiscalYear: res.data.fiscalYear,
@@ -898,7 +916,7 @@ export class CsvIngestionService {
                 field: 'database',
                 value: null,
                 severity: 'ERROR',
-                message: err.message || 'Database write failed',
+                message: err instanceof ValidationError || err instanceof OfficeScopeError ? err.message : 'Database write failed',
               });
             }
           }
@@ -1010,7 +1028,7 @@ export class CsvIngestionService {
             MEMORY_INGESTED_PROGRAMS.push(newProg);
             insertedCount++;
           } else if (preview.datasetType === 'HOUSEHOLD_SURVEY') {
-            const res = this.processHouseholdRow(canonicalData, rowNumber, ref);
+            const res = this.processHouseholdRow(canonicalData, rowNumber, ref, actorUser);
             if (res.issues.some((iss) => iss.severity === 'ERROR')) {
               errors.push(...res.issues.filter((iss) => iss.severity === 'ERROR'));
               errorCount++;
@@ -1039,7 +1057,7 @@ export class CsvIngestionService {
     const processingTimeMs = Date.now() - startTime;
 
     // 3. Centralized Audit Log with Zero Citizen PII
-    if (!isDatabaseConnected()) await AuditService.logAction({
+    if (!usePersistentStorage()) await AuditService.logAction({
       userId: actorUser.id,
       action: 'BATCH_CSV_INGESTION',
       entityType: preview.datasetType,
@@ -1138,6 +1156,9 @@ export class CsvIngestionService {
 
     // 5. Barangay Resolution
     const brgyResult = this.resolveBarangay(raw.barangayId || raw.barangay || raw.barangayCode || raw.brgy, ref);
+    if (actor.role === Role.ENCODER && actor.barangayId && brgyResult.match?.id !== actor.barangayId) {
+      issues.push({ rowNumber, field: 'barangay', value: raw.barangay, severity: 'ERROR', message: 'Barangay outside your assignment' });
+    }
     if (brgyResult.error || !brgyResult.match) {
       issues.push({
         rowNumber,
@@ -1231,7 +1252,8 @@ export class CsvIngestionService {
   private static processHouseholdRow(
     raw: Record<string, any>,
     rowNumber: number,
-    ref: ReferenceCache
+    ref: ReferenceCache,
+    actor: ActorContext
   ): { data: Record<string, any>; issues: RowValidationIssue[] } {
     const issues: RowValidationIssue[] = [];
 
@@ -1241,6 +1263,9 @@ export class CsvIngestionService {
     }
 
     const brgyResult = this.resolveBarangay(raw.barangayId || raw.barangay || raw.barangayCode || raw.brgy, ref);
+    if (actor.role === Role.ENCODER && actor.barangayId && brgyResult.match?.id !== actor.barangayId) {
+      issues.push({ rowNumber, field: 'barangay', value: raw.barangay, severity: 'ERROR', message: 'Barangay outside your assignment' });
+    }
     if (brgyResult.error || !brgyResult.match) {
       issues.push({ rowNumber, field: 'barangay', value: raw.barangay, severity: 'ERROR', message: brgyResult.error || 'Valid Barangay is required' });
     }
@@ -1340,18 +1365,16 @@ export class CsvIngestionService {
 
   private static async fetchExistingDuplicatesMap(
     datasetType: IngestionDatasetType,
-    rows: string[][],
-    headers: string[],
-    mappingMap: Map<string, string>,
-    ref: ReferenceCache
+    officeId: string,
+    actor: ActorContext
   ): Promise<Map<string, string>> {
     const dupMap = new Map<string, string>();
 
     if (datasetType === 'BENEFICIARY_REGISTRY') {
-      if (isDatabaseConnected()) {
+      if (usePersistentStorage()) {
         try {
           const beneficiaries = await prisma.beneficiary.findMany({
-            where: { isArchived: false },
+            where: { isArchived: false, officeId, barangayId: actor.role === Role.ENCODER ? actor.barangayId ?? undefined : undefined },
             select: { id: true, firstName: true, lastName: true, barangayId: true, birthdate: true, age: true },
           });
           for (const b of beneficiaries) {
@@ -1363,10 +1386,11 @@ export class CsvIngestionService {
             dupMap.set(`${fn}|${ln}|${b.barangayId}`, b.id);
           }
         } catch {
-          // Fallback to memory store if query fails
+          throw new AppError('Registry duplicate check unavailable', 503, 'DATA_UNAVAILABLE');
         }
       }
 
+      if (usePersistentStorage()) return dupMap;
       // Memory beneficiaries check
       for (const b of [...MEMORY_BENEFICIARIES, ...MEMORY_INGESTED_BENEFICIARIES]) {
         if (b.firstName && b.lastName && b.barangayId) {

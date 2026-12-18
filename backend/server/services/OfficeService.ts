@@ -1,4 +1,5 @@
-import prisma, { isDatabaseConnected } from '../lib/prisma';
+import { requireTestFixtures } from '../lib/prisma';
+import prisma, { usePersistentStorage } from '../lib/prisma';
 import { NotFoundError, ConflictError } from '../lib/errors';
 import { AuditService } from './AuditService';
 import { Request } from 'express';
@@ -6,7 +7,7 @@ import { FALLBACK_OFFICES } from '../lib/fallbackStore';
 
 export class OfficeService {
   public static async getOffices(activeOnly: boolean = false) {
-    if (!isDatabaseConnected()) {
+    if (!usePersistentStorage()) {
       if (activeOnly) {
         return FALLBACK_OFFICES.filter((o) => o.isActive);
       }
@@ -22,6 +23,7 @@ export class OfficeService {
         orderBy: { code: 'asc' },
       });
     } catch {
+      requireTestFixtures();
       if (activeOnly) {
         return FALLBACK_OFFICES.filter((o) => o.isActive);
       }
@@ -30,7 +32,7 @@ export class OfficeService {
   }
 
   public static async getOfficeById(id: string) {
-    if (!isDatabaseConnected()) {
+    if (!usePersistentStorage()) {
       const office = FALLBACK_OFFICES.find((o) => o.id === id || o.code.toLowerCase() === id.toLowerCase());
       if (office) {
         return {
@@ -56,6 +58,7 @@ export class OfficeService {
       return office;
     } catch (err: any) {
       if (err instanceof NotFoundError) throw err;
+      requireTestFixtures();
       const office = FALLBACK_OFFICES.find((o) => o.id === id || o.code.toLowerCase() === id.toLowerCase());
       if (office) {
         return {
@@ -68,7 +71,7 @@ export class OfficeService {
   }
 
   public static async createOffice(data: any, actorUserId?: string, req?: Request) {
-    if (!isDatabaseConnected()) {
+    if (!usePersistentStorage()) {
       const existing = FALLBACK_OFFICES.find((o) => o.code.toUpperCase() === data.code.toUpperCase().trim());
       if (existing) {
         throw new ConflictError(`Office with code '${data.code}' already exists`);
@@ -121,7 +124,7 @@ export class OfficeService {
   }
 
   public static async updateOffice(id: string, data: any, actorUserId?: string, req?: Request) {
-    if (!isDatabaseConnected()) {
+    if (!usePersistentStorage()) {
       const existingIdx = FALLBACK_OFFICES.findIndex((o) => o.id === id);
       if (existingIdx === -1) {
         throw new NotFoundError('Office');

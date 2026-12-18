@@ -16,11 +16,11 @@ The project emphasizes reliable sex-disaggregated data, accountable GAD program 
 
 TAGAD aims to provide a structured digital environment for managing GAD-related records and supporting data-informed planning within local government.
 
-The system is being aligned with the *Talibon GAD-SDD Project Proposal*, prioritizing practical municipal workflows over general-purpose census and Community-Based Monitoring System (CBMS) functionality.
+Start with the [current mission](docs/overview.md) and [backend contract](backend/docs/GAD_SDD_BACKEND.md). The owner clarified the implementation scope on 17 December 2026.
 
 Its intended users include authorized municipal personnel involved in GAD planning, data management, program implementation, monitoring, and reporting.
 
-TAGAD is not intended to replace the municipality's CBMS or serve as a comprehensive population census platform.
+Collect male and female counts for Talibon’s 25 barangays. Compare counts and percentages for one barangay, a selection or the municipality. Track GAD programs, budgets and accomplishments separately.
 
 ## Project Scope
 
@@ -29,9 +29,9 @@ The system is organized around six functional areas defined in the project propo
 | Module | Intended Responsibility |
 |---|---|
 | User and System Administration | User accounts, authorized access, and system management |
-| Data Encoding and Management | Structured collection and management of GAD-related information |
+| Data Encoding and Management | Manual or CSV/XLSX submission of male and female counts per source, barangay and period |
 | GAD Program and Service Monitoring | Tracking programs, activities, services, and accomplishments |
-| Analytics and Visualization | Sex-disaggregated indicators, barangay statistics, and geographic visualization |
+| Analytics and Visualization | Male and female counts, percentages, coverage and barangay comparisons |
 | Reports and Exports | Generation and management of GAD-related reports and supporting documents |
 | Security and Privacy | Access restrictions, accountability, and protection of sensitive information |
 
@@ -145,6 +145,7 @@ The repository provides automated checks for application behavior and build inte
 npm --prefix backend test
 npm --prefix backend run typecheck
 npm --prefix backend run db:validate
+npm --prefix backend run test:gad
 
 # Frontend
 npm --prefix frontend test
@@ -175,13 +176,12 @@ No repository documentation should be interpreted as certification of compliance
 
 ## Development and Realignment
 
-The project is transitioning toward the approved functional scope described in its original GAD-SDD proposal.
+The current mission narrows the original proposal. Historical documents describe earlier development phases.
 
 Completed engineering activities include:
 
 - Establishment of a proposal-aligned requirements and architecture baseline
 - Stabilization of selected application security and data-integrity controls
-- Retirement of unnecessary generic CBMS user-interface workflows
 - Preservation of reusable statistical infrastructure and historical data dependencies
 - Dependency-security remediation and verification work
 

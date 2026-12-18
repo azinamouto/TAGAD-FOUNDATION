@@ -1,4 +1,4 @@
-import prisma, { isDatabaseConnected } from '../lib/prisma';
+import prisma, { usePersistentStorage } from '../lib/prisma';
 import {
   StatisticalPublicationStatus,
   StatisticalVerificationStatus,
@@ -303,8 +303,10 @@ export class StatisticalDatasetService {
     const page = filter.page && filter.page > 0 ? filter.page : 1;
     const limit = filter.limit && filter.limit > 0 ? Math.min(filter.limit, 100) : 20;
 
-    if (!isDatabaseConnected()) {
+    if (!usePersistentStorage()) {
       let filtered = [...MEMORY_DATASETS];
+
+      if (actor?.role === Role.VIEWER) filtered = filtered.filter(d => d.publicationStatus === 'PUBLISHED');
 
       // Office isolation for ENCODER
       if (actor && actor.role === Role.ENCODER) {
@@ -354,7 +356,8 @@ export class StatisticalDatasetService {
       };
     }
 
-    const where: any = {};
+    // Historical survey datasets stay in storage, outside the active catalog.
+    const where: any = { NOT: { datasetCode: { startsWith: 'CBMS-', mode: 'insensitive' } } };
 
     // Apply status filter
     if (filter.status) {
@@ -379,6 +382,8 @@ export class StatisticalDatasetService {
         { description: { contains: filter.search, mode: 'insensitive' } },
       ];
     }
+
+    if (actor?.role === Role.VIEWER) where.AND = [{ publicationStatus: 'PUBLISHED' }];
 
     // Enforce office isolation on query for ENCODER
     if (actor && actor.role === Role.ENCODER) {
@@ -440,7 +445,7 @@ export class StatisticalDatasetService {
   public static async getDatasetById(id: string, actor?: ActorContext) {
     let dataset: any = null;
 
-    if (!isDatabaseConnected()) {
+    if (!usePersistentStorage()) {
       dataset = MEMORY_DATASETS.find((d) => d.id === id);
     } else {
       dataset = await prisma.statisticalDataset.findUnique({
@@ -472,6 +477,9 @@ export class StatisticalDatasetService {
       throw new NotFoundError('Statistical Dataset');
     }
 
+    if (actor?.role === Role.VIEWER && dataset.publicationStatus !== 'PUBLISHED') {
+      throw new ForbiddenError('Published data required');
+    }
     // Enforce office isolation: If not published and actor is an encoder from a different office, reject
     if (
       actor &&
@@ -481,7 +489,7 @@ export class StatisticalDatasetService {
       const datasetOfficeId = dataset.importedBy?.officeId || dataset.importedBy?.office?.id;
       if (dataset.importedById !== actor.id && !(datasetOfficeId && actor.officeId && datasetOfficeId === actor.officeId)) {
         throw new OfficeScopeError(
-          `Access Denied: Dataset belongs to office (${dataset.importedBy?.office?.name || datasetOfficeId}). Your assigned office scope is ${actor.officeId}.`
+          'Dataset belongs to another office.'
         );
       }
     }
@@ -503,7 +511,7 @@ export class StatisticalDatasetService {
     }
 
     // Check code uniqueness
-    if (!isDatabaseConnected()) {
+    if (!usePersistentStorage()) {
       const existing = MEMORY_DATASETS.find(
         (d) => d.datasetCode.toLowerCase() === data.datasetCode.toLowerCase()
       );
@@ -668,7 +676,7 @@ export class StatisticalDatasetService {
         ? StatisticalVerificationStatus.UNVERIFIED
         : StatisticalVerificationStatus.VERIFIED;
 
-    if (!isDatabaseConnected()) {
+    if (!usePersistentStorage()) {
       // In-Memory Transition
       const index = MEMORY_DATASETS.findIndex((d) => d.id === datasetId);
       if (index !== -1) {
@@ -722,7 +730,7 @@ export class StatisticalDatasetService {
     // PostgreSQL Transactional Execution
     const updated = await prisma.$transaction(async (tx) => {
       const result = await tx.statisticalDataset.update({
-        where: { id: datasetId },
+        where: { id: datasetId, publicationStatus: previousStatus },
         data: {
           publicationStatus: targetStatus,
           isOfficial,

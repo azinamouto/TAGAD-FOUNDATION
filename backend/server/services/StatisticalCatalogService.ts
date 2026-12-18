@@ -5,7 +5,7 @@ import {
   StatisticalPublicationStatus,
   StatisticalVerificationStatus,
 } from '@prisma/client';
-import prisma, { isDatabaseConnected } from '../lib/prisma';
+import prisma, { usePersistentStorage } from '../lib/prisma';
 import { v4 as uuidv4 } from 'uuid';
 
 export interface StatisticalTableCatalogItem {
@@ -142,7 +142,7 @@ export class StatisticalCatalogService {
    * Safe to execute multiple times (idempotent).
    */
   public static async seedCatalog(): Promise<{ count: number; seeded: number }> {
-    if (isDatabaseConnected()) return reconcileCbmsCatalog(prisma, STATISTICAL_69_TABLE_CATALOG);
+    if (usePersistentStorage()) return reconcileCbmsCatalog(prisma, STATISTICAL_69_TABLE_CATALOG);
     return { count: STATISTICAL_69_TABLE_CATALOG.length, seeded: STATISTICAL_69_TABLE_CATALOG.length };
   }
   /**
@@ -176,7 +176,7 @@ export class StatisticalCatalogService {
     const page = Math.max(1, params?.page || 1);
     const limit = Math.max(1, Math.min(100, params?.limit || 69));
 
-    if (isDatabaseConnected()) {
+    if (usePersistentStorage()) {
       const where: any = {};
       if (params?.domain) {
         where.domain = { contains: params.domain, mode: 'insensitive' };
@@ -214,7 +214,7 @@ export class StatisticalCatalogService {
         return {
           data: items.map((t) => ({
             ...t,
-            ...statisticalDataStatus(t, isDatabaseConnected()),
+            ...statisticalDataStatus(t, usePersistentStorage()),
           })),
           total,
           page,
@@ -224,13 +224,13 @@ export class StatisticalCatalogService {
       }
       return items.map((t) => ({
         ...t,
-        ...statisticalDataStatus(t, isDatabaseConnected()),
+        ...statisticalDataStatus(t, usePersistentStorage()),
       }));
     }
 
     let results = inMemoryTableDefinitions.map((t) => ({
       ...t,
-      ...statisticalDataStatus(t, isDatabaseConnected()),
+      ...statisticalDataStatus(t, usePersistentStorage()),
     }));
     if (params?.domain) {
       const d = params.domain.toLowerCase();
@@ -273,7 +273,7 @@ export class StatisticalCatalogService {
    * Retrieves a table definition by table number (1 to 69).
    */
   public static async getTableDefinitionByNumber(tableNumber: number): Promise<any | null> {
-    if (isDatabaseConnected()) {
+    if (usePersistentStorage()) {
       const table = await prisma.statisticalTableDefinition.findUnique({
         where: { tableNumber },
         include: { indicators: true, _count: { select: { observations: true } } },
@@ -288,7 +288,7 @@ export class StatisticalCatalogService {
    */
   public static async getTableDefinitionByCode(tableCode: string): Promise<any | null> {
     const normalized = tableCode.trim().toUpperCase();
-    if (isDatabaseConnected()) {
+    if (usePersistentStorage()) {
       const table = await prisma.statisticalTableDefinition.findUnique({
         where: { tableCode: normalized },
         include: { indicators: true, _count: { select: { observations: true } } },
@@ -314,7 +314,7 @@ export class StatisticalCatalogService {
    * Returns domain summary metrics for all 9 canonical domains.
    */
   public static async getDomainsSummary(): Promise<any[]> {
-    const allTables = isDatabaseConnected()
+    const allTables = usePersistentStorage()
       ? await prisma.statisticalTableDefinition.findMany({
           orderBy: { tableNumber: 'asc' },
           include: { indicators: true, _count: { select: { observations: true } } },
@@ -375,7 +375,7 @@ export class StatisticalCatalogService {
   }): Promise<any> {
     const reportingYear = data.reportingYear || new Date().getFullYear();
 
-    if (isDatabaseConnected()) {
+    if (usePersistentStorage()) {
       return prisma.$transaction(async tx => {
         const created = await tx.statisticalDataset.create({
           data: {
@@ -437,7 +437,7 @@ export class StatisticalCatalogService {
     denominatorDefinition?: string;
     tableDefinitionId?: string;
   }): Promise<any> {
-    if (isDatabaseConnected()) {
+    if (usePersistentStorage()) {
       return prisma.$transaction(async tx => {
         const created = await tx.statisticalIndicator.create({
           data: {
@@ -483,7 +483,7 @@ export class StatisticalCatalogService {
    * Retrieves registered analytical dimensions.
    */
   public static async getDimensions(): Promise<any[]> {
-    if (isDatabaseConnected()) {
+    if (usePersistentStorage()) {
       return await prisma.statisticalDimension.findMany({
         orderBy: { dimensionCode: 'asc' },
       });
@@ -507,7 +507,7 @@ export class StatisticalCatalogService {
     suppressionStatus?: string;
     suppressionReason?: string;
   }): Promise<any> {
-    if (isDatabaseConnected()) {
+    if (usePersistentStorage()) {
       return prisma.$transaction(async tx => {
         const created = await tx.statisticalObservation.create({
           data: {

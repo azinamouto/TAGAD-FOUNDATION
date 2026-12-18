@@ -1,3 +1,4 @@
+import { useQuickAdd } from '../components/layout/QuickAdd';
 import React, { useState, useEffect } from 'react';
 import api from '../api/axios';
 import { useAuth } from '../modules/auth/AuthContext';
@@ -76,6 +77,8 @@ const ProgramMonitoring: React.FC = () => {
     setIsModalOpen(true);
   };
 
+  useQuickAdd(handleOpenAdd);
+
   const handleEdit = (p: any) => {
     setSaveError('');
     setEditingId(p.id);
@@ -153,7 +156,7 @@ const ProgramMonitoring: React.FC = () => {
       <div className="dashboard-intro">
         <div>
           <h1 className="text-3xl font-bold tracking-tight text-foreground">Program Monitoring</h1>
-          <p className="text-sm font-medium text-muted-foreground">Compare recorded program targets, actual counts and budgets within your access scope.</p>
+          <p className="text-sm font-medium text-muted-foreground">Compare participation with program targets and review budgets.</p>
         </div>
         {!isViewer && (
           <Button onClick={handleOpenAdd} className="bg-primary hover:bg-primary text-white rounded-lg shadow-sm font-semibold">
@@ -162,7 +165,7 @@ const ProgramMonitoring: React.FC = () => {
         )}
       </div>
 
-      <section className="analytics-notice" aria-label="Program data scope"><p>Source: stored program records. Fiscal year and responsible office are shown per program. Reported actual counts do not establish unique participants or measured impact. Verification status is not supplied.</p></section>
+      <section className="analytics-notice" aria-label="Program data scope"><p>A person can attend more than once. Attendance counts may include repeat visits.</p></section>
       <section className="analytics-panel">
         <div className="management-filters">
           <label>Search programs<Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Title, office or sector" /></label>
@@ -172,7 +175,7 @@ const ProgramMonitoring: React.FC = () => {
         {loading ? <p role="status">Loading programs...</p> : error ? <div role="alert" className="management-error"><p>{error}</p><Button variant="outline" onClick={fetchPrograms}>Retry programs</Button></div> : <>
           <p role="status" className="panel-footnote">Showing {visiblePrograms.length} of {programs.length} available programs.</p>
           <div className="table-scroll" role="region" aria-label="Program comparison" tabIndex={0}>
-            <table className="analytics-table program-table"><caption>Recorded counts by sex; missing values remain "Not recorded". Targets and actuals are kept separate.</caption>
+            <table className="analytics-table program-table"><caption>Compare planned and actual attendance. Each pair shows male first, then female.</caption>
               <thead><tr>{['Program / sector', 'Office / fiscal year', 'Budget target (PHP)', 'Target male / female', 'Actual male / female', 'Status', 'Actions'].map(label => <th scope="col" key={label}>{label}</th>)}</tr></thead>
               <tbody>{visiblePrograms.map(p => <tr key={p.id}>
                 <th scope="row"><strong>{p.title || 'Not recorded'}</strong><p className="text-muted-foreground font-normal">{p.sector || 'Sector not recorded'}</p>{p.description && <details><summary>Program description</summary><p className="font-normal">{p.description}</p></details>}</th>
@@ -182,7 +185,7 @@ const ProgramMonitoring: React.FC = () => {
                 <td className="numeric">{recorded(p.actualMale)} / {recorded(p.actualFemale)}</td>
                 <td>{p.status || 'Not recorded'}</td>
                 <td><div className="management-actions">{!isViewer && <Button variant="outline" aria-label={'Edit program ' + p.title} onClick={() => handleEdit(p)}><Edit size={16} />Edit</Button>}{isAdmin && <Button variant="outline" aria-label={'Delete program ' + p.title} onClick={() => handleDelete(p.id)}><Trash2 size={16} />Delete</Button>}{isViewer && <span className="text-muted-foreground">Read only</span>}</div></td>
-              </tr>)}{!visiblePrograms.length && <tr><td colSpan={7} className="analytics-empty">{programs.length ? 'No programs match these filters.' : 'No programs are recorded in your access scope.'}</td></tr>}</tbody>
+              </tr>)}{!visiblePrograms.length && <tr><td colSpan={7} className="analytics-empty">{programs.length ? 'No programs match these filters.' : 'No programs are recorded yet.'}</td></tr>}</tbody>
             </table>
           </div>
         </>}
@@ -192,7 +195,7 @@ const ProgramMonitoring: React.FC = () => {
         <DialogContent showCloseButton={!isSubmitting} className="portal-theme management-dialog sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle className="text-2xl font-bold text-foreground">{editingId ? 'Edit Program' : 'Create New Program'}</DialogTitle>
-            <p className="text-sm text-muted-foreground">Define the scope and objectives for your GAD program.</p>
+            <p className="text-sm text-muted-foreground">What will the program do and who will it help?</p>
           </DialogHeader>
           <form onSubmit={handleSubmit} className="pt-6" aria-busy={isSubmitting}>
             {saveError && <p role="alert" className="management-error mb-4">{saveError}</p>}
@@ -200,16 +203,16 @@ const ProgramMonitoring: React.FC = () => {
             <fieldset disabled={isSubmitting} className="space-y-6 min-w-0">
             <div className="space-y-2">
               <Label htmlFor="title" className="text-sm font-semibold text-foreground">Program Title <span className="text-red-500">*</span></Label>
-              <Input id="title" minLength={3} className="rounded-lg border-input py-6" value={formData.title} onChange={e => setFormData({...formData, title: e.target.value})} required />
+              <Input id="title" minLength={3} className="rounded-lg border-input py-3" value={formData.title} onChange={e => setFormData({...formData, title: e.target.value})} required />
             </div>
             <div className="space-y-2">
               <Label htmlFor="description" className="text-sm font-semibold text-foreground">Description</Label>
-              <Input id="description" className="rounded-lg border-input py-6" value={formData.description} onChange={e => setFormData({...formData, description: e.target.value})} />
+              <Input id="description" className="rounded-lg border-input py-3" value={formData.description} onChange={e => setFormData({...formData, description: e.target.value})} />
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
               <div className="space-y-2">
                 <Label htmlFor="office" className="text-sm font-semibold text-foreground">Responsible Office <span className="text-red-500">*</span></Label>
-                <Input id="office" className="rounded-lg border-input py-6" value={formData.office} onChange={e => setFormData({...formData, office: e.target.value})} required />
+                <Input id="office" className="rounded-lg border-input py-3" value={formData.office} onChange={e => setFormData({...formData, office: e.target.value})} required />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="sector" className="text-sm font-semibold text-foreground">Sector <span className="text-red-500">*</span></Label>
@@ -224,16 +227,16 @@ const ProgramMonitoring: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
               <div className="space-y-2">
                 <Label htmlFor="budget" className="text-sm font-semibold text-foreground">Budget (₱) <span className="text-red-500">*</span></Label>
-                <Input id="budget" type="number" min={0} step="0.01" className="rounded-lg border-input py-6" value={formData.budget} onChange={e => setFormData({...formData, budget: e.target.value})} required />
+                <Input id="budget" type="number" min={0} step="0.01" className="rounded-lg border-input py-3" value={formData.budget} onChange={e => setFormData({...formData, budget: e.target.value})} required />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="year" className="text-sm font-semibold text-foreground">Year <span className="text-red-500">*</span></Label>
-                <Input id="year" type="number" min={2000} max={2100} step={1} className="rounded-lg border-input py-6" value={formData.year} onChange={e => setFormData({...formData, year: e.target.value})} required />
+                <Input id="year" type="number" min={2000} max={2100} step={1} className="rounded-lg border-input py-3" value={formData.year} onChange={e => setFormData({...formData, year: e.target.value})} required />
               </div>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 p-6 rounded-xl bg-muted border border-border">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-3 rounded-xl bg-muted">
               <div className="space-y-4">
-                <p className="text-sm font-bold uppercase tracking-[0.15em] text-muted-foreground">Target Beneficiaries</p>
+                <p className="text-sm font-semibold">Planned attendance</p>
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1.5">
                     <Label className="text-sm font-semibold text-muted-foreground">Male</Label>
@@ -246,7 +249,7 @@ const ProgramMonitoring: React.FC = () => {
                 </div>
               </div>
               <div className="space-y-4">
-                <p className="text-sm font-bold uppercase tracking-[0.15em] text-muted-foreground">Actual Beneficiaries</p>
+                <p className="text-sm font-semibold">Actual attendance</p>
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1.5">
                     <Label className="text-sm font-semibold text-muted-foreground">Male</Label>

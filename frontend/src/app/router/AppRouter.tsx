@@ -27,6 +27,7 @@ const GadRecordManagement = lazy(() => import('../../pages/GadRecordManagement')
 const LegacyDashboard = lazy(() => import('../../pages/LegacyDashboard'));
 const LegacyReports = lazy(() => import('../../pages/LegacyReports'));
 const Reports = lazy(() => import('../../pages/Reports'));
+const Catalog = lazy(() => import('../../pages/Catalog'));
 const UserManagement = lazy(() => import('../../pages/UserManagement'));
 
 // Error Pages
@@ -60,6 +61,11 @@ export const AppRouter: React.FC = () => {
               </ProtectedRoute>
             }
           >
+            {['datasets', 'table-builder', 'admin/datasets', 'admin/table-builder'].map(path =>
+              <Route key={path} path={'/' + path} element={<ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN']}>
+                <Catalog key={path} tables={path.endsWith('table-builder')} />
+              </ProtectedRoute>} />
+            )}
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/programs" element={<ProgramMonitoring />} />
             <Route path="/gad-plan" element={<GADPlan />} />

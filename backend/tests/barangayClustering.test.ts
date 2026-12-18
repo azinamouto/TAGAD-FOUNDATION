@@ -71,6 +71,22 @@ test('all, single, multiple and empty selections aggregate only selected rows an
   assert.equal(otherPeriod.totals, null); assert.equal(otherPeriod.missing, 1);
 });
 
+test('percentages use summed counts, preserve zero and missing, and agree with CSV', async () => {
+  const { service } = fixture();
+  const stats = await service.statistics(actorId, seriesId, '2026');
+  assert.deepEqual(stats.percentages, { male: 44.83, female: 55.17 });
+  assert.equal(stats.completeMunicipalCoverage, false);
+  assert.deepEqual(stats.rows[0].percentages, { male: 45.45, female: 54.55 });
+  assert.equal(stats.rows[1].percentages, null);
+  assert.equal(stats.rows[2].percentages, null);
+  for (const selection of [[], [ids[1]], [ids[2]]]) {
+    assert.equal((await service.statistics(actorId, seriesId, '2026', selection)).percentages, null);
+  }
+  const csv = parseCsv(statisticsCsv(stats)).rawRecords;
+  assert.equal(csv.at(-1)!.male_percentage, '44.83');
+  assert.equal(csv[1].female_percentage, '');
+});
+
 test('unauthorized IDs fail before querying counts, including mixed and direct service inputs', async () => {
   const { service, countQueries } = fixture(ids[0]);
   for (const selection of [[ids[1]], [ids[0], ids[1]], [ids[4]]]) {

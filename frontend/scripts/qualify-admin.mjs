@@ -1,0 +1,93 @@
+import { expect } from '@playwright/test';
+
+// Only called by the loopback browser and PostgreSQL qualification harness.
+export async function qualifyAdmin(page, office, barangay) {
+  if (new URL(page.url()).hostname !== '127.0.0.1') throw new Error('Loopback only');
+  const button = name => page.getByRole('button', { name, exact: true });
+  const nav = name => page.getByRole('navigation', { name: 'GAD workspace' }).getByRole('link', { name, exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  const fill = async fields => {
+    for (const [name, value] of Object.entries(fields)) await dialog.getByLabel(name).fill(value);
+  };
+  const save = async (name = 'Confirm') => {
+    const response = page.waitForResponse(r => ['POST','PUT'].includes(r.request().method()) && r.url().includes('/api/'));
+    await dialog.getByRole('button', { name, exact: true }).click();
+    const result = await response;
+    expect(result.ok(), result.url() + ' status ' + result.status()).toBeTruthy();
+    await expect(dialog).toHaveCount(0);
+  };
+  await nav('User accounts');
+  await button('Add User').click();
+  await fill({ 'Full Name': 'Browser Encoder', 'Email Address': 'browser@synthetic.invalid', Password: 'Qualification-2092!', Office: office });
+  await dialog.getByLabel('Assigned barangay').selectOption({ label: barangay });
+  await save('Save User');
+  await button('Edit user Browser Encoder').click();
+  await dialog.getByLabel('Account Active').uncheck();
+  await save('Save User');
+  await page.reload();
+  await expect(page.locator('tr').filter({ hasText: 'Browser Encoder' })).toContainText(/inactive/i);
+  console.log('BROWSER PASS create, assign and deactivate an encoder');
+  await nav('Datasets');
+  await button('Create dataset').click();
+  await fill({ 'Dataset code': 'QUAL-DATA', 'Dataset name': 'Qualification metadata', 'Source agency': 'Synthetic', 'Reporting year': '2092' });
+  await save('Save');
+  for (const step of ['Validate', 'Mark official', 'Withdraw']) {
+    await button(step).click();
+    await fill({ Reason: 'Isolated test only' });
+    await save();
+  }
+  await page.reload();
+  await button('History').click();
+  await expect(dialog).toContainText('STATISTICAL DATASET WITHDRAWN');
+  await page.keyboard.press('Escape');
+  console.log('BROWSER PASS create, validate, officialize, withdraw and read history');
+  await nav('Table Builder');
+  await button('Create table').click();
+  await fill({ 'Table code': 'QUAL-TABLE', 'Table title': 'Qualification table', Domain: 'Synthetic', 'Unit of measure': 'Records' });
+  await save('Save');
+  const table = page.getByRole('article').filter({ hasText: 'QUAL-TABLE' });
+  await table.getByText('Edit table').click();
+  await fill({ Domain: 'Updated domain' });
+  await save();
+  await expect(table).toContainText('Updated domain');
+  await table.getByText('Add dimension').click();
+  await fill({ 'New dimension code': 'QUAL-AXIS', 'New dimension name': 'Test dimension' });
+  await dialog.getByRole('button', { name: 'Create dimension' }).click();
+  await expect(dialog.getByRole('status')).toContainText('Dimension created');
+  await save();
+  await expect(table).toContainText('Test dimension');
+  await table.getByText('Add indicator').click();
+  await fill({ 'Indicator code': 'QUAL-COUNT', 'Indicator name': 'Test count', Unit: 'Records' });
+  await save();
+  await page.reload();
+  await expect(table).toContainText('QUAL-COUNT');
+  await table.getByText('Archive', { exact: true }).click();
+  await save();
+  await table.getByText('Restore', { exact: true }).click();
+  await save();
+  console.log('BROWSER PASS table definition, edit, dimension, indicator, archive and restore');
+  await nav('Add counts');
+  const newReport = button('+ New report');
+  await page.locator('#encoding-barangay_code').waitFor();
+  if (await newReport.isVisible()) await newReport.click();
+  await page.getByLabel('Where did these counts come from?').fill('Qualification source');
+  await page.locator('#encoding-barangay_code').selectOption('RECOVERY-SYNTH');
+  await page.locator('#encoding-male').fill('3');
+  await page.locator('#encoding-female').fill('4');
+  await button('Save report & review counts').click();
+  await button('Confirm and save 1 record').click();
+  await page.getByText('View saved counts', { exact: true }).click();
+  await page.reload();
+  const graph = page.locator('figure').filter({ hasText: barangay });
+  await expect(graph).toContainText('Total 7');
+  await expect(graph).toContainText('Male3');
+  await expect(graph).toContainText('Female4');
+  const download = page.waitForEvent('download');
+  await button('Export CSV').click();
+  expect((await download).suggestedFilename()).toMatch(/\.csv$/);
+  await nav('Dashboard');
+  await page.getByRole('button', { name: /Girls and boys/ }).click();
+  await page.getByLabel('Age at entry').selectOption('all');
+  await expect(page.locator('figure').filter({ hasText: barangay }).first()).toContainText('Female');
+  console.log('BROWSER PASS source, preview, commit, reload, graph, CSV and registry age filter');
+}

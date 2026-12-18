@@ -1,4 +1,4 @@
-import prisma, { isDatabaseConnected } from '../lib/prisma';
+import prisma, { isDatabaseConnected, usePersistentStorage } from '../lib/prisma';
 import type { StatisticalObservation } from '@prisma/client';
 import {
   StatisticalPublicationStatus,
@@ -91,6 +91,12 @@ export interface ObservationRecord {
 // In-Memory observation fixture for test runner and offline sandbox mode
 let MEMORY_OBSERVATIONS: ObservationRecord[] = [];
 
+function checkBarangay(actor: ActorContext | undefined, id?: string | null) {
+  if (actor?.role === Role.ENCODER && actor.barangayId && actor.barangayId !== id) {
+    throw new ForbiddenError('Barangay outside your assignment');
+  }
+}
+
 export class ObservationService {
   public static async assertMemoryDimensionRemovalAllowed(tableId: string, actor: ActorContext): Promise<void> {
     const observations = MEMORY_OBSERVATIONS.filter(o => o.tableDefinitionId === tableId);
@@ -122,7 +128,7 @@ export class ObservationService {
     if (process.env.NODE_ENV === 'production') {
       return false;
     }
-    return !isDatabaseConnected();
+    return !usePersistentStorage();
   }
 
   /**
@@ -268,7 +274,7 @@ export class ObservationService {
     if (matched) return;
 
     // Check database if connected
-    if (isDatabaseConnected()) {
+    if (usePersistentStorage()) {
       const dbInd = await prisma.statisticalIndicator.findUnique({
         where: { id: indicatorId },
       });
@@ -332,6 +338,8 @@ export class ObservationService {
 
     const table = await TableBuilderService.getTableById(tableId, actor);
     const dataset = await StatisticalDatasetService.getDatasetById(filter.datasetId, actor);
+    if (filter.barangayId) checkBarangay(actor, filter.barangayId);
+    if (actor?.role === Role.ENCODER && actor.barangayId) filter = { ...filter, barangayId: actor.barangayId };
 
     const page = Math.max(1, filter.page || 1);
     const limit = Math.min(500, Math.max(1, filter.limit || 100));
@@ -340,6 +348,7 @@ export class ObservationService {
       const where: any = {
         tableDefinitionId: table.id,
         datasetId: dataset.id,
+        ...(actor?.role === Role.VIEWER ? { suppressionStatus: 'NONE' } : {}),
       };
 
       if (filter.period) {
@@ -399,6 +408,7 @@ export class ObservationService {
     if (filter.period) {
       filtered = filtered.filter((o) => o.period === filter.period);
     }
+    if (actor?.role === Role.VIEWER) filtered = filtered.filter(o => o.suppressionStatus === 'NONE');
     if (filter.barangayId) {
       filtered = filtered.filter((o) => o.barangayId === filter.barangayId);
     }
@@ -459,6 +469,8 @@ export class ObservationService {
         throw new NotFoundError(`Statistical Observation '${observationId}' in table '${table.tableCode}'`);
       }
 
+      checkBarangay(actor, obs.barangayId);
+      if (actor?.role === Role.VIEWER && obs.suppressionStatus !== 'NONE') throw new NotFoundError('Observation');
       await StatisticalDatasetService.getDatasetById(obs.datasetId, actor);
 
       return {
@@ -475,6 +487,8 @@ export class ObservationService {
       throw new NotFoundError(`Statistical Observation '${observationId}' in table '${table.tableCode}'`);
     }
 
+    checkBarangay(actor, obs.barangayId);
+    if (actor?.role === Role.VIEWER && obs.suppressionStatus !== 'NONE') throw new NotFoundError('Observation');
     await StatisticalDatasetService.getDatasetById(obs.datasetId, actor);
 
     return obs;
@@ -499,6 +513,7 @@ export class ObservationService {
     const dataset = await this.validateDataset(data.datasetId, actor);
 
     await this.validateIndicator(table, data.indicatorId);
+    checkBarangay(actor, data.barangayId);
     await this.validateBarangay(data.barangayId);
 
     const { normalizedDimensions, dimensionsHash } = this.validateDimensions(table, data.dimensions);
@@ -674,6 +689,7 @@ export class ObservationService {
       await this.validateIndicator(table, data.indicatorId);
     }
     if (data.barangayId !== undefined) {
+      checkBarangay(actor, data.barangayId);
       await this.validateBarangay(data.barangayId);
     }
 
@@ -912,6 +928,7 @@ export class ObservationService {
       }
 
       await this.validateIndicator(table, row.indicatorId);
+      checkBarangay(actor, row.barangayId);
       await this.validateBarangay(row.barangayId);
 
       const { normalizedDimensions, dimensionsHash } = this.validateDimensions(table, row.dimensions);
@@ -1055,6 +1072,7 @@ export class ObservationService {
             where: { id: row.id },
           });
           if (existing) {
+            checkBarangay(actor, existing.barangayId);
             if (existing.tableDefinitionId !== table.id) {
               throw new NotFoundError(`Observation '${row.id}' does not belong to table '${table.tableCode}'`);
             }

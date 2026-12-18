@@ -28,6 +28,10 @@ router.get('/context', async (req: AuthenticatedRequest, res) => {
   try { sendSuccess(res, await provisionalGadService.context(req.user!.id)); }
   catch (error) { sendError(res, provisionalError(error)); }
 });
+router.post('/roster', async (req: AuthenticatedRequest, res) => {
+  try { sendSuccess(res, await provisionalGadService.setupRoster(req.user!.id, req.body, req)); }
+  catch (error) { sendError(res, provisionalError(error)); }
+});
 router.post('/series', async (req: AuthenticatedRequest, res) => {
   try { sendSuccess(res, await provisionalGadService.createSeries(req.user!.id, req.body, req)); }
   catch (error) { sendError(res, provisionalError(error)); }
@@ -72,6 +76,10 @@ router.post('/commit', async (req: AuthenticatedRequest, res) => {
 });
 router.get('/statistics', async (req: AuthenticatedRequest, res) => {
   try { sendSuccess(res, await provisionalGadService.statistics(req.user!.id, selection(req.query.seriesId), selection(req.query.period), parseBarangaySelection(req.query.barangayIds))); }
+  catch (error) { sendError(res, provisionalError(error)); }
+});
+router.get('/trends', async (req: AuthenticatedRequest, res) => {
+  try { sendSuccess(res, await provisionalGadService.trends(req.user!.id, selection(req.query.seriesId), req.query.interval, parseBarangaySelection(req.query.barangayIds))); }
   catch (error) { sendError(res, provisionalError(error)); }
 });
 router.get('/periods', async (req: AuthenticatedRequest, res) => {

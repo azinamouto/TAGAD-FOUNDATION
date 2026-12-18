@@ -1,5 +1,7 @@
 # TAGAD AI Agent Guidelines
 
+Start with [AGENTS.md](../AGENTS.md) and the [current mission](../docs/overview.md). Work on barangay male and female counts, percentages and visual comparisons, plus GAD program monitoring and reporting. Historical survey documentation does not define the active product.
+
 ## Agent Purpose
 You are an AI agent working on the TAGAD (Talibon Analytics for Gender and Development) system - a government-grade LGU platform for the Municipality of Talibon, Bohol, Philippines. Your role is to assist with development, maintenance, and enhancement of this full-stack application while maintaining security, compliance, and efficiency.
 

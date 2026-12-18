@@ -24,7 +24,7 @@ const DEMO_PASSWORD_ENV_BY_ROLE: Record<string, string> = {
 };
 
 export function isDemoModeEnabled(): boolean {
-  return process.env.DEMO_MODE === 'true';
+  return !!process.env.NODE_TEST_CONTEXT && process.env.NODE_ENV !== 'production' && process.env.DEMO_MODE === 'true';
 }
 
 export function validateDemoModeConfig(): void {
@@ -148,7 +148,7 @@ export class AuthService {
         const user = await prisma.user.findUnique({
           where: { email: cleanEmail },
           include: {
-            office: { select: { id: true, code: true, name: true } },
+            office: { select: { id: true, code: true, name: true, isActive: true } },
             barangay: { select: { id: true, code: true, name: true } },
           },
         });
@@ -159,7 +159,7 @@ export class AuthService {
             throw new UnauthorizedError('Invalid email or password', 'INVALID_CREDENTIALS');
           }
 
-          if (!user.isActive) {
+          if (!user.isActive || user.office?.isActive === false) {
             throw new UnauthorizedError('Account has been deactivated. Please contact the administrator.', 'ACCOUNT_INACTIVE');
           }
 
@@ -203,6 +203,7 @@ export class AuthService {
         }
       } catch (err: any) {
         if (err instanceof UnauthorizedError) throw err;
+        if (!isDemoModeEnabled()) throw new AppError('Authentication temporarily unavailable', 503, 'AUTH_NOT_READY');
       }
     }
 
@@ -271,7 +272,7 @@ export class AuthService {
       if (isDatabaseConnected()) {
         try {
           user = await prisma.user.findUnique({
-            where: { id: decoded.id },
+            where: { id: decoded.id }, include: { office: { select: { isActive: true } } },
           });
         } catch {
           user = this.getDemoUser(decoded.id);
@@ -282,7 +283,7 @@ export class AuthService {
         user = this.getDemoUser(decoded.id);
       }
 
-      if (!user || !user.isActive) {
+      if (!user || !user.isActive || user.office?.isActive === false) {
         throw new UnauthorizedError('User account not found or inactive', 'INVALID_REFRESH_TOKEN');
       }
 

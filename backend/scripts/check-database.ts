@@ -15,6 +15,8 @@ try {
         AND (NOT relrowsecurity
           OR has_table_privilege('anon', pg_class.oid, 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
           OR has_table_privilege('authenticated', pg_class.oid, 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
+          OR has_any_column_privilege('anon', pg_class.oid, 'SELECT,INSERT,UPDATE,REFERENCES')
+          OR has_any_column_privilege('authenticated', pg_class.oid, 'SELECT,INSERT,UPDATE,REFERENCES')
           OR NOT EXISTS (
             SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = relname
               AND policyname = 'tagad_deny_data_api' AND permissive = 'RESTRICTIVE' AND cmd = 'ALL'

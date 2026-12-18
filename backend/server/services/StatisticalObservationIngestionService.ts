@@ -1,6 +1,6 @@
 import { v4 as uuidv4 } from 'uuid';
 import { Request } from 'express';
-import prisma, { isDatabaseConnected } from '../lib/prisma';
+import prisma from '../lib/prisma';
 import { parseCsv, CsvLayout } from '../lib/csvParser';
 import {
   ValidationError,
@@ -177,7 +177,7 @@ export class StatisticalObservationIngestionService {
     const parsed = parseCsv(params.csvContent, params.csvLayout);
 
     // Fetch existing observations for this table and dataset
-    const existingObservations = await this.getExistingObservations(dataset.id, table.id);
+    const existingObservations = await this.getExistingObservations(dataset.id, table.id, actor);
     const existingCoordSet = new Set<string>();
     for (const obs of existingObservations) {
       const key = this.buildCoordinateKey(
@@ -216,6 +216,7 @@ export class StatisticalObservationIngestionService {
           table,
           barangays
         );
+        if (actor.role === 'ENCODER' && actor.barangayId && actor.barangayId !== barangayId) throw new OfficeScopeError('Barangay outside your assignment');
         if (brgyError) {
           rowErrors.push(brgyError);
         }
@@ -341,6 +342,7 @@ export class StatisticalObservationIngestionService {
           const rowErrors: string[] = [];
 
           if (!period) rowErrors.push('Missing reporting period.');
+          if (actor.role === 'ENCODER' && actor.barangayId && actor.barangayId !== barangayId) throw new OfficeScopeError('Barangay outside your assignment');
           if (brgyError) rowErrors.push(brgyError);
           if (dimError) rowErrors.push(dimError);
 
@@ -511,7 +513,7 @@ export class StatisticalObservationIngestionService {
       existingId?: string;
     }> = [];
 
-    const existingObs = await this.getExistingObservations(dataset.id, table.id);
+    const existingObs = await this.getExistingObservations(dataset.id, table.id, actor);
     const existingMap = new Map<string, any>();
     for (const eo of existingObs) {
       const key = this.buildCoordinateKey(
@@ -812,7 +814,7 @@ export class StatisticalObservationIngestionService {
     return { dataset, table };
   }
 
-  private static async getExistingObservations(datasetId: string, tableId: string): Promise<any[]> {
+  private static async getExistingObservations(datasetId: string, tableId: string, actor: ActorContext): Promise<any[]> {
     if (ObservationService.isInMemoryExecution()) {
       throw new AppError(
         'Database connection required for statistical CSV preview. In-memory persistence is disabled.',
@@ -823,6 +825,7 @@ export class StatisticalObservationIngestionService {
     return await prisma.statisticalObservation.findMany({
       where: {
         datasetId,
+        barangayId: actor.role === 'ENCODER' ? actor.barangayId ?? undefined : undefined,
         tableDefinitionId: tableId,
       },
       select: {

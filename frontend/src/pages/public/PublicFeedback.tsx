@@ -89,7 +89,7 @@ export const PublicFeedback: React.FC = () => {
         {/* Form (2 Cols) */}
         <div className="md:col-span-2 space-y-6">
           {successMessage && (
-            <div className="p-4 bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200 text-xs">
+            <div className="p-4 bg-violet-50 dark:bg-violet-950/30 border border-violet-200 dark:border-violet-800 text-violet-900 dark:text-violet-200 text-xs">
               {successMessage}
             </div>
           )}

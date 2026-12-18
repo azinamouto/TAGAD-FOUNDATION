@@ -69,7 +69,7 @@ export const ingestionApi = {
       // Fallback to public offices endpoint
       try {
         const publicRes = await api.get('/public/offices');
-        return (publicRes.data?.data || []) as ReferenceOffice[];
+        return (publicRes.data?.data || []).map((row: ReferenceOffice & { officeName?: string }) => ({ ...row, name: row.officeName ?? row.name }));
       } catch {
         return [];
       }

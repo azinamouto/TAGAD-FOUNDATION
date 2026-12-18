@@ -15,7 +15,7 @@ for (const width of [320, 390, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await session(page);
     await page.route('**/api/dashboard/stats?*', route => route.fulfill({ json: { data } }));
-    await page.goto('/dashboard');
+    await page.goto('/legacy/dashboard');
     await expect(page.getByRole('heading', { name: 'Registered Records', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Account menu' })).toContainText(fullName);
     const account = page.getByRole('button', { name: 'Account menu' });
@@ -40,17 +40,17 @@ for (const width of [320, 390, 768, 1024, 1440]) {
       await open.click();
     }
     const nav = page.getByRole('navigation', { name: 'GAD workspace' });
-    await nav.getByRole('link', { name: 'Barangay and Sex Statistics', exact: true }).click();
-    await expect(page).toHaveURL(/dashboard#barangay-statistics$/);
+    await nav.getByRole('link', { name: 'Barangay Statistics', exact: true }).click();
+    await expect(page).toHaveURL(/barangay-statistics$/);
     // History changes before React commits the location and closes the drawer.
     // Wait for the committed active link before attempting to reopen it.
-    await expect(page.locator('.desktop-navigation [aria-current="page"]')).toHaveText('Barangay and Sex Statistics');
+    await expect(page.locator('.desktop-navigation [aria-current="page"]')).toHaveText('Barangay Statistics');
     if (width < 1024) {
       await expect(page.getByRole('dialog')).not.toBeVisible();
       await page.getByRole('button', { name: 'Open navigation' }).click();
     }
     await expect(nav.locator('[aria-current="page"]')).toHaveCount(1);
-    await expect(nav.locator('[aria-current="page"]')).toHaveText('Barangay and Sex Statistics');
+    await expect(nav.locator('[aria-current="page"]')).toHaveText('Barangay Statistics');
     if (width < 1024) await page.keyboard.press('Escape');
     await page.getByRole('button', { name: 'Account menu' }).focus();
     await page.keyboard.press('Enter');
@@ -70,7 +70,7 @@ test('outage can retry, reporting year survives failure, loading is announced', 
     await firstResponse;
     await route.fulfill(fail ? { status: 503, json: {} } : { json: data });
   });
-  await page.goto('/dashboard');
+  await page.goto('/legacy/dashboard');
   await expect(page.getByRole('status', { name: 'Loading analytics' })).toBeVisible();
   release!();
   await expect(page.getByRole('alert')).toContainText('Failed to load analytics');
@@ -87,7 +87,7 @@ test('outage can retry, reporting year survives failure, loading is announced', 
 test('empty charts explain zero records without inventing data', async ({ page }) => {
   await session(page);
   await page.route('**/api/dashboard/stats?*', route => route.fulfill({ json: { summary: Object.fromEntries(Object.keys(summary).map(key => [key, 0])), byBarangay: [], recentBeneficiaries: [] } }));
-  await page.goto('/dashboard');
+  await page.goto('/legacy/dashboard');
   await expect(page.getByText('No barangay registry records are available in your scope.')).toBeVisible();
   await expect(page.getByText('No recorded male or female registry entries in your scope.')).toBeVisible();
   await expect(page.getByText('Utilization rate is unavailable without an allocated budget.')).toBeVisible();
@@ -97,7 +97,7 @@ test('empty charts explain zero records without inventing data', async ({ page }
 test('barangay filter keeps chart and table aligned without changing summary scope', async ({ page }) => {
   await session(page);
   await page.route('**/api/dashboard/stats?*', route => route.fulfill({ json: { data } }));
-  await page.goto('/dashboard');
+  await page.goto('/legacy/dashboard');
   await page.getByLabel('Registry barangay', { exact: true }).selectOption('Synthetic missing');
   const table = page.getByRole('region', { name: 'Barangay registry data', exact: true });
   await expect(table.getByRole('row')).toHaveCount(2);

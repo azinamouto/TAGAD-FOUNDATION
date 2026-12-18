@@ -7,15 +7,17 @@
   "scripts": {
     "dev": "tsx server.ts",
     "start": "node --import tsx scripts/start-production.mjs",
-    "build": "npm run db:generate && tsc",
-    "typecheck": "npm run db:generate && tsc --noEmit",
-    "test": "tsx --test tests/**/*.test.ts",
+    "build": "node scripts/ensure-prisma-client.mjs && tsc",
+    "typecheck": "node scripts/ensure-prisma-client.mjs && tsc --noEmit",
+    "test": "tsx --test --test-concurrency=3 tests/**/*.test.ts",
     "posttest": "npm run build",
     "db:generate": "prisma generate --schema=prisma/schema.prisma",
     "db:validate": "prisma validate",
     "db:seed": "prisma db seed",
     "db:migrate": "node scripts/migration-guidance.mjs",
     "db:check": "tsx scripts/check-database.ts",
+    "db:check:gad": "tsx scripts/check-gad.ts",
+    "test:gad": "node scripts/run-provisional-qualification.mjs",
     "test:qualification": "node scripts/run-qualification.mjs"
   },
   "dependencies": {

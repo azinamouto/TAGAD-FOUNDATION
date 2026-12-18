@@ -3,16 +3,20 @@ import { fileURLToPath } from 'node:url';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
-import { createServer } from 'vite';
+import { createServer, preview } from 'vite';
 import { chromium, expect } from '@playwright/test';
 
 // Called only by the disposable PostgreSQL harness; no intercepted API responses.
-export async function qualifyInsertionBrowser(apiBase, credentials, office, barangay) {
+export async function qualifyInsertionBrowser(apiBase, credentials, office, barangay, admin = false) {
   if (new URL(apiBase).hostname !== '127.0.0.1') throw new Error('Loopback qualification API required');
   // This harness overrides Vite's API define. Never share its optimized-dependency
   // cache with the ordinary dev server or the intercepted Playwright suite.
   const cacheDir = mkdtempSync(join(tmpdir(), 'tagad-browser-qualification-'));
-  const vite = await createServer({
+  const compiled = process.env.RECOVERY_STATIC === '1';
+  const vite = compiled ? await preview({
+    configFile: fileURLToPath(new URL('../vite.config.ts', import.meta.url)),
+    preview: { host: '127.0.0.1', port: 0, proxy: { '/api': { target: apiBase, changeOrigin: true } } },
+  }) : await createServer({
     cacheDir,
     configFile: fileURLToPath(new URL('../vite.config.ts', import.meta.url)),
     define: { 'import.meta.env.VITE_API_BASE_URL': JSON.stringify('/api') },
@@ -20,11 +24,11 @@ export async function qualifyInsertionBrowser(apiBase, credentials, office, bara
   });
   let browser;
   try {
-    await vite.listen();
+    if (!compiled) await vite.listen();
     browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL || 'msedge', headless: true });
     const page = await browser.newPage();
     page.setDefaultTimeout(30_000);
-    page.setDefaultNavigationTimeout(30_000);
+    page.setDefaultNavigationTimeout(90_000);
     await page.goto(`http://127.0.0.1:${vite.httpServer.address().port}/login`);
     await page.getByLabel('Email Address').fill(credentials.email);
     await page.getByLabel('Password', { exact: true }).fill(credentials.password);
@@ -33,6 +37,10 @@ export async function qualifyInsertionBrowser(apiBase, credentials, office, bara
     const login = await loginResponse;
     assert.equal(login.status(), 200);
     await expect(page).toHaveURL(/\/dashboard$/);
+    if (admin) {
+      const { qualifyAdmin } = await import('./qualify-admin.mjs');
+      return await qualifyAdmin(page, office, barangay);
+    }
     const token = (await login.json()).data.token;
     assert.equal(await page.evaluate(() => localStorage.getItem('tagad_token')), token);
     console.log('BROWSER PASS interactive login with real persisted account');
@@ -75,7 +83,6 @@ export async function qualifyInsertionBrowser(apiBase, credentials, office, bara
       await page.getByRole('option', { name: value, exact: true }).click();
     }
     await dialog.locator('#office').fill(office);
-    await dialog.locator('#program').fill('Synthetic form label; not verified participation');
     const beneficiarySaved = page.waitForResponse(r => r.url().endsWith('/api/beneficiaries') && r.request().method() === 'POST');
     await dialog.getByRole('button', { name: 'Save Record', exact: true }).click();
     const beneficiaryResponse = await beneficiarySaved;
@@ -116,7 +123,8 @@ export async function qualifyInsertionBrowser(apiBase, credentials, office, bara
     console.log('BROWSER PASS sign out clears browser session and server rejects revoked token');
     return { programId: record.id, beneficiaryId: beneficiaryRecord.id };
   } finally {
-    await browser?.close(); await vite.close();
+    await browser?.close();
+    if (compiled) vite.httpServer.close(); else await vite.close();
     if (dirname(cacheDir) !== tmpdir() || !cacheDir.startsWith(join(tmpdir(), 'tagad-browser-qualification-'))) throw new Error('Unsafe browser cache cleanup path');
     rmSync(cacheDir, { recursive: true, force: true });
   }

@@ -72,6 +72,10 @@ try {
   run(join(bin, 'psql'), ['-X', '-h', '127.0.0.1', '-p', String(port), '-U', 'postgres', '-d', 'tagad_qualification', '-v', 'ON_ERROR_STOP=1', '-f', 'scripts/qualification-platform.sql']);
   const migrations = readdirSync(join(root, 'supabase/migrations')).filter(f => f.endsWith('.sql')).sort();
   for (const file of migrations) {
+    if (file.endsWith('_reconcile_data_api.sql')) {
+      // Reproduce missing policy, malformed policy and direct/column ACL drift locally.
+      query('tagad_qualification', 'DROP POLICY tagad_deny_data_api ON public.tagad_users; DROP POLICY tagad_deny_data_api ON public.tagad_barangays; CREATE POLICY tagad_deny_data_api ON public.tagad_barangays USING (false); GRANT SELECT ON public.tagad_users TO anon, authenticated; GRANT SELECT (name) ON public.tagad_barangays TO PUBLIC');
+    }
     const beforeUpgrade = file === '20261017000001_revoked_tokens.sql' ? snapshot('tagad_qualification') : null;
     console.log(`REPLAY ${file} sha256=${createHash('sha256').update(readFileSync(join(root, 'supabase/migrations', file))).digest('hex')}`);
     run(join(bin, 'psql'), ['-X', '-h', '127.0.0.1', '-p', String(port), '-U', 'postgres', '-d', 'tagad_qualification', '-v', 'ON_ERROR_STOP=1', '--single-transaction', '-f', join('supabase/migrations', file)]);
@@ -83,6 +87,7 @@ try {
   }
   evidence('catalog.json', JSON.parse(catalog('tagad_qualification')));
   evidence('migration-manifest.json', migrations.map(file => ({ file, sha256: createHash('sha256').update(readFileSync(join(root, 'supabase/migrations', file))).digest('hex') })));
+  run(process.execPath, ['--import', 'tsx', 'scripts/check-database.ts']);
   const exposed = query('tagad_qualification', "SELECT count(*) FROM pg_tables t CROSS JOIN (VALUES ('anon'), ('authenticated')) r(role) WHERE t.schemaname='public' AND left(t.tablename,6)='tagad_' AND (NOT t.rowsecurity OR has_table_privilege(r.role, quote_ident(t.tablename), 'SELECT,INSERT,UPDATE,DELETE'))");
   if (exposed !== '0') throw new Error('Canonical table Data API isolation failed');
   console.log('Data API isolation PASS: RLS enabled and anon/authenticated lack table DML privileges.');

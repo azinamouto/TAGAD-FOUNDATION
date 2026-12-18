@@ -109,7 +109,7 @@ async function runIssue10Qualification() {
   }
 
   // Check that plan remains SUBMITTED
-  const currentPlanState = await GADPlanService.getGADPlanById(plan1.id);
+  const currentPlanState = await GADPlanService.getGADPlanById(plan1.id, adminActor);
   const planRemainsSubmitted = currentPlanState?.status === GADPlanStatus.SUBMITTED;
 
   // Attempt 4: ENCODER tries to mutate line items while SUBMITTED
