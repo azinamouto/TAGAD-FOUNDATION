@@ -48,7 +48,6 @@ const DataEncoding: React.FC = () => {
     age: '',
     barangay: '',
     sector: '',
-    program: '',
     office: ''
   });
 
@@ -90,12 +89,12 @@ const DataEncoding: React.FC = () => {
     try {
       const response = await api.get('/public/barangays');
       if (!Array.isArray(response.data?.data)) throw new Error('Invalid references');
-      const names = response.data.data.map((b: any) => b.barangayName ?? b.name);
+      const names = response.data.data.filter((b: any) => isAdmin || !user?.barangay_id || b.id === user.barangay_id).map((b: any) => b.barangayName ?? b.name);
       if (names.some((name: unknown) => typeof name !== 'string' || !name.trim())) throw new Error('Invalid reference label');
       setBarangayList(names);
     } catch {
       setBarangayList([]);
-      setReferenceError('Barangay references are unavailable. No substitute roster is shown.');
+      setReferenceError('We couldn’t load the barangay list. Try again later.');
     }
   };
   useEffect(() => { fetchReferences(); }, []);
@@ -110,7 +109,6 @@ const DataEncoding: React.FC = () => {
       age: '',
       barangay: '',
       sector: '',
-      program: '',
       office: defaultOfficeName
     });
     setIsModalOpen(true);
@@ -126,7 +124,6 @@ const DataEncoding: React.FC = () => {
       age: (b.age ?? '').toString(),
       barangay: b.barangay || b.barangayName || '',
       sector: b.sector || '',
-      program: b.program || b.programName || '',
       office: b.office || b.officeName || defaultOfficeName
     });
     setIsModalOpen(true);
@@ -176,8 +173,8 @@ const DataEncoding: React.FC = () => {
     <div className="analytics-dashboard management-page">
       <div className="dashboard-intro">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight text-foreground">Data Encoding</h1>
-          <p className="text-sm font-medium text-muted-foreground">Manage registry records within your authorized office scope.</p>
+          <h1 className="text-3xl font-bold tracking-tight text-foreground">Beneficiary Registry</h1>
+          <p className="text-sm font-medium text-muted-foreground">Find and update your office’s beneficiary records.</p>
         </div>
         <div className="management-actions">
           {!isViewer && (
@@ -200,7 +197,7 @@ const DataEncoding: React.FC = () => {
         </div>
       </div>
 
-      <section className="analytics-notice" aria-label="Registry data scope"><p>Source: beneficiary registry / All years. Owning office and encoding date are shown where recorded. Registration and a program label do not establish verified service participation. Verification status is not supplied.</p></section>
+      <section className="analytics-notice" aria-label="Registry data scope"><p>Source: beneficiary registry / All years. Owning office and encoding date are shown where recorded. Registration alone does not confirm participation in a program.</p></section>
       {referenceError && <div role="alert" className="management-error"><p>{referenceError}</p><Button variant="outline" onClick={fetchReferences}>Retry barangay references</Button></div>}
       <Card className="border-border shadow-sm bg-card rounded-xl overflow-hidden">
         <CardContent className="p-6">
@@ -264,7 +261,6 @@ const DataEncoding: React.FC = () => {
                       <ShinyHead className="text-sm font-bold uppercase tracking-normal py-4 text-muted-foreground">Age</ShinyHead>
                       <ShinyHead className="text-sm font-bold uppercase tracking-normal py-4 text-muted-foreground">Barangay</ShinyHead>
                       <ShinyHead className="text-sm font-bold uppercase tracking-normal py-4 text-muted-foreground">Sector</ShinyHead>
-                      <ShinyHead className="text-sm font-bold uppercase tracking-normal py-4 text-muted-foreground">Program</ShinyHead>
                       <ShinyHead className="text-sm font-bold uppercase tracking-normal py-4 text-muted-foreground">Office</ShinyHead>
                       <ShinyHead className="text-sm font-bold uppercase tracking-normal py-4 text-muted-foreground">Date</ShinyHead>
                       <ShinyHead className="text-sm font-bold uppercase tracking-normal py-4 pr-6 text-muted-foreground text-right">Actions</ShinyHead>
@@ -273,7 +269,7 @@ const DataEncoding: React.FC = () => {
                   <ShinyBody>
                     {beneficiaries.length === 0 ? (
                       <ShinyRow>
-                        <ShinyCell colSpan={9} className="text-center py-16 text-muted-foreground italic text-sm">
+                        <ShinyCell colSpan={8} className="text-center py-16 text-muted-foreground italic text-sm">
                           No beneficiary records found.
                         </ShinyCell>
                       </ShinyRow>
@@ -292,7 +288,6 @@ const DataEncoding: React.FC = () => {
                           <ShinyCell className="text-foreground py-4">{b.age ?? 'Not recorded'}</ShinyCell>
                           <ShinyCell className="text-foreground py-4">{b.barangay || b.barangayName || 'Not recorded'}</ShinyCell>
                           <ShinyCell className="text-foreground py-4">{b.sector || 'Not recorded'}</ShinyCell>
-                          <ShinyCell className="max-w-[240px] whitespace-normal text-foreground py-4">{b.program || b.programName || '-'}</ShinyCell>
                           <ShinyCell className="text-muted-foreground py-4">{b.office || b.officeName || 'Not recorded'}</ShinyCell>
                           <ShinyCell className="text-muted-foreground text-sm font-medium py-4">
                             {b.dateEncoded || b.createdAt ? new Date(b.dateEncoded || b.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '-'}
@@ -300,13 +295,13 @@ const DataEncoding: React.FC = () => {
                           <ShinyCell className="text-right py-4 pr-6">
                             <div className="flex justify-end gap-1 ">
                               {!isViewer && (
-                                <Button variant="ghost" size="icon" aria-label={'Edit record ' + b.firstName + ' ' + b.lastName} onClick={() => handleEdit(b)} className="h-8 w-8 text-primary hover:bg-card hover:shadow-sm">
-                                  <Edit className="h-4 w-4" />
+                                <Button variant="outline" aria-label={'Edit record ' + b.firstName + ' ' + b.lastName} onClick={() => handleEdit(b)} className="text-primary">
+                                  <Edit aria-hidden />Edit
                                 </Button>
                               )}
                               {isAdmin && (
-                                <Button variant="ghost" size="icon" aria-label={'Archive record ' + b.firstName + ' ' + b.lastName} onClick={() => handleArchive(b.id)} className="h-8 w-8 text-red-400 hover:bg-card hover:shadow-sm">
-                                  <Archive className="h-4 w-4" />
+                                <Button variant="outline" aria-label={'Archive record ' + b.firstName + ' ' + b.lastName} onClick={() => handleArchive(b.id)} className="text-destructive">
+                                  <Archive aria-hidden />Archive
                                 </Button>
                               )}
                             </div>
@@ -405,10 +400,6 @@ const DataEncoding: React.FC = () => {
                   </SelectContent>
                 </Select>
               </div>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="program" className="text-sm font-semibold text-foreground">Program / Service Availed <span className="text-red-500">*</span></Label>
-              <Input id="program" className="rounded-lg border-input py-6" value={formData.program} onChange={e => setFormData({...formData, program: e.target.value})} required />
             </div>
             <div className="space-y-2">
               <Label htmlFor="office" className="text-sm font-semibold text-foreground">Responsible Office <span className="text-red-500">*</span></Label>

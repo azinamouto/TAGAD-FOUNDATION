@@ -56,22 +56,22 @@ export const PreviewStep: React.FC<PreviewStepProps> = ({
     <div className="space-y-6 text-left">
       {/* Header */}
       <div>
-        <h3 className="text-lg font-bold text-[#111827]">Dry-Run Validation Preview</h3>
+        <h3 className="text-lg font-bold text-[#111827]">Check your rows</h3>
         <p className="text-xs text-[#6B7280]">
-          Inspect canonicalized rows, detected anomalies, and configure duplicate & execution strategies.
+          Check the sample rows and choose how to handle duplicates and errors.
         </p>
       </div>
 
       {/* Summary Stat Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {/* Valid Rows */}
-        <Card className="border-emerald-200 bg-emerald-50/40 rounded-xl shadow-xs">
+        <Card className="border-violet-200 bg-violet-50/40 rounded-xl shadow-xs">
           <CardContent className="p-3.5 flex items-center justify-between">
             <div className="space-y-0.5">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Valid Rows</span>
-              <p className="text-xl font-bold text-emerald-900">{preview.validRows.toLocaleString()}</p>
+              <span className="text-xs font-bold uppercase tracking-wider text-violet-700">Valid Rows</span>
+              <p className="text-xl font-bold text-violet-900">{preview.validRows.toLocaleString()}</p>
             </div>
-            <div className="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-lg bg-violet-100 text-violet-700 flex items-center justify-center">
               <CheckCircle2 className="w-4 h-4" />
             </div>
           </CardContent>
@@ -81,7 +81,7 @@ export const PreviewStep: React.FC<PreviewStepProps> = ({
         <Card className="border-amber-200 bg-amber-50/40 rounded-xl shadow-xs">
           <CardContent className="p-3.5 flex items-center justify-between">
             <div className="space-y-0.5">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-amber-700">Warnings</span>
+              <span className="text-xs font-bold uppercase tracking-wider text-amber-700">Warnings</span>
               <p className="text-xl font-bold text-amber-900">{preview.warningRows.toLocaleString()}</p>
             </div>
             <div className="w-8 h-8 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center">
@@ -94,7 +94,7 @@ export const PreviewStep: React.FC<PreviewStepProps> = ({
         <Card className="border-red-200 bg-red-50/40 rounded-xl shadow-xs">
           <CardContent className="p-3.5 flex items-center justify-between">
             <div className="space-y-0.5">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-red-700">Errors</span>
+              <span className="text-xs font-bold uppercase tracking-wider text-red-700">Errors</span>
               <p className="text-xl font-bold text-red-900">{preview.errorRows.toLocaleString()}</p>
             </div>
             <div className="w-8 h-8 rounded-lg bg-red-100 text-red-700 flex items-center justify-center">
@@ -107,10 +107,10 @@ export const PreviewStep: React.FC<PreviewStepProps> = ({
         <Card className="border-primary bg-accent/40 rounded-xl shadow-xs">
           <CardContent className="p-3.5 flex items-center justify-between">
             <div className="space-y-0.5">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-[#4F46E5]">Duplicates</span>
+              <span className="text-xs font-bold uppercase tracking-wider text-primary">Duplicates</span>
               <p className="text-xl font-bold text-primary">{preview.duplicateRows.toLocaleString()}</p>
             </div>
-            <div className="w-8 h-8 rounded-lg bg-accent text-[#6366F1] flex items-center justify-center">
+            <div className="w-8 h-8 rounded-lg bg-accent text-primary flex items-center justify-center">
               <Copy className="w-4 h-4" />
             </div>
           </CardContent>
@@ -122,10 +122,9 @@ export const PreviewStep: React.FC<PreviewStepProps> = ({
         <div className="flex items-start gap-3 p-4 rounded-xl bg-red-50/90 border border-red-200 text-red-800 text-xs">
           <ShieldAlert className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
           <div className="space-y-1">
-            <p className="font-bold text-red-900">Strict Ingestion Safeguard Active</p>
+            <p className="font-bold text-red-900">Some rows need attention</p>
             <p>
-              There are {preview.errorRows} critical validation errors in this dataset. In <strong>STRICT</strong> mode,
-              the batch transaction will be aborted. Switch to <strong>TOLERANT</strong> mode below to commit valid rows and export the error report, or correct the CSV source.
+              Strict mode blocks this import because {preview.errorRows} rows have errors. Fix the file or choose Tolerant mode to save only valid rows.
             </p>
           </div>
         </div>
@@ -137,14 +136,14 @@ export const PreviewStep: React.FC<PreviewStepProps> = ({
           <span className="text-xs font-bold text-foreground uppercase tracking-wider">
             Representative Preview (Showing Sample of {preview.sampleRows.length} Rows)
           </span>
-          <span className="text-[11px] text-muted-foreground">
-            Click any row to inspect canonical fields and diagnostics
+          <span className="text-xs text-muted-foreground">
+            Select a row to see details and errors
           </span>
         </div>
 
         <div className="overflow-x-auto max-h-[300px] overflow-y-auto">
           <table className="w-full text-left text-xs border-collapse">
-            <thead className="bg-muted/50 sticky top-0 z-10 border-b border-border text-muted-foreground font-bold uppercase tracking-wider text-[10px]">
+            <thead className="bg-muted/50 sticky top-0 z-10 border-b border-border text-muted-foreground font-bold uppercase tracking-wider text-xs">
               <tr>
                 <th className="py-2.5 px-3 w-[8%] text-center">Row</th>
                 <th className="py-2.5 px-4 w-[28%]">Name / Identifier</th>
@@ -191,7 +190,7 @@ export const PreviewStep: React.FC<PreviewStepProps> = ({
                             <Badge
                               variant="outline"
                               className={cn(
-                                'text-[10px] font-bold',
+                                'text-xs font-bold',
                                 c.sex === 'MALE' ? 'bg-blue-50 text-blue-700 border-blue-200' : 'bg-pink-50 text-pink-700 border-pink-200'
                               )}
                             >
@@ -210,22 +209,22 @@ export const PreviewStep: React.FC<PreviewStepProps> = ({
                         <td className="py-2.5 px-4 text-right">
                           <div className="flex items-center justify-end gap-1">
                             {row.status === 'VALID' && (
-                              <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-200 text-[10px] font-bold">
+                              <Badge variant="outline" className="bg-violet-50 text-violet-700 border-violet-200 text-xs font-bold">
                                 ✓ Valid
                               </Badge>
                             )}
                             {row.status === 'WARNING' && (
-                              <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-200 text-[10px] font-bold">
+                              <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-200 text-xs font-bold">
                                 ⚠ Warning
                               </Badge>
                             )}
                             {row.status === 'ERROR' && (
-                              <Badge variant="outline" className="bg-red-50 text-red-700 border-red-200 text-[10px] font-bold">
+                              <Badge variant="outline" className="bg-red-50 text-red-700 border-red-200 text-xs font-bold">
                                 ✕ Error
                               </Badge>
                             )}
                             {row.status === 'DUPLICATE' && (
-                              <Badge variant="outline" className="bg-accent text-primary border-primary text-[10px] font-bold">
+                              <Badge variant="outline" className="bg-accent text-primary border-primary text-xs font-bold">
                                 ⎘ Duplicate
                               </Badge>
                             )}
@@ -245,22 +244,22 @@ export const PreviewStep: React.FC<PreviewStepProps> = ({
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                               {/* Canonical Data Details */}
                               <div className="bg-card p-3 rounded-lg border border-border space-y-1.5">
-                                <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                                  Resolved Canonical Payload
+                                <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                                  Values to save
                                 </span>
-                                <pre className="text-[11px] font-mono text-foreground bg-muted p-2 rounded max-h-32 overflow-y-auto whitespace-pre-wrap">
+                                <pre className="text-xs font-mono text-foreground bg-muted p-2 rounded max-h-32 overflow-y-auto whitespace-pre-wrap">
                                   {JSON.stringify(c, null, 2)}
                                 </pre>
                               </div>
 
                               {/* Validation Diagnostics / Issues */}
                               <div className="bg-card p-3 rounded-lg border border-border space-y-1.5">
-                                <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                                <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                                   Row Diagnostics ({row.issues.length} Issues)
                                 </span>
                                 {row.issues.length === 0 ? (
-                                  <p className="text-xs text-emerald-700 font-medium flex items-center gap-1 mt-2">
-                                    <CheckCircle2 className="w-4 h-4" /> All canonical validations passed cleanly.
+                                  <p className="text-xs text-violet-700 font-medium flex items-center gap-1 mt-2">
+                                    <CheckCircle2 className="w-4 h-4" /> All checks passed.
                                   </p>
                                 ) : (
                                   <ul className="space-y-1.5 mt-1 max-h-32 overflow-y-auto">
@@ -268,7 +267,7 @@ export const PreviewStep: React.FC<PreviewStepProps> = ({
                                       <li
                                         key={idx}
                                         className={cn(
-                                          'text-[11px] p-1.5 rounded flex items-start gap-1.5',
+                                          'text-xs p-1.5 rounded flex items-start gap-1.5',
                                           iss.severity === 'ERROR' ? 'bg-red-50 text-red-800' : 'bg-amber-50 text-amber-800'
                                         )}
                                       >
@@ -298,8 +297,8 @@ export const PreviewStep: React.FC<PreviewStepProps> = ({
         <Card className="border-border shadow-xs bg-card rounded-xl">
           <CardContent className="p-4 space-y-3">
             <label className="text-xs font-bold text-[#111827] flex items-center gap-1.5">
-              <Copy className="w-4 h-4 text-[#6366F1]" />
-              Duplicate Resolution Strategy
+              <Copy className="w-4 h-4 text-primary" />
+              How to handle duplicates
             </label>
 
             <div className="space-y-2">
@@ -325,7 +324,7 @@ export const PreviewStep: React.FC<PreviewStepProps> = ({
                   className={cn(
                     'flex items-start gap-2.5 p-2.5 rounded-lg border text-xs cursor-pointer transition-all',
                     duplicateStrategy === strat.id
-                      ? 'border-[#6366F1] bg-accent/40 ring-2 ring-primary font-semibold'
+                      ? 'border-primary bg-accent/40 ring-2 ring-primary font-semibold'
                       : 'border-border hover:bg-muted'
                   )}
                 >
@@ -335,11 +334,11 @@ export const PreviewStep: React.FC<PreviewStepProps> = ({
                     value={strat.id}
                     checked={duplicateStrategy === strat.id}
                     onChange={() => onDuplicateStrategyChange(strat.id as DuplicateStrategy)}
-                    className="mt-0.5 text-[#6366F1] focus:ring-[#6366F1]"
+                    className="mt-0.5 text-primary focus:ring-[#6366F1]"
                   />
                   <div className="space-y-0.5">
                     <span className="font-bold text-foreground">{strat.label}</span>
-                    <p className="text-[11px] text-muted-foreground font-normal">{strat.desc}</p>
+                    <p className="text-xs text-muted-foreground font-normal">{strat.desc}</p>
                   </div>
                 </label>
               ))}
@@ -351,8 +350,8 @@ export const PreviewStep: React.FC<PreviewStepProps> = ({
         <Card className="border-border shadow-xs bg-card rounded-xl">
           <CardContent className="p-4 space-y-3">
             <label className="text-xs font-bold text-[#111827] flex items-center gap-1.5">
-              <ShieldCheck className="w-4 h-4 text-[#6366F1]" />
-              Transaction Ingestion Mode
+              <ShieldCheck className="w-4 h-4 text-primary" />
+              How to handle errors
             </label>
 
             <div className="space-y-2">
@@ -360,12 +359,12 @@ export const PreviewStep: React.FC<PreviewStepProps> = ({
                 {
                   id: 'STRICT',
                   label: 'STRICT (Default)',
-                  desc: 'Any critical validation failure aborts the affected batch transaction.',
+                  desc: 'Stop the import if a row fails a required check.',
                 },
                 {
                   id: 'TOLERANT',
                   label: 'TOLERANT',
-                  desc: 'Valid rows are committed while invalid rows are skipped and reported.',
+                  desc: 'Save valid rows and list any skipped rows.',
                 },
               ].map((mode) => (
                 <label
@@ -373,7 +372,7 @@ export const PreviewStep: React.FC<PreviewStepProps> = ({
                   className={cn(
                     'flex items-start gap-2.5 p-2.5 rounded-lg border text-xs cursor-pointer transition-all',
                     ingestionMode === mode.id
-                      ? 'border-[#6366F1] bg-accent/40 ring-2 ring-primary font-semibold'
+                      ? 'border-primary bg-accent/40 ring-2 ring-primary font-semibold'
                       : 'border-border hover:bg-muted'
                   )}
                 >
@@ -383,11 +382,11 @@ export const PreviewStep: React.FC<PreviewStepProps> = ({
                     value={mode.id}
                     checked={ingestionMode === mode.id}
                     onChange={() => onIngestionModeChange(mode.id as IngestionMode)}
-                    className="mt-0.5 text-[#6366F1] focus:ring-[#6366F1]"
+                    className="mt-0.5 text-primary focus:ring-[#6366F1]"
                   />
                   <div className="space-y-0.5">
                     <span className="font-bold text-foreground">{mode.label}</span>
-                    <p className="text-[11px] text-muted-foreground font-normal">{mode.desc}</p>
+                    <p className="text-xs text-muted-foreground font-normal">{mode.desc}</p>
                   </div>
                 </label>
               ))}
@@ -397,7 +396,7 @@ export const PreviewStep: React.FC<PreviewStepProps> = ({
       </div>
 
       {/* Navigation Buttons */}
-      <div className="flex items-center justify-between pt-2">
+      <div className="flex flex-wrap gap-2 items-center justify-between pt-2">
         <Button
           type="button"
           variant="outline"
@@ -405,14 +404,14 @@ export const PreviewStep: React.FC<PreviewStepProps> = ({
           className="rounded-lg text-xs font-semibold border-border"
         >
           <ChevronLeft className="w-4 h-4 mr-1.5" />
-          Back to Mapping
+          Back to columns
         </Button>
 
         <Button
           type="button"
           onClick={onProceedToConfirm}
           disabled={isStrictBlocked}
-          className="bg-[#6366F1] hover:bg-[#4F46E5] text-white rounded-lg font-bold px-6 py-2 shadow-xs text-xs flex items-center gap-2"
+          className="bg-primary hover:bg-violet-800 text-white rounded-lg font-bold px-6 py-2 shadow-xs text-xs flex items-center gap-2"
         >
           Proceed to Confirmation
           <ArrowRight className="w-4 h-4" />

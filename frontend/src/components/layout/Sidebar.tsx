@@ -1,46 +1,61 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ChartColumn, CheckCircle2, ClipboardPen, FileSpreadsheet, FileText, FolderKanban, LayoutDashboard, Settings, Landmark, Users } from 'lucide-react';
+import { ChartColumn, CircleCheckBig, SquarePlus, Database, FileText, FolderKanban, LayoutDashboard,
+  UserRoundCog, Landmark, Users, PanelLeftClose, PanelLeftOpen, Table2, Files, ClipboardList } from 'lucide-react';
 import { useAuth } from '../../modules/auth/AuthContext';
 
 export function workspacePath(path: string) {
   return path.replace(/^\/admin(?=\/)/, '');
 }
 
-export const Sidebar: React.FC<{ onNavigate?: () => void }> = ({ onNavigate }) => {
+export const Sidebar: React.FC<{ onNavigate?: () => void; collapsed?: boolean; onToggle?: () => void }> = ({ onNavigate, collapsed, onToggle }) => {
   const { isAdmin } = useAuth();
   const location = useLocation();
-  const current = workspacePath(location.pathname) + location.hash;
+  const current = workspacePath(location.pathname);
   const groups = [
-    { title: 'GAD Sex-Disaggregated Data', links: [
+    { title: 'Barangay data', links: [
       { name: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
       { name: 'Barangay Statistics', path: '/barangay-statistics', icon: ChartColumn },
-      { name: 'Data Encoding', path: '/data-encoding', icon: ClipboardPen },
-      { name: 'Record Management', path: '/barangay-statistics/records', icon: Users },
+      { name: 'Add counts', path: '/data-encoding', icon: SquarePlus },
+      { name: 'Saved records', path: '/barangay-statistics/records', icon: Files },
       { name: 'Reports', path: '/reports', icon: FileText },
     ] },
-    ...(isAdmin ? [{ title: 'Administration', links: [{ name: 'User Administration', path: '/users', icon: Settings }] }] : []),
+    { title: 'Programs & registry', links: [
+      { name: 'Beneficiary Registry', path: '/beneficiaries', icon: Users },
+      { name: 'Programs', path: '/programs', icon: FolderKanban },
+      { name: 'GAD Plans', path: '/gad-plan', icon: ClipboardList },
+      { name: 'Accomplishments', path: '/accomplishments', icon: CircleCheckBig },
+    ] },
+    ...(isAdmin ? [{ title: 'Administration', links: [
+      { name: 'Datasets', path: '/datasets', icon: Database },
+      { name: 'Table Builder', path: '/table-builder', icon: Table2 },
+      { name: 'User accounts', path: '/users', icon: UserRoundCog }] }] : []),
   ];
   return (
     <aside className="workspace-sidebar">
-      <Link to="/dashboard" onClick={onNavigate} className="workspace-brand" aria-label="TAGAD dashboard">
-        <span className="brand-icon"><Landmark size={22} aria-hidden="true" /></span>
-        <span><strong>TAGAD</strong><small>Municipality of Talibon</small></span>
+      <Link to="/dashboard" onClick={onNavigate} className="workspace-brand">
+        <span className="brand-icon"><Landmark size={26} aria-hidden="true" /></span>
+        <span><strong>TAGAD</strong>{' '}<small>Municipality of Talibon</small></span>
       </Link>
-      <nav aria-label="GAD workspace" className="workspace-navigation">
+      <nav id={onToggle ? "desktop-menu" : undefined} aria-label="GAD workspace" className="workspace-navigation">
         {groups.map(group => (
           <section key={group.title} className={group.title === 'Administration' ? 'navigation-admin' : undefined}>
             <h2>{group.title}</h2>
             {group.links.map(({ icon: Icon, ...link }) => {
-              const active = current === link.path || (link.path === '/dashboard' && workspacePath(location.pathname) === '/dashboard' && location.hash !== '#barangay-statistics');
-              return <Link key={link.path} to={link.path} onClick={onNavigate} aria-current={active ? 'page' : undefined} className="workspace-nav-link">
-                <Icon size={18} aria-hidden="true" /><span>{link.name}</span>
+              const active = current === link.path;
+              return <Link key={link.path} to={link.path} onClick={onNavigate} aria-current={active ? 'page' : undefined} className="workspace-nav-link" aria-label={link.name}>
+                <Icon size={20} aria-hidden="true" /><span>{link.name}</span>
               </Link>;
             })}
           </section>
         ))}
       </nav>
-      <div className="workspace-sidebar-footer">Gender and Development<br /><span>Administrative workspace</span></div>
+      {onToggle && <div className="workspace-sidebar-footer">
+        <button type="button" onClick={onToggle} aria-expanded={!collapsed} aria-controls="desktop-menu"
+          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} title={collapsed ? 'Expand sidebar' : undefined}>
+          {collapsed ? <PanelLeftOpen size={21} /> : <><PanelLeftClose size={21} />Collapse sidebar</>}
+        </button>
+      </div>}
     </aside>
   );
 };

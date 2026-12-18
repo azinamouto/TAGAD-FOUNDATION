@@ -23,7 +23,7 @@ test('registry consumes API meta and recovers from archiving the last row on a p
     return route.fulfill({ json: { data: archived && current === 2 ? [] : [record], meta: { page: current, total: archived ? 10 : 11, totalPages: archived ? 1 : 2 } } });
   });
   await page.route('**/api/beneficiaries/r1', route => { archived = true; return route.fulfill({ json: { data: {} } }); });
-  await page.goto('/data-encoding');
+  await page.goto('/beneficiaries');
   await expect(page.getByText('Page 1 of 2')).toBeVisible();
   await page.getByRole('button', { name: 'Next page', exact: true }).click();
   await expect(page.getByText('Page 2 of 2')).toBeVisible();
@@ -36,7 +36,7 @@ test('registry consumes API meta and recovers from archiving the last row on a p
 
 for (const [path, edit, save, endpoint] of [
   ['/programs', 'Edit program Synthetic program', 'Save Program', '**/api/programs/p1'],
-  ['/data-encoding', 'Edit record Synthetic Resident', 'Save Record', '**/api/beneficiaries/r1'],
+  ['/beneficiaries', 'Edit record Synthetic Resident', 'Save Record', '**/api/beneficiaries/r1'],
   ['/users', 'Edit user Synthetic user', 'Save User', '**/api/users/u1'],
 ]) {
   test(`editor stays locked during save and exposes retryable validation failure: ${path}`, async ({ page }) => {
@@ -81,7 +81,7 @@ test('dashboard clears a barangay selection absent from refreshed authorized dat
     summary: { totalBeneficiaries: 1, totalMale: 1, totalFemale: 0, totalPrograms: 0, totalBudgetAllocated: 0, totalBudgetUsed: 0 },
     byBarangay: [{ barangay: new URL(route.request().url()).searchParams.get('year') === '2025' ? 'Synthetic B' : 'Synthetic A', male: 1, female: 0 }], recentBeneficiaries: [],
   } } }));
-  await page.goto('/dashboard');
+  await page.goto('/legacy/dashboard');
   await page.getByLabel('Registry barangay').selectOption('Synthetic A');
   await page.getByLabel('Reporting year').selectOption('2025');
   await expect(page.getByLabel('Registry barangay')).toHaveValue('');
@@ -91,7 +91,7 @@ test('dashboard clears a barangay selection absent from refreshed authorized dat
 test('export session rejection clears credentials and redirects through shared API handling', async ({ page }) => {
   await setup(page);
   await page.route('**/api/reports/**', route => route.fulfill({ status: 401, json: {} }));
-  await page.goto('/reports');
+  await page.goto('/legacy/reports');
   await page.getByRole('button', { name: 'Download GAD Plan and Budget (GPB)', exact: true }).click();
   await expect(page).toHaveURL(/\/login$/);
   expect(await page.evaluate(() => localStorage.getItem('tagad_token'))).toBeNull();

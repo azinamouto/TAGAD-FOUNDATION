@@ -3,9 +3,13 @@ import react from '@vitejs/plugin-react';
 import path from 'path';
 import {defineConfig} from 'vite';
 
-export default defineConfig(() => {
+export default defineConfig(({ command }) => {
   return {
     root: path.resolve(__dirname),
+    // A developer's local .env must never bake localhost into a deployment.
+    define: command === 'build' ? {
+      'import.meta.env.VITE_API_BASE_URL': JSON.stringify(process.env.VERCEL === '1' ? '/api' : process.env.VITE_API_BASE_URL || '/api'),
+    } : undefined,
     plugins: [react(), tailwindcss()],
    resolve: {
   alias: {

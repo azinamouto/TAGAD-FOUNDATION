@@ -34,6 +34,7 @@ api.interceptors.response.use(
           path.startsWith('/beneficiaries') ||
           path.startsWith('/reports') ||
           path.startsWith('/legacy/') ||
+          path.startsWith('/datasets') || path.startsWith('/table-builder') ||
           path.startsWith('/users');
 
         if (isAuthRoute && path !== '/login') {

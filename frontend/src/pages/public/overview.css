@@ -1,5 +1,4 @@
-﻿@font-face { font-family: Inter; src: url('/fonts/InterVariable.woff2') format('woff2'); font-weight: 100 900; font-style: normal; font-display: swap; }
-/* Overview scope includes its existing layout chrome without changing other pages. */
+﻿/* Overview scope includes its existing layout chrome without changing other pages. */
 body:has(.tagad-overview) { background: #faf9ff; }
 body:has(.tagad-overview) #root > div { font-family: Inter, sans-serif; }
 body:has(.tagad-overview) header { background: #fff; border-color: #e9e5f7; backdrop-filter: none; padding-inline: 24px; }
