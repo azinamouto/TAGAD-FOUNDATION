@@ -1,0 +1,312 @@
+{
+  "before": [
+    {
+      "table": "auth.users",
+      "fingerprint": "0:d41d8cd98f00b204e9800998ecf8427e"
+    },
+    {
+      "table": "public.audit_logs",
+      "fingerprint": "0:d41d8cd98f00b204e9800998ecf8427e"
+    },
+    {
+      "table": "public.barangays",
+      "fingerprint": "25:b2ab51ffc0320a6f6b59cd376b436f0b"
+    },
+    {
+      "table": "public.budget_allocations",
+      "fingerprint": "0:d41d8cd98f00b204e9800998ecf8427e"
+    },
+    {
+      "table": "public.budgets",
+      "fingerprint": "0:d41d8cd98f00b204e9800998ecf8427e"
+    },
+    {
+      "table": "public.document_types",
+      "fingerprint": "4:44fdb4c5ed91b347ee684974f5ab06d3"
+    },
+    {
+      "table": "public.documents",
+      "fingerprint": "0:d41d8cd98f00b204e9800998ecf8427e"
+    },
+    {
+      "table": "public.expenditures",
+      "fingerprint": "0:d41d8cd98f00b204e9800998ecf8427e"
+    },
+    {
+      "table": "public.gad_activities",
+      "fingerprint": "0:d41d8cd98f00b204e9800998ecf8427e"
+    },
+    {
+      "table": "public.gad_programs",
+      "fingerprint": "0:d41d8cd98f00b204e9800998ecf8427e"
+    },
+    {
+      "table": "public.gad_projects",
+      "fingerprint": "0:d41d8cd98f00b204e9800998ecf8427e"
+    },
+    {
+      "table": "public.offices",
+      "fingerprint": "5:5796430d42e49aa1d2bb73396ed72a92"
+    },
+    {
+      "table": "public.roles",
+      "fingerprint": "5:a5abe81c7aa648289244b38d5fc2064d"
+    },
+    {
+      "table": "public.tagad_accomplishments",
+      "fingerprint": "2:8e7230eb322b8ac3c3c7e19fd16a6ad5"
+    },
+    {
+      "table": "public.tagad_audit_logs",
+      "fingerprint": "43:c2fb1c598e55d90076a335feeb55a4b8"
+    },
+    {
+      "table": "public.tagad_barangays",
+      "fingerprint": "27:a5feddcc4f103491fe1ca4f20b5eb980"
+    },
+    {
+      "table": "public.tagad_beneficiaries",
+      "fingerprint": "5:129f0cd732eea8a3ea3900f4e6da483b"
+    },
+    {
+      "table": "public.tagad_citizen_feedback",
+      "fingerprint": "3:5d8a98a7f1f2f41d841ffeb83e9126b6"
+    },
+    {
+      "table": "public.tagad_gad_plan_items",
+      "fingerprint": "4:5b664145e3b2163e2c16afaa03268299"
+    },
+    {
+      "table": "public.tagad_gad_plans",
+      "fingerprint": "5:df40ef00b750a47d525621ae95c242ee"
+    },
+    {
+      "table": "public.tagad_households",
+      "fingerprint": "1:71e4ec81f5662bb98b52bc1cbf69d38d"
+    },
+    {
+      "table": "public.tagad_mov_attachments",
+      "fingerprint": "1:ef2eb2af024c97cd08e32aaa1833da3c"
+    },
+    {
+      "table": "public.tagad_offices",
+      "fingerprint": "11:c55e3b6d35a3b310a3464ed4204c50c7"
+    },
+    {
+      "table": "public.tagad_programs",
+      "fingerprint": "255:b800f9a086d83e8a02172109d0392b7a"
+    },
+    {
+      "table": "public.tagad_provisional_gad_entries",
+      "fingerprint": "0:d41d8cd98f00b204e9800998ecf8427e"
+    },
+    {
+      "table": "public.tagad_provisional_gad_references",
+      "fingerprint": "0:d41d8cd98f00b204e9800998ecf8427e"
+    },
+    {
+      "table": "public.tagad_provisional_gad_series",
+      "fingerprint": "0:d41d8cd98f00b204e9800998ecf8427e"
+    },
+    {
+      "table": "public.tagad_revoked_tokens",
+      "fingerprint": "3:192e6f38903eafcc906ef3fd63d9bdf7"
+    },
+    {
+      "table": "public.tagad_statistical_datasets",
+      "fingerprint": "6:21c460a99d6b99dd928588181d23b32e"
+    },
+    {
+      "table": "public.tagad_statistical_dimensions",
+      "fingerprint": "2:101b300acfe87abe7b0e4391669dda98"
+    },
+    {
+      "table": "public.tagad_statistical_indicators",
+      "fingerprint": "4:b1f50ed6c332eb590fa6df842739456f"
+    },
+    {
+      "table": "public.tagad_statistical_observations",
+      "fingerprint": "1012:09209cc13ef3909535404451426fa0dd"
+    },
+    {
+      "table": "public.tagad_statistical_provenance",
+      "fingerprint": "7:a5abac007f517e0c82b511e01007ea6b"
+    },
+    {
+      "table": "public.tagad_statistical_table_definitions",
+      "fingerprint": "4:b1755aa50fdbc38687beba66dde26e01"
+    },
+    {
+      "table": "public.tagad_table_dimension_bindings",
+      "fingerprint": "2:080b35fe85926031888b356e3cdf0133"
+    },
+    {
+      "table": "public.tagad_users",
+      "fingerprint": "11:de1999b8f0ee8a4b91a25eca818abd63"
+    },
+    {
+      "table": "public.user_roles",
+      "fingerprint": "0:d41d8cd98f00b204e9800998ecf8427e"
+    },
+    {
+      "table": "public.users",
+      "fingerprint": "0:d41d8cd98f00b204e9800998ecf8427e"
+    }
+  ],
+  "after": [
+    {
+      "table": "auth.users",
+      "fingerprint": "0:d41d8cd98f00b204e9800998ecf8427e"
+    },
+    {
+      "table": "public.audit_logs",
+      "fingerprint": "0:d41d8cd98f00b204e9800998ecf8427e"
+    },
+    {
+      "table": "public.barangays",
+      "fingerprint": "25:b2ab51ffc0320a6f6b59cd376b436f0b"
+    },
+    {
+      "table": "public.budget_allocations",
+      "fingerprint": "0:d41d8cd98f00b204e9800998ecf8427e"
+    },
+    {
+      "table": "public.budgets",
+      "fingerprint": "0:d41d8cd98f00b204e9800998ecf8427e"
+    },
+    {
+      "table": "public.document_types",
+      "fingerprint": "4:44fdb4c5ed91b347ee684974f5ab06d3"
+    },
+    {
+      "table": "public.documents",
+      "fingerprint": "0:d41d8cd98f00b204e9800998ecf8427e"
+    },
+    {
+      "table": "public.expenditures",
+      "fingerprint": "0:d41d8cd98f00b204e9800998ecf8427e"
+    },
+    {
+      "table": "public.gad_activities",
+      "fingerprint": "0:d41d8cd98f00b204e9800998ecf8427e"
+    },
+    {
+      "table": "public.gad_programs",
+      "fingerprint": "0:d41d8cd98f00b204e9800998ecf8427e"
+    },
+    {
+      "table": "public.gad_projects",
+      "fingerprint": "0:d41d8cd98f00b204e9800998ecf8427e"
+    },
+    {
+      "table": "public.offices",
+      "fingerprint": "5:5796430d42e49aa1d2bb73396ed72a92"
+    },
+    {
+      "table": "public.roles",
+      "fingerprint": "5:a5abe81c7aa648289244b38d5fc2064d"
+    },
+    {
+      "table": "public.tagad_accomplishments",
+      "fingerprint": "2:8e7230eb322b8ac3c3c7e19fd16a6ad5"
+    },
+    {
+      "table": "public.tagad_audit_logs",
+      "fingerprint": "43:c2fb1c598e55d90076a335feeb55a4b8"
+    },
+    {
+      "table": "public.tagad_barangays",
+      "fingerprint": "27:a5feddcc4f103491fe1ca4f20b5eb980"
+    },
+    {
+      "table": "public.tagad_beneficiaries",
+      "fingerprint": "5:129f0cd732eea8a3ea3900f4e6da483b"
+    },
+    {
+      "table": "public.tagad_citizen_feedback",
+      "fingerprint": "3:5d8a98a7f1f2f41d841ffeb83e9126b6"
+    },
+    {
+      "table": "public.tagad_gad_plan_items",
+      "fingerprint": "4:5b664145e3b2163e2c16afaa03268299"
+    },
+    {
+      "table": "public.tagad_gad_plans",
+      "fingerprint": "5:df40ef00b750a47d525621ae95c242ee"
+    },
+    {
+      "table": "public.tagad_households",
+      "fingerprint": "1:71e4ec81f5662bb98b52bc1cbf69d38d"
+    },
+    {
+      "table": "public.tagad_mov_attachments",
+      "fingerprint": "1:ef2eb2af024c97cd08e32aaa1833da3c"
+    },
+    {
+      "table": "public.tagad_offices",
+      "fingerprint": "11:c55e3b6d35a3b310a3464ed4204c50c7"
+    },
+    {
+      "table": "public.tagad_programs",
+      "fingerprint": "255:b800f9a086d83e8a02172109d0392b7a"
+    },
+    {
+      "table": "public.tagad_provisional_gad_entries",
+      "fingerprint": "0:d41d8cd98f00b204e9800998ecf8427e"
+    },
+    {
+      "table": "public.tagad_provisional_gad_references",
+      "fingerprint": "0:d41d8cd98f00b204e9800998ecf8427e"
+    },
+    {
+      "table": "public.tagad_provisional_gad_series",
+      "fingerprint": "0:d41d8cd98f00b204e9800998ecf8427e"
+    },
+    {
+      "table": "public.tagad_revoked_tokens",
+      "fingerprint": "3:192e6f38903eafcc906ef3fd63d9bdf7"
+    },
+    {
+      "table": "public.tagad_statistical_datasets",
+      "fingerprint": "6:21c460a99d6b99dd928588181d23b32e"
+    },
+    {
+      "table": "public.tagad_statistical_dimensions",
+      "fingerprint": "2:101b300acfe87abe7b0e4391669dda98"
+    },
+    {
+      "table": "public.tagad_statistical_indicators",
+      "fingerprint": "4:b1f50ed6c332eb590fa6df842739456f"
+    },
+    {
+      "table": "public.tagad_statistical_observations",
+      "fingerprint": "1012:09209cc13ef3909535404451426fa0dd"
+    },
+    {
+      "table": "public.tagad_statistical_provenance",
+      "fingerprint": "7:a5abac007f517e0c82b511e01007ea6b"
+    },
+    {
+      "table": "public.tagad_statistical_table_definitions",
+      "fingerprint": "4:b1755aa50fdbc38687beba66dde26e01"
+    },
+    {
+      "table": "public.tagad_table_dimension_bindings",
+      "fingerprint": "2:080b35fe85926031888b356e3cdf0133"
+    },
+    {
+      "table": "public.tagad_users",
+      "fingerprint": "11:de1999b8f0ee8a4b91a25eca818abd63"
+    },
+    {
+      "table": "public.user_roles",
+      "fingerprint": "0:d41d8cd98f00b204e9800998ecf8427e"
+    },
+    {
+      "table": "public.users",
+      "fingerprint": "0:d41d8cd98f00b204e9800998ecf8427e"
+    }
+  ],
+  "catalogEqual": true,
+  "restoreAndVerificationMs": 9198
+}

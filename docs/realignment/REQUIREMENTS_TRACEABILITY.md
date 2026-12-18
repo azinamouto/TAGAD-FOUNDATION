@@ -1,8 +1,12 @@
 # Requirements traceability
 
+This matrix traces the original proposal. The [owner's December 2026 clarification](../overview.md) defines the active scope. Use the [backend contract](../../backend/docs/GAD_SDD_BACKEND.md) for the current routes and acceptance checks.
+
 Authority: complete user-supplied proposal, I–XIII; provenance in [README.md](README.md). **Every section is covered below, including non-software deliverables.** IDs are audit IDs, not proposal numbering. E01–E16 resolve to exact files and symbols in [VERIFICATION_BASELINE.md](VERIFICATION_BASELINE.md); D01–D13 resolve to [OPEN_DECISIONS.md](OPEN_DECISIONS.md); WP01–WP14 resolve to [IMPLEMENTATION_WORK_PACKAGES.md](IMPLEMENTATION_WORK_PACKAGES.md).
 
 Status definitions: **verified** = the stated narrow behavior has executed evidence; **partial** = relevant implementation exists but the requirement has known gaps; **missing** = required capability not found in inspected active implementation; **unverified** = delivery, authority or effectiveness cannot be established. No row implies production verification. Proposal persona labels are not assumed to be implemented by the four technical role names.
+
+Engineering evidence update (2026-10-30): [UI Refinement Increment 3](UI_REFINEMENT_INCREMENT_3.md) records executed pagination/refresh, dialog, authorization-failure and workbook regressions against the current branch. This extends narrow implementation evidence for U01/U03, DTA10, A01/A07, REP01/REP02/REP07 and SEC01; it does not close their remaining acceptance gaps or D01–D13. All six module assessments remain partial. Official templates, institutional permissions and production qualification remain unverified.
 
 ## Purpose, scope and governance
 
@@ -114,3 +118,21 @@ Each category below needs an approved form/indicator mapping; a generic program 
 | L12 — XII.6: monitor use and continuously improve | partial — E11 request/audit logs; no complete quality/use review process | WP13/14; D11/12 | Privacy-safe usage/report/error/quality review and prioritized support backlog | No operating review evidence |
 
 No full proposal requirement is labeled verified because even the closest features have end-to-end, stakeholder or deployment gaps. Narrow verified mechanisms and their 75 executed tests are recorded separately in the baseline; this prevents test count from being mistaken for proposal completion.
+
+## Increment 5 evidence overlay — 2026-10-30
+
+The preceding rows retain the original requirements and gaps. This overlay supersedes their historical test-coverage statements only where explicitly stated. See [pilot qualification, acceptance checklist and operator runbook](INCREMENT_5_PILOT_READINESS.md) for current commands, results, limitations and decision inputs; [Increment 4](INCREMENT_4_PERSISTENCE_QUALIFICATION.md) records persistence fixes already in baseline `a912b4f84287775ee2233d3a0f7c3cf170a43452`. Baseline test counts are historical, not current totals.
+
+| Requirements | Increment 1–5 reconciliation / current narrow evidence | Acceptance disposition |
+| --- | --- | --- |
+| R01, U01/U03/U07, SEC01/SEC02 | Increment 1–3 UI/auth/scope regressions plus Increment 4 persisted user/registry/program/plan/accomplishment inserts. Increment 5 browser login, saves, reload, logout and revoked-token rejection use actual PostgreSQL; foreign-office detail is deliberately 404, foreign writes denied, unassigned encoder denied. | PARTIAL: full persona/action matrix, account designation and deployed sessions pending D02/D05/D09/D10. |
+| U04 | Real PostgreSQL characterization assigns encoder to barangay A, then creates/reads a registry record in barangay B in the same office successfully. This confirms office-only registry scope; separate provisional-count scoping is not a substitute. | BLOCKED: required barangay isolation absent; D02 must define office/barangay intersection. Test success documents the gap, not acceptance. |
+| DTA03/DTA05/DTA10, SEC03 | Exact reference IDs survive real form/API inserts; unresolved names rejected rather than reassigned. Canonical/legacy program validations and private FK/duplicate errors tested; actual statistical CSV/matrix discover/preview/execute with invalid-number atomic rejection. | PARTIAL: supersedes “form ID round-trip unverified” for tested registry path, not roster authority or all alias/category parity. D03/D07/D08 open. |
+| M01–M10, DTA06/DTA08 | Actual program/plan/item/accomplishment persistence, decimal budgets, exact item relationship and audit rollback complement UI working-count displays. | PARTIAL: generic workflow is not sector-specific acceptance; participation/event model and sensitive workflows still absent or unqualified under D03–D05/D09. |
+| A01/A02/A03/A07 | Actual registry insert reconciles +1 total/+1 female, refreshed recent entry and selected barangay table; year switch changes program/budget totals without changing all-year registry membership. | PARTIAL: narrow reconciliation PASS; freshness SLA, all grains/categories and workload pending D03/D04/D07/D11. |
+| A05/A08/A09, S01 | Responsive chart/table and provisional comparison evidence from Increment 1 does not implement age bands, approved trend/gap formulas or verified geographic boundary visualization. | PARTIAL module; missing behaviors and D03/D04/D05/D07/D11 remain. |
+| REP01/REP02/REP07 | Increment 3 generated workbook regressions plus Increment 5 real GPB workbook containing persisted activity and 12.34 budget; real PDF signature and anonymous export denial. | PARTIAL: D06/D09 official forms still BLOCKED; complete PDF content/volume, durable export auditing and full report matrix not qualified. Existing registry Excel/PDF limits 1,000/100 remain. |
+| SEC04, SEC01/SEC03 | Disposable SQL replay, hash manifest, reviewed drift, RLS/no Data API DML, write-audit rollback and logical restore with row/catalog/security comparison are current engineering evidence. | PARTIAL mechanism; operational acceptance BLOCKED on D10 and target evidence. Object bytes, managed auth/PITR/global roles, operator RPO/RTO not covered. |
+| SEC05/SEC06, R02/R03, L01–L12 | Checklist, D01–D13 input inventory and operator runbook prepared. Existing privacy draft and engineering checks cannot establish authority/compliance or outcomes. | BLOCKED institutional acceptance; pilot, training, funding, policy and deployed operations remain unverified. |
+
+All six proposal modules remain **PARTIAL**. No engineering PASS closes D01–D13; details distinguish BLOCKED prerequisites and UNTESTED coverage. Increment 3's local report remains prior work, while Increment 5 independently records the current combined-tree verification.

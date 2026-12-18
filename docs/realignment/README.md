@@ -1,5 +1,7 @@
 # Talibon GAD-SDD realignment audit
 
+This directory records historical decisions and evidence. Start new work with the [current mission](../overview.md) and [backend contract](../../backend/docs/GAD_SDD_BACKEND.md).
+
 Audit date: 2026-10-13 (Asia/Shanghai). Original audit baseline: `71623901de5a02f8eb10340b87ab9c5bc048b9ee`. WP01 starts from merged PR #40 at `2ccf527b283fc063abd61aeeedc3c383dd230668`. Scope: documentation only; WP01 documentation is now authorized. WP02–WP14 remain unstarted.
 
 ## WP01 candidate delivery

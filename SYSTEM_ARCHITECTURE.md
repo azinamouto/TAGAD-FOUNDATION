@@ -1,5 +1,7 @@
 # TAGAD System Architecture Documentation
 
+For the current scope, read the [mission](docs/overview.md) and [backend API contract](backend/docs/GAD_SDD_BACKEND.md). The architecture inventory below includes historical compatibility components.
+
 > **Talibon Analytics for Gender and Development**  
 > *Municipality of Talibon, Province of Bohol, Republic of the Philippines*
 
