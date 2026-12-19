@@ -56,6 +56,27 @@ After approval, setup reuses 23 matching identities and creates the missing two.
 | Published population | `GET /api/public/population` | Active, approved 25-barangay snapshots only. No private source fields. |
 | Public portal | `GET /api/public/{dashboard,demographics,programs,gad-plans,accomplishments,barangays}` | Registry aggregates and public GAD projections. Never publish provisional counts automatically. |
 
+### Traffic limits and dashboard freshness
+
+Each running API instance applies the following defaults before parsing API bodies. Health and readiness probes remain available when other routes reach capacity. CORS preflight requests are handled separately.
+
+| Setting | Default | Applies to |
+| --- | ---: | --- |
+| `RATE_LIMIT_API_MAX` | 600/min per IP | All API routes except probes |
+| `RATE_LIMIT_PUBLIC_MAX` | 180/min per IP | All public routes combined |
+| `RATE_LIMIT_REFRESH_MAX` | 60/min per IP | Session refresh |
+| `RATE_LIMIT_REPORTS_MAX` | 30/min per IP | Reports combined |
+| `API_MAX_CONCURRENT` | 64 | Open API responses across all clients |
+| `HEAVY_MAX_CONCURRENT` | 4 | Combined reports, imports, observation bulk saves and exports, evidence uploads, and provisional preview, template and export requests |
+
+Route limits also count against the overall limit. Existing login, feedback, dashboard, beneficiary and provisional limits still apply. Use positive integers in the backend environment. Invalid values fall back to the defaults. Check [proxy attribution](proxy-topology.md) before tuning for a shared office network. Counters reset on restart and are independent across replicas and serverless instances. Deployments that require a single global quota need enforcement at a shared ingress.
+
+Exhausting an IP budget returns HTTP 429. At capacity the server returns HTTP 503 with `SERVER_BUSY` instead of queuing more work. Both include `Retry-After` in seconds. Slots reopen when the response finishes or the connection closes. Closing a connection does not cancel a database operation already in progress.
+
+JSON and URL-encoded bodies are limited to 128 KiB for authentication and public routes and 2 MiB for ordinary API requests. Authenticated ingestion, statistical import and bulk observation saves retain the 50 MiB allowance. Oversized bodies return 413 and malformed JSON returns 400. Multipart count files retain their 2 MiB limit. Evidence uploads accept one file up to 20 MiB and at most two text fields of 1 KiB each.
+
+Only `GET /api/public/dashboard` shares results in server memory. The cache holds up to 16 fiscal years for 10 seconds from the start of each read. Concurrent requests for the same year share a query batch. Failed reads are removed and a known database outage bypasses cached results. Successful staff writes clear the local cache. Other instances can show the previous summary until expiry. Both dashboards reuse grouped registry counts and sum budgets in PostgreSQL with their existing filters. Authenticated responses, public population releases and publication status remain uncached.
+
 ### Public Demographics
 
 Apply [the population releases migration](../supabase/migrations/20261218000001_population_releases.sql) through the normal SQL migration process before deploying the application. It creates an empty release table, a unique index for active releases and a restrictive Data API policy. Existing reports remain private.

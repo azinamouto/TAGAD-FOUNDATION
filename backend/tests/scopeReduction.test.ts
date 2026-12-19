@@ -46,17 +46,20 @@ function dashboardDatabase() {
   setDatabaseConnected(true);
   const rows = ['a', 'b'].map(key => ({ id: key, officeId: `office-${key}`, firstName: `Synthetic-${key}`, sex: 'FEMALE', isArchived: false, barangayId: 'brgy', barangay: { name: 'Fixture' }, office: { code: key }, createdAt: new Date() }));
   const scoped = (where: any) => rows.filter(row => !where.officeId || row.officeId === where.officeId);
-  mock.method(prisma.beneficiary, 'count', async ({ where }: any) => scoped(where).filter(row => !where.sex || row.sex === where.sex).length);
+  mock.method(prisma.beneficiary, 'count', async () => assert.fail('Reuse the scoped registry groups'));
   mock.method(prisma.beneficiary, 'findMany', async ({ where }: any) => scoped(where));
   mock.method(prisma.beneficiary, 'groupBy', async ({ where, by }: any) => {
     assert.equal(where.officeId, actor.officeId);
     return by.includes('sex') ? [{ barangayId: 'brgy', sex: 'FEMALE', _count: { id: scoped(where).length } }] : [];
   });
-  mock.method(prisma.program, 'findMany', async ({ where }: any) => { assert.equal(where.officeId, actor.officeId); return [{ budgetTarget: 100 }]; });
+  mock.method(prisma.program, 'aggregate', async ({ where }: any) => {
+    assert.equal(where.officeId, actor.officeId);
+    return { _sum: { budgetTarget: 100 }, _count: 1 };
+  });
   mock.method(prisma.gADPlan, 'groupBy', async ({ where }: any) => { assert.equal(where.officeId, actor.officeId); return []; });
-  mock.method(prisma.gADAccomplishment, 'findMany', async ({ where }: any) => {
+  mock.method(prisma.gADAccomplishment, 'aggregate', async ({ where }: any) => {
     assert.deepEqual(where.OR, [{ program: { officeId: actor.officeId } }, { gadPlanItem: { gadPlan: { officeId: actor.officeId } } }]);
-    return [{ actualBudgetUsed: 25 }];
+    return { _sum: { actualBudgetUsed: 25 } };
   });
   mock.method(prisma.auditLog, 'findMany', async () => { assert.fail('Encoder must not query global audit logs'); });
   mock.method(prisma.barangay, 'findMany', async () => [{ id: 'brgy', name: 'Fixture' }]);
@@ -68,12 +71,14 @@ test('dashboard scopes every aggregate and detail query and fails closed on erro
   assert.equal(stats.summary.totalBeneficiaries, 1);
   assert.equal(stats.summary.totalFemale, 1);
   assert.equal(stats.summary.totalMale, 0);
+  assert.equal(stats.summary.totalPrograms, 1);
+  assert.equal(stats.summary.budgetUtilizationRate, 25);
   assert.deepEqual(stats.recentBeneficiaries.map(row => row.id), ['a']);
   assert.deepEqual(stats.recentAuditLogs, []);
   assert.equal(stats.byBarangay[0].total, 1);
   await assert.rejects(DashboardService.getAdminDashboardStats(2026), /Authentication/);
   await assert.rejects(DashboardService.getAdminDashboardStats(2026, { ...actor, officeId: null }), /assigned office/);
-  mock.method(prisma.beneficiary, 'count', async () => { throw new Error('Synthetic database outage'); });
+  mock.method(prisma.beneficiary, 'groupBy', async () => { throw new Error('Synthetic database outage'); });
   await assert.rejects(DashboardService.getAdminDashboardStats(2026, actor), (error: any) => error.statusCode === 503);
   await assert.rejects(DashboardService.getPublicDashboardStats(2026), (error: any) => error.statusCode === 503);
 });

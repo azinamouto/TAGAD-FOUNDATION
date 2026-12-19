@@ -164,8 +164,14 @@ try {
   assert.deepEqual(await publicReports(), []);
   console.log('PASS complete and partial approved snapshots, zeros, private additions, atomic updates and withdrawal');
 
+  const empty = (await request('/public/dashboard?year=2099')).summary;
+  assert.equal(empty.totalPrograms, 0);
+  assert.equal(empty.totalBudgetAllocated, 0);
+  assert.equal(empty.totalBudgetUsed, 0);
   const program = await request('/programs', { title: 'Synthetic program', sector: 'GAD', office: 'MPDC',
     year: 2099, budget: 500, targetMale: 12, targetFemale: 13 }, 201);
+  assert.equal((await request('/public/dashboard?year=2099')).summary.totalBudgetAllocated, 500);
+  assert.equal((await request('/public/dashboard?year=2098')).summary.totalPrograms, 0);
   const form = { year: 2099, office: 'MPDC', programId: program.id, activity: 'Synthetic activity',
     genderIssue: 'Test', gadResult: 'Test', targetGroup: 'Test', performanceIndicator: 'Test',
     timeline: '2099', responsibleOffice: 'MPDC', budget: 100 };

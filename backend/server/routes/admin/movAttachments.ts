@@ -19,6 +19,7 @@ import multer from 'multer';
 import { requireRole } from '../../middleware/authMiddleware';
 import { MOVAttachmentService } from '../../services/MOVAttachmentService';
 import { sendSuccess, sendError } from '../../lib/response';
+import { AppError } from '../../lib/errors';
 import { AuthenticatedRequest } from '../../middleware/authMiddleware';
 import { Role } from '@prisma/client';
 
@@ -27,15 +28,20 @@ const router = Router({ mergeParams: true });
 // Parse multipart uploads into memory (max 20 MB enforced at multer level too)
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 20 * 1024 * 1024 },
-});
+  limits: { fileSize: 20 * 1024 * 1024, files: 1, fields: 2, fieldSize: 1024 },
+}).single('file');
 
 // ─── STOR-1: Upload a MOV file ──────────────────────────────────────────────
 
 router.post(
   '/',
   requireRole(Role.SUPER_ADMIN, Role.ADMIN, Role.ENCODER),
-  upload.single('file'),
+  (req, res, next) => upload(req, res, error => {
+    if (error instanceof multer.MulterError) {
+      return sendError(res, new AppError('Upload one evidence file up to 20 MB.', 413, 'UPLOAD_LIMIT_EXCEEDED'));
+    }
+    next(error);
+  }),
   async (req: AuthenticatedRequest, res: Response) => {
     try {
       if (!req.user) {

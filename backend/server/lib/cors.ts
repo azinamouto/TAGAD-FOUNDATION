@@ -59,6 +59,6 @@ export function configureCors(): cors.CorsOptions {
       'Accept',
       'Origin',
     ],
-    exposedHeaders: ['X-Request-Id'],
+    exposedHeaders: ['X-Request-Id', 'Retry-After', 'RateLimit-Limit', 'RateLimit-Remaining', 'RateLimit-Reset'],
   };
 }

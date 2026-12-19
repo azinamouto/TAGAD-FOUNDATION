@@ -1,5 +1,5 @@
 import { Request, Response } from 'express';
-import { DashboardService } from '../services/DashboardService';
+import { publicDashboard } from '../lib/publicDashboardCache';
 import { BeneficiaryService } from '../services/BeneficiaryService';
 import { ProgramService } from '../services/ProgramService';
 import { GADPlanService } from '../services/GADPlanService';
@@ -35,7 +35,7 @@ export const getPublicPopulation = async (_req: Request, res: Response) => {
 export const getPublicDashboard = async (req: Request, res: Response) => {
   try {
     const year = req.query.year ? parseInt(req.query.year as string, 10) : undefined;
-    const stats = await DashboardService.getPublicDashboardStats(year);
+    const stats = await publicDashboard(year);
     return sendSuccess(res, stats);
   } catch (error: any) {
     return sendError(res, error, error.statusCode || 500);

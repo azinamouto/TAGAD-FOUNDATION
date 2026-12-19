@@ -4,6 +4,11 @@ import { sendError } from '../lib/response';
 import { AppError } from '../lib/errors';
 import { logger } from '../lib/logger';
 
+export function positiveLimit(name: string, fallback: number) {
+  const value = Number(process.env[name]);
+  return Number.isSafeInteger(value) && value > 0 ? value : fallback;
+}
+
 // Shared by legacy and admin dashboard aliases: switching URLs does not reset
 // the per-IP budget. Technical load protection, not an institutional access rule.
 export const dashboardReadRateLimiter = rateLimit({
@@ -28,10 +33,7 @@ export const beneficiaryRateLimiter = rateLimit({
  */
 export const loginRateLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minute
-  max: () => {
-    const envVal = process.env.RATE_LIMIT_LOGIN_MAX;
-    return envVal ? parseInt(envVal, 10) : 10;
-  },
+  max: () => positiveLimit('RATE_LIMIT_LOGIN_MAX', 10),
   standardHeaders: true,
   legacyHeaders: false,
   skipSuccessfulRequests: false,
@@ -58,10 +60,7 @@ export const loginRateLimiter = rateLimit({
  */
 export const feedbackRateLimiter = rateLimit({
   windowMs: 60 * 60 * 1000, // 1 hour
-  max: () => {
-    const envVal = process.env.RATE_LIMIT_FEEDBACK_MAX;
-    return envVal ? parseInt(envVal, 10) : 5;
-  },
+  max: () => positiveLimit('RATE_LIMIT_FEEDBACK_MAX', 5),
   standardHeaders: true,
   legacyHeaders: false,
   handler: (req: Request, res: Response) => {

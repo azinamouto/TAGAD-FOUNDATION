@@ -7,6 +7,9 @@ import helmet from 'helmet';
 import { validateJwtConfig } from './server/lib/jwt';
 import { TokenRevocationService } from './server/services/TokenRevocationService';
 import { requestLogger } from './server/middleware/requestLogger';
+import { bodyParsers, installTrafficLimits } from './server/middleware/traffic';
+import { clearPublicDashboard } from './server/lib/publicDashboardCache';
+import { AppError } from './server/lib/errors';
 import { logger } from './server/lib/logger';
 import { sendError } from './server/lib/response';
 import { configureCors } from './server/lib/cors';
@@ -79,8 +82,10 @@ export async function createApp() {
   // BE-6: Structured Request Tracing & Logging Middleware
   app.use(requestLogger);
 
-  app.use(express.json({ limit: '50mb' }));
-  app.use(express.urlencoded({ extended: true, limit: '50mb' }));
+  app.use('/api', (_req, res, next) => {
+    res.set('Cache-Control', 'private, no-store');
+    next();
+  });
 
   // Readiness is distinct from liveness: never route authenticated traffic
   // before database connectivity and durable revocation state are available.
@@ -99,10 +104,8 @@ export async function createApp() {
     });
   });
 
-  app.use('/api', (_req, res, next) => {
-    res.set('Cache-Control', 'private, no-store');
-    next();
-  });
+  installTrafficLimits(app);
+  app.use(['/api/auth', '/api/public'], bodyParsers('128kb'));
 
   app.use('/api/auth', (_req, res, next) => {
     if (!isDatabaseConnected()) {
@@ -115,9 +118,20 @@ export async function createApp() {
   // Canonical Target API Boundaries
   app.use('/api/auth', authRoutes);
   app.use('/api/public', publicRoutes);
+
+  app.use('/api', (req, res, next) => {
+    if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
+      res.once('finish', () => {
+        if (res.statusCode < 300) clearPublicDashboard();
+      });
+    }
+    next();
+  });
+  // Admin routes authenticate before accepting large import bodies.
   app.use('/api/admin', adminRoutes);
 
   // Transitional Compatibility Layer (Delegates directly to hardened services)
+  app.use('/api', bodyParsers('2mb'));
   app.use('/api/users', userRoutes);
   app.use('/api/beneficiaries', beneficiaryRoutes);
   app.use('/api/programs', programRoutes);
@@ -129,6 +143,12 @@ export async function createApp() {
 
   // Centralized Error Handling Middleware for API routes (BE-6)
   app.use('/api', (err: any, req: Request, res: Response, next: NextFunction) => {
+    if (err.type === 'entity.too.large' || err.type === 'parameters.too.many') {
+      return sendError(res, new AppError('Request body too large.', 413, 'PAYLOAD_TOO_LARGE'));
+    }
+    if (err.type === 'entity.parse.failed') {
+      return sendError(res, new AppError('Malformed request body.', 400, 'INVALID_BODY'));
+    }
     logger.error('API_UNHANDLED_ERROR', err, {
       requestId: req.id,
       method: req.method,

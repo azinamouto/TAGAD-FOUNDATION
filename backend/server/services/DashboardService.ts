@@ -1,9 +1,34 @@
 import { currentDirectory } from '../lib/talibonRoster';
 import { publicAccomplishment, publicProgram } from '../lib/publicGad';
 import prisma, { isDatabaseConnected } from '../lib/prisma';
-import { Sex, Role, GADPlanStatus } from '@prisma/client';
+import { Sex, Role, type Prisma } from '@prisma/client';
 import { AppError } from '../lib/errors';
 import { requireReadScope } from '../lib/readScope';
+
+async function budgetSummary(programs: Prisma.ProgramWhereInput, accomplishments: Prisma.GADAccomplishmentWhereInput) {
+  const [planned, actual] = await Promise.all([
+    prisma.program.aggregate({ where: programs, _count: true, _sum: { budgetTarget: true } }),
+    prisma.gADAccomplishment.aggregate({ where: accomplishments, _sum: { actualBudgetUsed: true } }),
+  ]);
+  const totalBudgetAllocated = Number(planned._sum.budgetTarget ?? 0);
+  const totalBudgetUsed = Number(actual._sum.actualBudgetUsed ?? 0);
+  const rate = totalBudgetAllocated > 0 ? (totalBudgetUsed / totalBudgetAllocated) * 100 : 0;
+  return {
+    totalPrograms: planned._count, totalBudgetAllocated, totalBudgetUsed,
+    budgetUtilizationRate: Math.round(rate * 100) / 100,
+  };
+}
+
+// Reuse all registry groups before directory filtering, including historical IDs.
+function registryTotals(groups: { sex: Sex; _count: { id: number } }[]) {
+  let totalMale = 0;
+  let totalFemale = 0;
+  for (const group of groups) {
+    if (group.sex === Sex.MALE) totalMale += group._count.id;
+    else totalFemale += group._count.id;
+  }
+  return { totalBeneficiaries: totalMale + totalFemale, totalMale, totalFemale };
+}
 
 export class DashboardService {
   /** Registry records across all years. Never blend these with source-series totals. */
@@ -44,20 +69,12 @@ export class DashboardService {
 
     try {
       const [
-        totalBeneficiaries,
-        totalMale,
-        totalFemale,
-        programs,
-        accomplishments,
+        budget,
         bySectorData,
         byBarangayData,
         barangays,
       ] = await Promise.all([
-        prisma.beneficiary.count({ where: { isArchived: false } }),
-        prisma.beneficiary.count({ where: { sex: Sex.MALE, isArchived: false } }),
-        prisma.beneficiary.count({ where: { sex: Sex.FEMALE, isArchived: false } }),
-        prisma.program.findMany({ where: { ...publicProgram, fiscalYear: currentYear }, select: { budgetTarget: true } }),
-        prisma.gADAccomplishment.findMany({ where: { ...publicAccomplishment, fiscalYear: currentYear }, select: { actualBudgetUsed: true } }),
+        budgetSummary({ ...publicProgram, fiscalYear: currentYear }, { ...publicAccomplishment, fiscalYear: currentYear }),
         prisma.beneficiary.groupBy({
           by: ['sector'],
           where: { isArchived: false },
@@ -71,9 +88,7 @@ export class DashboardService {
         prisma.barangay.findMany({ select: { id: true, name: true, code: true } }),
       ]);
 
-      const totalBudgetAllocated = programs.reduce((acc, curr) => acc + Number(curr.budgetTarget), 0);
-      const totalBudgetUsed = accomplishments.reduce((acc, curr) => acc + Number(curr.actualBudgetUsed), 0);
-      const utilizationRate = totalBudgetAllocated > 0 ? (totalBudgetUsed / totalBudgetAllocated) * 100 : 0;
+      const totals = registryTotals(byBarangayData);
 
       const brgyMap = new Map(barangays.map((b) => [b.id, b.name]));
       const byBarangayMap: Record<string, { barangay: string; male: number; female: number; total: number }> = {};
@@ -101,14 +116,9 @@ export class DashboardService {
 
       return {
         summary: {
-          totalBeneficiaries,
-          totalMale,
-          totalFemale,
-          femalePercentage: totalBeneficiaries > 0 ? (totalFemale / totalBeneficiaries) * 100 : 0,
-          totalPrograms: programs.length,
-          totalBudgetAllocated,
-          totalBudgetUsed,
-          budgetUtilizationRate: Math.round(utilizationRate * 100) / 100,
+          ...totals,
+          femalePercentage: totals.totalBeneficiaries > 0 ? (totals.totalFemale / totals.totalBeneficiaries) * 100 : 0,
+          ...budget,
           fiscalYear: currentYear,
         },
         bySector: bySectorData.map((s) => ({ sector: s.sector, count: s._count.id })),
@@ -149,11 +159,7 @@ export class DashboardService {
 
     try {
       const [
-        totalBeneficiaries,
-        totalMale,
-        totalFemale,
-        programs,
-        accomplishments,
+        budget,
         gadPlansByStatusData,
         recentBeneficiaries,
         recentAuditLogs,
@@ -161,11 +167,7 @@ export class DashboardService {
         byBarangayData,
         barangays,
       ] = await Promise.all([
-        prisma.beneficiary.count({ where: beneficiaryWhere }),
-        prisma.beneficiary.count({ where: { ...beneficiaryWhere, sex: Sex.MALE } }),
-        prisma.beneficiary.count({ where: { ...beneficiaryWhere, sex: Sex.FEMALE } }),
-        prisma.program.findMany({ where: programWhere }),
-        prisma.gADAccomplishment.findMany({ where: accomplishmentWhere }),
+        budgetSummary(programWhere, accomplishmentWhere),
         prisma.gADPlan.groupBy({
           by: ['status'],
           where: planWhere,
@@ -194,10 +196,6 @@ export class DashboardService {
         }),
         prisma.barangay.findMany({ where: barangayId ? { id: barangayId } : {}, select: { id: true, name: true, code: true } }),
       ]);
-
-      const totalBudgetAllocated = programs.reduce((acc, curr) => acc + Number(curr.budgetTarget), 0);
-      const totalBudgetUsed = accomplishments.reduce((acc, curr) => acc + Number(curr.actualBudgetUsed), 0);
-      const utilizationRate = totalBudgetAllocated > 0 ? (totalBudgetUsed / totalBudgetAllocated) * 100 : 0;
 
       const gadPlansByStatus: Record<string, number> = {
         DRAFT: 0,
@@ -235,13 +233,8 @@ export class DashboardService {
 
       return {
         summary: {
-          totalBeneficiaries,
-          totalMale,
-          totalFemale,
-          totalPrograms: programs.length,
-          totalBudgetAllocated,
-          totalBudgetUsed,
-          budgetUtilizationRate: Math.round(utilizationRate * 100) / 100,
+          ...registryTotals(byBarangayData),
+          ...budget,
           fiscalYear: currentYear,
         },
         gadPlansByStatus,
