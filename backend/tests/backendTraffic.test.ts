@@ -81,6 +81,11 @@ test('authenticated bulk imports retain large bodies and evidence uploads limit 
     const upload = await fetch(base + '/admin/accomplishments/test/mov', { method: 'POST', headers, body });
     assert.equal(upload.status, 413);
     assert.equal((await upload.json()).error.code, 'UPLOAD_LIMIT_EXCEEDED');
+    const wrongField = new FormData();
+    wrongField.append('unexpected', new Blob(['fixture']), 'fixture.pdf');
+    const invalid = await fetch(base + '/admin/accomplishments/test/mov', { method: 'POST', headers, body: wrongField });
+    assert.equal(invalid.status, 400);
+    assert.equal((await invalid.json()).error.code, 'LIMIT_UNEXPECTED_FILE');
   });
 });
 

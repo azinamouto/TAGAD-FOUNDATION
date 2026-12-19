@@ -4,6 +4,7 @@ import 'dotenv/config';
 import express, { Request, Response, NextFunction } from "express";
 import cors from 'cors';
 import helmet from 'helmet';
+import multer from 'multer';
 import { validateJwtConfig } from './server/lib/jwt';
 import { TokenRevocationService } from './server/services/TokenRevocationService';
 import { requestLogger } from './server/middleware/requestLogger';
@@ -143,6 +144,12 @@ export async function createApp() {
 
   // Centralized Error Handling Middleware for API routes (BE-6)
   app.use('/api', (err: any, req: Request, res: Response, next: NextFunction) => {
+    if (err instanceof multer.MulterError) {
+      if (['LIMIT_FILE_SIZE', 'LIMIT_FILE_COUNT', 'LIMIT_FIELD_VALUE', 'LIMIT_FIELD_COUNT'].includes(err.code)) {
+        return sendError(res, new AppError('Upload limit exceeded.', 413, 'UPLOAD_LIMIT_EXCEEDED'));
+      }
+      return sendError(res, new AppError('Invalid upload field.', 400, err.code));
+    }
     if (err.type === 'entity.too.large' || err.type === 'parameters.too.many') {
       return sendError(res, new AppError('Request body too large.', 413, 'PAYLOAD_TOO_LARGE'));
     }
