@@ -27,7 +27,7 @@ const router = Router({ mergeParams: true });
 // Parse multipart uploads into memory (max 20 MB enforced at multer level too)
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 20 * 1024 * 1024 },
+  limits: { fileSize: 20 * 1024 * 1024, files: 1, fields: 2, fieldSize: 1024 },
 });
 
 // ─── STOR-1: Upload a MOV file ──────────────────────────────────────────────

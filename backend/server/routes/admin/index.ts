@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { requireAuth } from '../../middleware/authMiddleware';
+import { bodyParsers, bulkPaths } from '../../middleware/traffic';
 import { dashboardReadRateLimiter, beneficiaryRateLimiter } from '../../middleware/rateLimiter';
 import { getDashboardStats, registryByBarangay } from '../../controllers/admin/dashboardController';
 
@@ -24,6 +25,8 @@ router.use('/beneficiaries', beneficiaryRateLimiter);
 
 // All /api/admin/* endpoints strictly require authentication
 router.use(requireAuth);
+router.use(bulkPaths, bodyParsers('50mb'));
+router.use(bodyParsers('2mb'));
 
 // Admin dashboard
 router.get('/dashboard', getDashboardStats);
