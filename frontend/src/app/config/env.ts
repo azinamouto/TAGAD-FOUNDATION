@@ -9,8 +9,8 @@ export const env = {
   supabaseAnonKey: import.meta.env.VITE_SUPABASE_ANON_KEY || 'placeholder-anon-key',
   
   // App metadata
-  appName: 'TAGAD',
-  appFullName: 'Talibon Analytics for Gender and Development',
+  appName: 'GAD-SDD',
+  appFullName: 'GAD-SDD',
   municipality: 'Municipality of Talibon, Bohol',
   province: 'Bohol, Philippines',
   version: '1.0.0-sprint1',

@@ -43,10 +43,10 @@ export const LoginPage: React.FC = () => {
   return (
     <main className="personnel-login">
       <div className="personnel-login-shell">
-        <aside className="personnel-login-story" aria-label="About TAGAD">
-          <Link to="/" className="personnel-login-brand" aria-label="TAGAD public portal">
+        <aside className="personnel-login-story" aria-label="About GAD-SDD">
+          <Link to="/" className="personnel-login-brand" aria-label="GAD-SDD public portal">
             <span className="personnel-login-brand-icon"><Landmark size={24} strokeWidth={1.5} aria-hidden="true" /></span>
-            <span><strong>TAGAD</strong><small>Municipality of Talibon</small></span>
+            <span><strong>GAD-SDD</strong><small>Municipality of Talibon</small></span>
           </Link>
 
           <div className="personnel-login-story-copy">
@@ -129,7 +129,7 @@ export const LoginPage: React.FC = () => {
           </div>
         </section>
       </div>
-      <p className="personnel-login-footer">Talibon Analytics for Gender and Development</p>
+      <p className="personnel-login-footer">GAD-SDD</p>
     </main>
   );
 };

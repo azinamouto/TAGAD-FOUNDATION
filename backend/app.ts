@@ -99,7 +99,7 @@ export async function createApp() {
   app.get("/api/health", (req, res) => {
     res.json({
       status: "ok",
-      system: "TAGAD - Talibon Analytics for Gender and Development",
+      system: "GAD-SDD",
       version: "2.0.0",
       timestamp: new Date().toISOString(),
     });

@@ -14,7 +14,7 @@ export const NotFoundPage: React.FC = () => {
           <h1 className="text-4xl font-bold tracking-tight text-white font-mono">404</h1>
           <h2 className="text-xl font-semibold text-foreground">Page Not Found</h2>
           <p className="text-sm text-muted-foreground leading-relaxed">
-            The requested page does not exist in the TAGAD Municipal Portal or may have been relocated.
+            The requested page does not exist in the GAD-SDD Municipal Portal or may have been relocated.
           </p>
         </div>
 

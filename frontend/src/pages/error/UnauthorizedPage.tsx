@@ -14,7 +14,7 @@ export const UnauthorizedPage: React.FC = () => {
           <h1 className="text-4xl font-bold tracking-tight text-white font-mono">403</h1>
           <h2 className="text-xl font-semibold text-foreground">Access Forbidden</h2>
           <p className="text-sm text-muted-foreground leading-relaxed">
-            Your current TAGAD account role does not have the required administrative clearance to access this module.
+            Your current GAD-SDD account role does not have the required administrative clearance to access this module.
           </p>
         </div>
 

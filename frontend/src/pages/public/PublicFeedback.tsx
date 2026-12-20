@@ -1,96 +1,275 @@
-import { useState, type FormEvent } from 'react';
-import { CheckCircle2, Clock, Mail, MapPin, Phone, Send } from 'lucide-react';
+import React, { useState } from 'react';
 import { publicApi } from '../../api/publicApi';
-import { PublicPage } from './PublicPage';
+import { PublicPageHeader } from './PublicPortalUI';
 
-const prompts = {
-  'Program Inquiry': 'Which program are you interested in? What would you like to know?',
-  'Barangay Suggestion': 'What would help your barangay? Tell us about your idea.',
-  'Gender Issue Report': 'Describe your concern without including anyone’s private details.',
-  'Transparency Question': 'Which plan, budget or report would you like to ask about?',
-  'General Feedback': 'What worked well? What could we improve?',
-};
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export function PublicFeedback() {
+export const PublicFeedback: React.FC = () => {
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [subject, setSubject] = useState('');
+  const [message, setMessage] = useState('');
+
+  const [emailTouched, setEmailTouched] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [success, setSuccess] = useState('');
-  const [error, setError] = useState('');
-  const [length, setLength] = useState(0);
-  const [topic, setTopic] = useState<keyof typeof prompts>('Program Inquiry');
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const values = new FormData(form);
-    const field = (key: string) => String(values.get(key) ?? '').trim();
-    if (!field('name')) return setError('Enter your full name.');
-    if (field('message').length < 10) return setError('Please enter at least 10 characters in your message.');
+  const isEmailInvalid =
+    emailTouched && email.trim().length > 0 && !EMAIL_PATTERN.test(email.trim());
 
-    setLoading(true);
-    setError('');
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setEmailTouched(true);
+
+    if (!name.trim() || !email.trim() || !subject || !message.trim()) {
+      setErrorMessage('Please complete all required fields.');
+      return;
+    }
+
+    if (!EMAIL_PATTERN.test(email.trim())) {
+      setErrorMessage('Enter a complete email address, such as name@example.com.');
+      return;
+    }
+
     try {
-      const response = await publicApi.submitFeedback({
-        name: field('name'), email: field('email'), subject: field('subject'), message: field('message'),
+      setLoading(true);
+      setErrorMessage(null);
+      setSuccessMessage(null);
+
+      const res = await publicApi.submitFeedback({
+        name: name.trim(),
+        email: email.trim(),
+        subject,
+        message: message.trim(),
       });
-      setSuccess(response.message || 'Your feedback has been submitted successfully.');
-      form.reset();
-      setTopic('Program Inquiry');
-      setLength(0);
+
+      setSuccessMessage(res.message || 'Your feedback has been submitted successfully.');
+      setName('');
+      setEmail('');
+      setSubject('');
+      setMessage('');
+      setEmailTouched(false);
     } catch (err: any) {
-      setError(err?.response?.data?.error?.message || 'We couldn’t submit your feedback. Please try again.');
+      console.error('Feedback submission error:', err);
+      setErrorMessage(
+        err?.response?.data?.error?.message || 'Failed to submit feedback. Please try again.'
+      );
     } finally {
       setLoading(false);
     }
-  }
+  };
 
-  return <PublicPage title={<>Share your <mark>feedback</mark></>}
-    intro="Have a question or an idea for your barangay? Send it to Talibon’s GAD team.">
-    <div className="public-feedback">
-      <div className="overview-card">
-        <h2>Send a message</h2>
-        <form onSubmit={handleSubmit} onChange={() => { setError(''); setSuccess(''); }}>
-          <fieldset disabled={loading}>
-            <div className="public-contact-fields">
-              <label>Full name<input id="feedback-name" name="name" autoComplete="name" required maxLength={255} placeholder="Your full name" /></label>
-              <label>Email address<input id="feedback-email" name="email" type="email" autoComplete="email" required maxLength={255} placeholder="you@example.com" /></label>
+  return (
+    <div className="gad-pub-container">
+      <PublicPageHeader
+        kicker="05 / CONTACT AND FEEDBACK"
+        title="Feedback"
+        description="Ask about Talibon’s GAD initiatives or tell the municipality what could be improved."
+      />
+
+      <div className="gad-pub-feedback-layout">
+        {/* GFPS Focal Desk card */}
+        <aside className="gad-pub-focal-card" aria-labelledby="gfps-focal-heading">
+          <div
+            className="gad-pub-icon-box-36 gad-pub-icon-box-36-white"
+            aria-hidden="true"
+          >
+            <img src="/portal/sector-users.svg" alt="" width={18} height={18} />
+          </div>
+
+          <div className="gad-pub-heading-group">
+            <h2 id="gfps-focal-heading" className="gad-pub-h2">
+              GFPS Focal Desk
+            </h2>
+            <p className="gad-pub-sub">Gender and Development Focal Point System</p>
+          </div>
+
+          <div className="gad-pub-focal-divider" />
+
+          <div className="gad-pub-contact-item">
+            <img
+              src="/portal/contact-phone.svg"
+              alt=""
+              width={20}
+              height={20}
+              aria-hidden="true"
+            />
+            <div>
+              <p className="gad-pub-contact-label">Phone</p>
+              <p className="gad-pub-contact-val">(038) 515-9000</p>
             </div>
-            <label>Topic
-              <select id="feedback-category" name="subject" value={topic}
-                onChange={event => setTopic(event.target.value as keyof typeof prompts)}>
-                <option value="Program Inquiry">Program inquiry and eligibility</option>
-                <option value="Barangay Suggestion">Barangay project suggestion</option>
-                <option value="Gender Issue Report">Community gender issue</option>
-                <option value="Transparency Question">Budget and transparency</option>
-                <option value="General Feedback">General feedback</option>
-              </select>
-            </label>
-            <label>Message
-              <textarea id="feedback-message" name="message" required rows={5} maxLength={10000}
-                placeholder={prompts[topic]} aria-describedby="message-hint"
-                onChange={e => setLength(e.target.value.length)} />
-            </label>
-            <div id="message-hint">At least 10 characters <span>{length.toLocaleString()} / 10,000</span></div>
-            {error && <p role="alert">{error}</p>}
-            {success && <p role="status"><CheckCircle2 size={18} aria-hidden />{success}</p>}
-            <button type="submit" className="overview-button public-primary">
-              <Send size={16} aria-hidden />{loading ? 'Submitting…' : 'Submit message'}
-            </button>
-          </fieldset>
-        </form>
+          </div>
+
+          <div className="gad-pub-contact-item">
+            <img
+              src="/portal/contact-clock.svg"
+              alt=""
+              width={20}
+              height={20}
+              aria-hidden="true"
+            />
+            <div>
+              <p className="gad-pub-contact-label">Office hours</p>
+              <p className="gad-pub-contact-val">Mon–Fri, 8 AM–5 PM</p>
+            </div>
+          </div>
+
+          <div className="gad-pub-contact-item">
+            <img
+              src="/portal/contact-mail.svg"
+              alt=""
+              width={20}
+              height={20}
+              aria-hidden="true"
+            />
+            <div>
+              <p className="gad-pub-contact-label">Email</p>
+              <p className="gad-pub-contact-val">gad.talibon@gmail.com</p>
+            </div>
+          </div>
+        </aside>
+
+        {/* Send feedback form card */}
+        <section
+          className="gad-pub-feedback-form-card"
+          aria-labelledby="send-feedback-heading"
+        >
+          <div className="gad-pub-heading-group">
+            <h2 id="send-feedback-heading" className="gad-pub-h2">
+              Send feedback
+            </h2>
+            <p className="gad-pub-sub">All fields are required.</p>
+          </div>
+
+          {successMessage && (
+            <div role="status" className="gad-pub-alert-success">
+              {successMessage}
+            </div>
+          )}
+
+          {errorMessage && (
+            <div role="alert" className="gad-pub-alert-error">
+              {errorMessage}
+            </div>
+          )}
+
+          <form
+            onSubmit={handleSubmit}
+            noValidate
+            style={{ display: 'flex', flexDirection: 'column', gap: 16, width: '100%' }}
+          >
+            <div className="gad-pub-form-grid-2">
+              <div className="gad-pub-field">
+                <label htmlFor="feedback-name" className="gad-pub-label">
+                  Name
+                </label>
+                <input
+                  id="feedback-name"
+                  type="text"
+                  required
+                  placeholder="Enter your name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  className="gad-pub-input"
+                />
+              </div>
+
+              <div className="gad-pub-field">
+                <label htmlFor="feedback-email" className="gad-pub-label">
+                  Email
+                </label>
+                <input
+                  id="feedback-email"
+                  type="email"
+                  required
+                  placeholder="Enter your email address"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  onBlur={() => setEmailTouched(true)}
+                  aria-invalid={isEmailInvalid || undefined}
+                  aria-describedby={isEmailInvalid ? 'feedback-email-error' : undefined}
+                  className={`gad-pub-input ${isEmailInvalid ? 'gad-pub-input-invalid' : ''}`}
+                />
+                {isEmailInvalid && (
+                  <p id="feedback-email-error" className="gad-pub-field-error">
+                    Enter a complete email address, such as name@example.com.
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div className="gad-pub-field">
+              <label htmlFor="feedback-category" className="gad-pub-label">
+                Topic
+              </label>
+              <div className="gad-pub-select-wrap">
+                <select
+                  id="feedback-category"
+                  required
+                  value={subject}
+                  onChange={(e) => setSubject(e.target.value)}
+                  className={`gad-pub-select ${!subject ? 'gad-pub-select-placeholder' : ''}`}
+                >
+                  <option value="" disabled>
+                    Select a topic
+                  </option>
+                  <option value="Program Inquiry">
+                    Program Inquiry &amp; Beneficiary Qualifications
+                  </option>
+                  <option value="Barangay Suggestion">
+                    Barangay GAD Project Suggestion
+                  </option>
+                  <option value="Gender Issue Report">
+                    Report Community Gender Issue
+                  </option>
+                  <option value="Transparency Question">
+                    Budget &amp; Transparency Question
+                  </option>
+                  <option value="General Feedback">General Feedback</option>
+                </select>
+                <img
+                  src="/portal/chevron.svg"
+                  alt=""
+                  width={16}
+                  height={16}
+                  aria-hidden="true"
+                  className="gad-pub-select-chevron"
+                />
+              </div>
+            </div>
+
+            <div className="gad-pub-field">
+              <label htmlFor="feedback-message" className="gad-pub-label">
+                Message
+              </label>
+              <textarea
+                id="feedback-message"
+                required
+                rows={4}
+                placeholder="Write your feedback here"
+                value={message}
+                onChange={(e) => setMessage(e.target.value)}
+                className="gad-pub-textarea"
+              />
+            </div>
+
+            <p style={{ fontSize: 13, lineHeight: '18px', color: '#5f5875' }}>
+              Please do not include sensitive personal information.
+            </p>
+
+            <div>
+              <button
+                type="submit"
+                disabled={loading}
+                className="gad-pub-btn-primary"
+              >
+                {loading ? 'Submitting...' : 'Submit'}
+              </button>
+            </div>
+          </form>
+        </section>
       </div>
-      <aside className="overview-card">
-        <h2>Other ways to reach us</h2>
-        <ul>
-          <li><span className="overview-icon"><MapPin size={17} aria-hidden /></span>
-            <div><h3>Municipal Hall of Talibon</h3>Executive Building, Poblacion, Talibon, Bohol 6325</div></li>
-          <li><span className="overview-icon"><Mail size={17} aria-hidden /></span>
-            <div><h3>Email</h3><a href="mailto:gad.talibon@gmail.com">gad.talibon@gmail.com</a></div></li>
-          <li><span className="overview-icon"><Phone size={17} aria-hidden /></span>
-            <div><h3>Telephone</h3><a href="tel:+63385159000">(038) 515-9000</a></div></li>
-          <li><span className="overview-icon"><Clock size={17} aria-hidden /></span>
-            <div><h3>Office hours</h3>Monday – Friday, 8 AM – 5 PM</div></li>
-        </ul>
-      </aside>
     </div>
-  </PublicPage>;
-}
+  );
+};

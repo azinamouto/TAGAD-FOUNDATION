@@ -1,11 +1,9 @@
-import { useLayoutEffect, useRef, useState } from 'react';
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
-import { LockKeyhole, Menu, X } from 'lucide-react';
+import React from 'react';
+import { Link, NavLink, Outlet } from 'react-router-dom';
 import { Logo } from '../common/Logo';
-import { CommunityUnityIllustration } from '../common/CommunityUnityIllustration';
-import '../../pages/public/overview.css';
+import '../../pages/public/public-portal.css';
 
-const navLinks = [
+const NAV_LINKS = [
   { label: 'Overview', to: '/' },
   { label: 'Demographics', to: '/demographics' },
   { label: 'Programs', to: '/public-programs' },
@@ -14,59 +12,63 @@ const navLinks = [
   { label: 'Feedback', to: '/feedback' },
 ];
 
-export function PublicLayout() {
-  const [open, setOpen] = useState(false);
-  const toggle = useRef<HTMLButtonElement>(null);
-  const { pathname } = useLocation();
+export const PublicLayout: React.FC = () => {
+  return (
+    <div className="gad-public-shell">
+      <header className="gad-pub-header">
+        <div className="gad-pub-header-inner">
+          <Link to="/" aria-label="GAD-SDD Municipality of Talibon home">
+            <Logo />
+          </Link>
 
-  useLayoutEffect(() => {
-    window.scrollTo(0, 0);
-    setOpen(false);
-  }, [pathname]);
-
-  return <div className="public-shell">
-    <header className="public-header" onKeyDown={event => {
-      if (open && event.key === 'Escape') {
-        setOpen(false);
-        toggle.current?.focus();
-      }
-    }}>
-      <div className="overview-container">
-        <Link to="/" onClick={() => setOpen(false)}><Logo size="sm" /></Link>
-        <button type="button" ref={toggle} aria-label="Toggle menu" aria-expanded={open}
-          aria-controls="public-navigation" onClick={() => setOpen(!open)}>
-          {open ? <X size={21} /> : <Menu size={21} />}
-        </button>
-        <nav id="public-navigation" aria-label="Main" className={open ? 'is-open' : undefined}>
-          {navLinks.map(link => <NavLink key={link.to} to={link.to} onClick={() => setOpen(false)}>
-            {link.label}
-          </NavLink>)}
-        </nav>
-      </div>
-    </header>
-    <main><Outlet /></main>
-    <footer className="public-footer">
-      <div className="overview-container">
-        <div className="public-footer-info">
-          <CommunityUnityIllustration className="public-footer-art" />
-          <div>
-            <strong>Municipality of Talibon, Bohol</strong>
-            <p>Talibon Analytics for Gender and Development (TAGAD) shares the municipality’s GAD plans, spending and results under Republic Act No. 9710.</p>
-          </div>
-          <div>
-            <strong>Talibon Municipal Hall</strong>
-            <p>Poblacion, Talibon, Bohol 6325</p>
-            <a href="mailto:gad.talibon@gmail.com">gad.talibon@gmail.com</a>
-          </div>
-        </div>
-        <div className="public-footer-bottom">
-          <span>© {new Date().getFullYear()} Municipal Government of Talibon</span>
-          <nav aria-label="Footer">
-            {navLinks.slice(1).map(link => <Link key={link.to} to={link.to}>{link.label}</Link>)}
+          <nav className="gad-pub-nav" aria-label="Public transparency portal">
+            {NAV_LINKS.map((link) => (
+              <NavLink
+                key={link.to}
+                to={link.to}
+                end={link.to === '/'}
+                className="gad-pub-nav-link"
+              >
+                {link.label}
+              </NavLink>
+            ))}
           </nav>
-          <Link className="personnel-link" to="/login"><LockKeyhole size={14} aria-hidden />Personnel portal</Link>
+
+          <Link to="/login" className="gad-pub-personnel-btn">
+            <span>Personnel portal</span>
+            <img
+              src="/portal/open-portal.svg"
+              alt=""
+              width={15}
+              height={15}
+              aria-hidden="true"
+            />
+          </Link>
         </div>
-      </div>
-    </footer>
-  </div>;
-}
+      </header>
+
+      <main className="gad-pub-main-wrap">
+        <Outlet />
+      </main>
+
+      <footer className="gad-pub-footer">
+        <div className="gad-pub-footer-inner">
+          <div className="gad-pub-footer-top">
+            <div className="gad-pub-footer-brand">
+              <p className="gad-pub-footer-title">GAD-SDD</p>
+              <p className="gad-pub-footer-sub">Municipality of Talibon, Bohol</p>
+            </div>
+            <div className="gad-pub-footer-contact">
+              <p className="gad-pub-footer-address">
+                Municipal Hall, Poblacion, Talibon, Bohol 6325
+              </p>
+              <p className="gad-pub-footer-email">gad.talibon@gmail.com</p>
+            </div>
+          </div>
+          <div className="gad-pub-footer-divider" role="separator" />
+          <p className="gad-pub-footer-legal">{`PUBLIC TRANSPARENCY  /  RA 9710`}</p>
+        </div>
+      </footer>
+    </div>
+  );
+};

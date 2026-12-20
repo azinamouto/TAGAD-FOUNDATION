@@ -1,71 +1,450 @@
-import { useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
-import { ClipboardList, RefreshCw, UsersRound } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { ArrowUpDown } from 'lucide-react';
+import {
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  Tooltip,
+} from 'recharts';
 import { publicApi } from '../../api/publicApi';
-import type { PublicBarangay } from '../../types/public.types';
-import { DemographicComparison } from './DemographicComparison';
-import { PublicPopulation } from './PublicPopulation';
-import { Notice, PublicPage, RequestStatus, usePublicData, YearSelect } from './PublicPage';
+import { PublicDemographicsData, PublicBarangay } from '../../types/public.types';
+import {
+  MetricSummaryCard,
+  PortalErrorState,
+  PortalFieldSearch,
+  PortalFieldSelect,
+  PortalLoadingState,
+  PublicPageHeader,
+} from './PublicPortalUI';
 
-export function PublicDemographics() {
-  const [params] = useSearchParams();
-  const registry = params.get('view') === 'programs';
-  return <PublicPage title={<mark>Demographics</mark>} intro={registry
-    ? 'See how many people registered for GAD programs each year. These figures are separate from population counts.'
-    : 'How many people live in your barangay? Explore the latest published counts or choose an earlier report.'}
-    actions={<nav aria-label="Demographic views" className="overview-actions">
-      {([['Population', '/demographics', UsersRound], ['GAD participants', '/demographics?view=programs', ClipboardList]] as const)
-        .map(([label, path, Icon], i) => <Link key={path} to={path} aria-current={Number(registry) === i ? 'page' : undefined}
-          className={'overview-button ' + (Number(registry) === i ? 'overview-button-white' : 'overview-button-outline')}>
-          <Icon aria-hidden size={17} />{label}
-        </Link>)}
-    </nav>}>
-    {registry ? <ProgramRegistry /> : <PublicPopulation />}
-  </PublicPage>;
-}
+const CANONICAL_SECTORS = [
+  { key: 'pwd', label: 'PWD', icon: '/portal/sector-access.svg', match: /pwd|disab/i },
+  { key: '4ps', label: '4Ps', icon: '/portal/sector-heart.svg', match: /4ps|pantawid/i },
+  { key: 'solo', label: 'Solo Parents', icon: '/portal/sector-users.svg', match: /solo\s*parent/i },
+  { key: 'senior', label: 'Senior Citizens', icon: '/portal/sector-clock.svg', match: /senior/i },
+  { key: 'youth', label: 'Youth', icon: '/portal/sector-sun.svg', match: /youth/i },
+  { key: 'ip', label: 'IP', icon: '/portal/sector-leaf.svg', match: /^ip$|indigenous/i },
+] as const;
 
-const loadParticipants = (year: number, barangayId: string) =>
-  publicApi.getDemographics({ year, barangayId: barangayId || undefined });
+export const PublicDemographics: React.FC = () => {
+  const currentYear = new Date().getFullYear();
+  const [selectedYear, setSelectedYear] = useState<number>(currentYear);
+  const [selectedBarangayId, setSelectedBarangayId] = useState<string>('');
+  const [searchTerm, setSearchTerm] = useState<string>('');
+  const [sortField, setSortField] = useState<'total' | 'female' | 'male' | 'barangay'>('total');
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
 
-function ProgramRegistry() {
-  const [year, setYear] = useState(new Date().getFullYear());
-  const [id, setId] = useState('');
+  const [data, setData] = useState<PublicDemographicsData | null>(null);
   const [barangays, setBarangays] = useState<PublicBarangay[]>([]);
-  const { data, failed, retry } = usePublicData(loadParticipants, year, id);
-  useEffect(() => {
-    publicApi.getBarangays().then(setBarangays).catch(() => setBarangays([]));
-  }, []);
-  const totals = data?.totals;
-  const selected = barangays.find(b => b.id === id);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
 
-  return <>
-    <div className="overview-card public-filters">
-      <h2>GAD participants</h2>
-      <YearSelect id="demographics-year" label="Year registered" year={year} onChange={setYear} />
-      <label>Barangay
-        <select id="demographics-barangay" value={id} onChange={e => setId(e.target.value)}>
-          <option value="">All barangays</option>
-          {barangays.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
-        </select>
-      </label>
-      <button className="overview-button overview-button-secondary" onClick={retry} disabled={!data && !failed}>
-        <RefreshCw size={16} aria-hidden />Refresh
-      </button>
+  useEffect(() => {
+    const fetchBarangays = async () => {
+      try {
+        const brgyList = await publicApi.getBarangays();
+        setBarangays(Array.isArray(brgyList) ? brgyList : []);
+      } catch (err) {
+        console.error('Failed to load barangays list:', err);
+        setBarangays([]);
+      }
+    };
+    fetchBarangays();
+  }, []);
+
+  const loadDemographics = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const res = await publicApi.getDemographics({
+        year: selectedYear,
+        barangayId: selectedBarangayId || undefined,
+      });
+      setData(res || null);
+    } catch (err: any) {
+      console.error('Failed to load demographics:', err);
+      setError(
+        err?.response?.data?.error?.message || 'Failed to retrieve demographic statistics.'
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadDemographics();
+  }, [selectedYear, selectedBarangayId]);
+
+  const totals = data?.totals || null;
+  const bySector = Array.isArray(data?.bySector) ? data.bySector : [];
+  const rawBarangays = Array.isArray(data?.byBarangay) ? data.byBarangay : [];
+
+  const filteredBarangays = rawBarangays
+    .filter((b) => (b?.barangay || '').toLowerCase().includes((searchTerm || '').toLowerCase()))
+    .sort((a, b) => {
+      let comparison = 0;
+      if (sortField === 'barangay') {
+        comparison = (a?.barangay || '').localeCompare(b?.barangay || '');
+      } else {
+        comparison = ((a && a[sortField]) || 0) - ((b && b[sortField]) || 0);
+      }
+      return sortOrder === 'desc' ? -comparison : comparison;
+    });
+
+  const toggleSort = (field: 'total' | 'female' | 'male' | 'barangay') => {
+    if (sortField === field) {
+      setSortOrder(sortOrder === 'desc' ? 'asc' : 'desc');
+    } else {
+      setSortField(field);
+      setSortOrder('desc');
+    }
+  };
+
+  const sectorCards = CANONICAL_SECTORS.map((canonical) => {
+    const matched = bySector.find((s) => canonical.match.test(s.sector));
+    return {
+      label: canonical.label,
+      icon: canonical.icon,
+      count: matched ? matched.count : 0,
+    };
+  });
+
+  const hasReachData = filteredBarangays.some((b) => (b?.total || 0) > 0);
+
+  return (
+    <div className="gad-pub-container">
+      <PublicPageHeader
+        kicker="01 / BENEFICIARY REACH"
+        title="Demographics"
+        description="Explore who GAD initiatives reach across Talibon’s 25 barangays."
+      />
+
+      {/* Report filters */}
+      <section className="gad-pub-filter-bar" aria-label="Demographic filters">
+        <div className="gad-pub-filter-row">
+          <PortalFieldSelect
+            id="demographics-year"
+            label="Year"
+            value={selectedYear}
+            onChange={(val) => setSelectedYear(parseInt(val, 10))}
+            variant="grow"
+          >
+            <option value={2026}>FY 2026</option>
+            <option value={2025}>FY 2025</option>
+            <option value={2024}>FY 2024</option>
+          </PortalFieldSelect>
+
+          <PortalFieldSelect
+            id="demographics-barangay"
+            label="Barangay"
+            value={selectedBarangayId}
+            onChange={setSelectedBarangayId}
+            variant="grow"
+          >
+            <option value="">All barangays</option>
+            {barangays.map((b) => (
+              <option key={b.id} value={b.id}>
+                {b.name}
+              </option>
+            ))}
+          </PortalFieldSelect>
+        </div>
+      </section>
+
+      {loading && <PortalLoadingState standalone />}
+
+      {error && !loading && <PortalErrorState standalone onRetry={loadDemographics} />}
+
+      {!loading && !error && (
+        <>
+          {/* Key indicators */}
+          <section aria-label="Key indicators" className="gad-pub-metrics-3">
+            <MetricSummaryCard
+              label="Total reach"
+              value={(totals?.totalBeneficiaries ?? 0).toLocaleString()}
+            />
+            <MetricSummaryCard
+              label="Female reach"
+              value={(totals?.female ?? 0).toLocaleString()}
+            />
+            <MetricSummaryCard
+              label="Male reach"
+              value={(totals?.male ?? 0).toLocaleString()}
+            />
+          </section>
+
+          {/* Priority sectors */}
+          <section className="gad-pub-section" aria-labelledby="reach-by-sector-heading">
+            <h2 id="reach-by-sector-heading" className="gad-pub-h2">
+              Reach by sector
+            </h2>
+            <div className="gad-pub-sectors-grid">
+              {sectorCards.map((sec) => (
+                <article key={sec.label} className="gad-pub-sector-card">
+                  <div className="gad-pub-icon-box-36" aria-hidden="true">
+                    <img src={sec.icon} alt="" width={18} height={18} />
+                  </div>
+                  <p className="gad-pub-sector-name">{sec.label}</p>
+                  <p className="gad-pub-sector-value">{sec.count.toLocaleString()}</p>
+                </article>
+              ))}
+            </div>
+          </section>
+
+          {/* Reach by barangay */}
+          <section className="gad-pub-panel" aria-labelledby="reach-by-barangay-heading">
+            <div className="gad-pub-heading-group">
+              <h2 id="reach-by-barangay-heading" className="gad-pub-h2">
+                Reach by barangay
+              </h2>
+              <p className="gad-pub-sub">Female and male reach across all 25 barangays.</p>
+            </div>
+
+            <div className="gad-pub-legend">
+              <span className="gad-pub-legend-item">
+                <img
+                  src="/portal/swatch-female.svg"
+                  alt=""
+                  width={9}
+                  height={9}
+                  aria-hidden="true"
+                />
+                Female
+              </span>
+              <span className="gad-pub-legend-item">
+                <img
+                  src="/portal/swatch-male.svg"
+                  alt=""
+                  width={9}
+                  height={9}
+                  aria-hidden="true"
+                />
+                Male
+              </span>
+            </div>
+
+            {hasReachData ? (
+              <>
+                <div
+                  style={{
+                    height: 300,
+                    width: '100%',
+                    background: '#fbf9ff',
+                    border: '1px solid #e3ddf0',
+                    borderRadius: 10,
+                    padding: '16px 12px 8px',
+                  }}
+                >
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart
+                      data={filteredBarangays}
+                      margin={{ top: 10, right: 12, left: -12, bottom: 44 }}
+                    >
+                      <XAxis
+                        dataKey="barangay"
+                        tick={{ fontSize: 11, fill: '#5f5875', fontWeight: 700 }}
+                        interval={0}
+                        angle={-35}
+                        textAnchor="end"
+                      />
+                      <YAxis tick={{ fontSize: 11, fill: '#5f5875' }} />
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: '#ffffff',
+                          borderColor: '#e3ddf0',
+                          borderRadius: '10px',
+                          color: '#1c1033',
+                          fontSize: '13px',
+                        }}
+                      />
+                      <Bar dataKey="female" name="Female" fill="#d92d63" stackId="a" />
+                      <Bar
+                        dataKey="male"
+                        name="Male"
+                        fill="#2563eb"
+                        stackId="a"
+                        radius={[4, 4, 0, 0]}
+                      />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+
+                {/* Preserved searchable & sortable directory when reach data is present */}
+                <div className="gad-pub-section" style={{ paddingTop: 8 }}>
+                  <div className="gad-pub-section-head-row">
+                    <div>
+                      <h3 className="gad-pub-h3">Barangay directory</h3>
+                      <p className="gad-pub-sub">
+                        Showing {filteredBarangays.length} of {rawBarangays.length} barangays
+                      </p>
+                    </div>
+                    <div style={{ width: 280, maxWidth: '100%' }}>
+                      <PortalFieldSearch
+                        id="demographics-barangay-search"
+                        label="Filter barangay"
+                        value={searchTerm}
+                        onChange={setSearchTerm}
+                        placeholder="Search barangay"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="gad-pub-table-wrap">
+                    <table className="gad-pub-table">
+                      <thead>
+                        <tr>
+                          <th>
+                            <button
+                              type="button"
+                              onClick={() => toggleSort('barangay')}
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 4,
+                                background: 'none',
+                                border: 0,
+                                font: 'inherit',
+                                color: 'inherit',
+                                cursor: 'pointer',
+                                padding: 0,
+                              }}
+                            >
+                              <span>Barangay</span>
+                              <ArrowUpDown size={13} aria-hidden="true" />
+                            </button>
+                          </th>
+                          <th style={{ textAlign: 'right' }}>
+                            <button
+                              type="button"
+                              onClick={() => toggleSort('female')}
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 4,
+                                background: 'none',
+                                border: 0,
+                                font: 'inherit',
+                                color: 'inherit',
+                                cursor: 'pointer',
+                                padding: 0,
+                              }}
+                            >
+                              <span>Female</span>
+                              <ArrowUpDown size={13} aria-hidden="true" />
+                            </button>
+                          </th>
+                          <th style={{ textAlign: 'right' }}>
+                            <button
+                              type="button"
+                              onClick={() => toggleSort('male')}
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 4,
+                                background: 'none',
+                                border: 0,
+                                font: 'inherit',
+                                color: 'inherit',
+                                cursor: 'pointer',
+                                padding: 0,
+                              }}
+                            >
+                              <span>Male</span>
+                              <ArrowUpDown size={13} aria-hidden="true" />
+                            </button>
+                          </th>
+                          <th style={{ textAlign: 'right' }}>
+                            <button
+                              type="button"
+                              onClick={() => toggleSort('total')}
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 4,
+                                background: 'none',
+                                border: 0,
+                                font: 'inherit',
+                                color: 'inherit',
+                                cursor: 'pointer',
+                                padding: 0,
+                              }}
+                            >
+                              <span>Total</span>
+                              <ArrowUpDown size={13} aria-hidden="true" />
+                            </button>
+                          </th>
+                          <th style={{ textAlign: 'right' }}>Female %</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {filteredBarangays.map((b) => {
+                          const ratio = b.total > 0 ? (b.female / b.total) * 100 : 0;
+                          return (
+                            <tr key={b.barangay}>
+                              <td style={{ fontWeight: 700 }}>{b.barangay}</td>
+                              <td style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
+                                {b.female.toLocaleString()}
+                              </td>
+                              <td style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
+                                {b.male.toLocaleString()}
+                              </td>
+                              <td
+                                style={{
+                                  textAlign: 'right',
+                                  fontWeight: 700,
+                                  fontVariantNumeric: 'tabular-nums',
+                                }}
+                              >
+                                {b.total.toLocaleString()}
+                              </td>
+                              <td
+                                style={{
+                                  textAlign: 'right',
+                                  color: '#5f5875',
+                                  fontVariantNumeric: 'tabular-nums',
+                                }}
+                              >
+                                {ratio.toFixed(1)}%
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </>
+            ) : (
+              <div className="gad-pub-empty-plot">
+                <div className="gad-pub-plot-grid" aria-hidden="true">
+                  <div className="gad-pub-plot-line" />
+                  <div className="gad-pub-plot-space" />
+                  <div className="gad-pub-plot-line" />
+                  <div className="gad-pub-plot-space" />
+                  <div className="gad-pub-plot-line" />
+                  <div className="gad-pub-plot-space" />
+                  <div className="gad-pub-plot-line" />
+                </div>
+
+                <div className="gad-pub-plot-status" style={{ width: 430 }}>
+                  <p className="gad-pub-plot-status-title">No reach data available</p>
+                  <p className="gad-pub-plot-status-sub">
+                    No reach records match these filters.
+                  </p>
+                </div>
+
+                <div className="gad-pub-plot-axis" aria-hidden="true">
+                  <span>Barangay 1</span>
+                  <span>…</span>
+                  <span>Barangay 25</span>
+                </div>
+              </div>
+            )}
+          </section>
+        </>
+      )}
     </div>
-    {!data ? <RequestStatus failed={failed} retry={retry} label="GAD participants" /> :
-      !totals?.totalBeneficiaries ? <Notice icon={UsersRound} title="No GAD participants registered for this selection." /> : <>
-        <DemographicComparison registry title={selected?.name ?? 'Registered participants'}
-          totals={{ male: totals.male, female: totals.female, total: totals.totalBeneficiaries }}
-          rows={data.byBarangay.filter(row => !id || row.total > 0)
-            .map((row, index) => ({ ...row, name: row.barangay, id: String(index) }))} />
-        {!!data.bySector.length && <details className="overview-card demo-sectors">
-          <summary>Participation by sector</summary>
-          <div className="overview-sectors">
-            {data.bySector.map(s => <div key={s.sector}>
-              <p>{s.sector}</p><strong>{s.count.toLocaleString()}</strong> {s.percentage?.toFixed(1)}{s.percentage != null && '%'}
-            </div>)}
-          </div>
-        </details>}
-      </>}
-  </>;
-}
+  );
+};

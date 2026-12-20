@@ -1,10 +1,30 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, PieChart, Pie, Cell } from 'recharts';
-import { CircleDollarSign, ChartPie, MapPin, Users, Scale, CircleAlert } from 'lucide-react';
 import { publicApi } from '../../api/publicApi';
 import { PublicDashboardData } from '../../types/public.types';
-import './overview.css';
+import {
+  MetricSummaryCard,
+  PortalErrorState,
+  PortalLoadingState,
+} from './PublicPortalUI';
+
+const HERO_LAYERS = [
+  { src: '/portal/hero-backdrop.svg', top: 23.61, left: 26.54, width: 443.72, height: 220 },
+  { src: '/portal/hero-ornaments.svg', top: 32.01, left: 12.95, width: 444.06, height: 179 },
+  { src: '/portal/hero-left-chair.svg', top: 138.75, left: 43.74, width: 76.5, height: 131.25 },
+  { src: '/portal/hero-center-chair.svg', top: 135.76, left: 227.02, width: 80.25, height: 133.25 },
+  { src: '/portal/hero-left-resident.svg', top: 38.69, left: 48.75, width: 119.82, height: 240.3 },
+  { src: '/portal/hero-center-resident.svg', top: 37.1, left: 177.15, width: 130, height: 240.9 },
+  { src: '/portal/hero-wheelchair-frame.svg', top: 117, left: 324.01, width: 126, height: 154 },
+  { src: '/portal/hero-right-resident.svg', top: 38.81, left: 320.01, width: 121, height: 216.18 },
+  { src: '/portal/hero-wheel-armrest.svg', top: 162.49, left: 376.24, width: 95.5, height: 108.25 },
+] as const;
+
+const EXPENDITURE_CATEGORIES = [
+  'Client-focused',
+  'Organization-focused',
+  'Attributed',
+] as const;
 
 export const LandingPage: React.FC = () => {
   const currentYear = new Date().getFullYear();
@@ -21,7 +41,10 @@ export const LandingPage: React.FC = () => {
       setData(res);
     } catch (err: any) {
       console.error('Failed to load public dashboard:', err);
-      setError(err?.response?.data?.error?.message || 'Unable to connect to municipal GAD server. Please try again.');
+      setError(
+        err?.response?.data?.error?.message ||
+          'Unable to connect to municipal GAD server. Please try again.'
+      );
     } finally {
       setLoading(false);
     }
@@ -31,124 +54,216 @@ export const LandingPage: React.FC = () => {
     fetchDashboardData(selectedYear);
   }, [selectedYear]);
 
-  const formatCurrency = (val: number) => {
-    return new Intl.NumberFormat('en-PH', {
+  const formatFullCurrency = (val: number) =>
+    new Intl.NumberFormat('en-PH', {
       style: 'currency',
       currency: 'PHP',
       maximumFractionDigits: 0,
     }).format(val);
-  };
+
+  const formatCompactCurrency = (val: number) =>
+    new Intl.NumberFormat('en-PH', {
+      style: 'currency',
+      currency: 'PHP',
+      notation: 'compact',
+      minimumFractionDigits: val > 0 ? 1 : 0,
+      maximumFractionDigits: 1,
+    }).format(val);
 
   const summary = data?.summary;
-  const bySector = data?.bySector || [];
-  const byBarangay = data?.byBarangay || [];
-
-  const topBarangays = [...byBarangay]
-    .sort((a, b) => b.total - a.total)
-    .slice(0, 8);
-
-  const sexDistribution = summary
-    ? [
-        { name: 'Female', value: summary.totalFemale, color: '#6d28d9' },
-        { name: 'Male', value: summary.totalMale, color: '#c4b5fd' },
-      ]
-    : [];
 
   return (
-    <div className="tagad-overview">
-      <section className="overview-hero" aria-labelledby="overview-title">
-        <div className="overview-hero-photo" aria-hidden="true" />
-        <div className="overview-hero-overlay" aria-hidden="true" />
-        <div className="overview-container overview-hero-grid">
-          <div className="overview-hero-copy">
-            <p className="overview-eyebrow"><span aria-hidden="true" />Republic Act No. 9710 &middot; Talibon, Bohol</p>
-            <h1 id="overview-title">Gender and<br />Development<br /><mark>Transparency</mark> Portal</h1>
-            <p className="overview-intro">See how Talibon spends its 5% GAD budget, who benefits, and what it delivers across all 25 barangays.</p>
-            <div className="overview-actions">
-              <Link to="/demographics" className="overview-button overview-button-white">View demographics</Link>
-              <Link to="/public-programs" className="overview-button overview-button-outline">Browse programs</Link>
-              <Link to="/public-accomplishments" className="overview-text-link">Accomplishments <span aria-hidden="true">&rarr;</span></Link>
-            </div>
+    <div className="gad-pub-container">
+      {/* Portal introduction hero */}
+      <section className="gad-pub-hero" aria-labelledby="overview-hero-title">
+        <div className="gad-pub-hero-copy">
+          <p className="gad-pub-hero-eyebrow">{`●  TALIBON, BOHOL  /  RA 9710`}</p>
+          <h1 id="overview-hero-title" className="gad-pub-hero-title">
+            Gender and Development Transparency Portal
+          </h1>
+          <p className="gad-pub-hero-desc">
+            See how Talibon spends its 5% GAD budget, who benefits, and what it delivers across all
+            25 barangays.
+          </p>
+          <div className="gad-pub-hero-actions">
+            <Link to="/public-programs" className="gad-pub-hero-btn-white">
+              {`Explore programs  →`}
+            </Link>
+            <Link to="/public-plans" className="gad-pub-hero-btn-outline">
+              View plans
+            </Link>
           </div>
-          <img className="overview-community" src="/overview-community.svg" width="600" height="350" alt="Four community members in conversation: two facing each other on folding chairs and two sharing drinks at a small table, with a plant between the groups." />
+        </div>
+
+        <div
+          className="gad-pub-hero-art-slot"
+          role="img"
+          aria-label="Three Talibon residents seated together in conversation, including a community member using a wheelchair."
+        >
+          <div className="gad-pub-hero-art-frame">
+            {HERO_LAYERS.map((layer) => (
+              <div
+                key={layer.src}
+                className="gad-pub-hero-layer"
+                style={{ top: `${layer.top}px`, left: `${layer.left}px` }}
+              >
+                <img
+                  src={layer.src}
+                  alt=""
+                  width={layer.width}
+                  height={layer.height}
+                  aria-hidden="true"
+                />
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 
-      <div className="overview-container">
-        <section className="overview-figures" aria-label="Key figures" aria-busy={loading}>
-          {[
-            { label: 'GAD budget', Icon: CircleDollarSign, value: summary ? new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP', notation: 'compact', minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(summary.totalBudgetAllocated) : '\u2014', caption: '5% of municipal budget' },
-            { label: 'Utilized', Icon: ChartPie, value: summary ? `${summary.budgetUtilizationRate}%` : '\u2014', caption: 'Of allocated budget' },
-            { label: 'Barangays', Icon: MapPin, value: '25 / 25', caption: 'Mainland and island' },
-            { label: 'Programs', Icon: Users, value: summary ? summary.totalPrograms.toLocaleString() : '\u2014', caption: 'Recorded this year' },
-          ].map(({ label, Icon, value, caption }) => (
-            <article className="overview-card overview-figure" key={label}>
-              <div className="overview-figure-label"><span className="overview-icon"><Icon aria-hidden="true" size={17} strokeWidth={1.7} /></span>{label}</div>
-              {loading && label !== 'Barangays' ? <span className="overview-skeleton overview-number-skeleton" aria-label="Loading" /> : <div className="overview-number" title={label === 'GAD budget' && summary ? formatCurrency(summary.totalBudgetAllocated) : undefined}>{!loading && error && label !== 'Barangays' ? '\u2014' : value}</div>}
-              <p>{caption}</p>
-            </article>
-          ))}
-        </section>
+      {/* Key indicators */}
+      <section aria-label="Key indicators" aria-busy={loading} className="gad-pub-metrics-4">
+        <MetricSummaryCard
+          label="GAD budget"
+          value={
+            loading
+              ? '—'
+              : summary && !error
+                ? formatCompactCurrency(summary.totalBudgetAllocated)
+                : '—'
+          }
+          title={summary && !error ? formatFullCurrency(summary.totalBudgetAllocated) : undefined}
+        />
+        <MetricSummaryCard
+          label="Utilized"
+          value={loading ? '—' : summary && !error ? `${summary.budgetUtilizationRate}%` : '—'}
+        />
+        <MetricSummaryCard label="Barangays" value="25/25" />
+        <MetricSummaryCard
+          label="Programs"
+          value={
+            loading ? '—' : summary && !error ? summary.totalPrograms.toLocaleString() : '—'
+          }
+        />
+      </section>
 
-        <section className="overview-performance" aria-labelledby="performance-title">
-          <div className="overview-section-header">
-            <div><h2 id="performance-title">Annual performance summary</h2><p>Aggregated results and expenditures for the fiscal period.</p></div>
-            <div className="overview-year"><label htmlFor="year-select">Fiscal year</label>
-              <select id="year-select" value={selectedYear} onChange={(e) => setSelectedYear(parseInt(e.target.value, 10))}>
-                <option value={2026}>2026</option><option value={2025}>2025</option><option value={2024}>2024</option>
-              </select>
-            </div>
-          </div>
-
-          {loading && <div className="overview-chart-grid" role="status" aria-label="Loading dashboard data"><span className="overview-sr-only">Loading dashboard data...</span>{[0, 1].map(i => <div className="overview-card overview-loading-card" key={i}><div className="overview-skeleton overview-skeleton-title" /><div className="overview-skeleton overview-skeleton-chart" /></div>)}</div>}
-
-          {error && !loading && <div className="overview-error" role="alert">
-            <span className="overview-error-icon"><CircleAlert size={21} aria-hidden="true" /></span>
-            <div><h3>Couldn't load dashboard data</h3><p>Check your connection, then try again.</p></div>
-            <button type="button" onClick={() => fetchDashboardData(selectedYear)} className="overview-button overview-button-secondary">Retry</button>
-          </div>}
-
-          {!loading && !error && summary && <>
-            <div className="overview-chart-grid">
-              <article className="overview-card overview-chart-card">
-                <div className="overview-chart-heading"><h3>Budget vs. utilized by quarter</h3><div className="overview-legend"><span><i style={{ background: '#ddd6fe' }} />Allocated</span><span><i style={{ background: '#6d28d9' }} />Utilized</span></div></div>
-                <div className="overview-quarter-empty"><p>Quarterly breakdown is not available.</p><div aria-hidden="true">{['Q1', 'Q2', 'Q3', 'Q4'].map(q => <span key={q}>{q}</span>)}</div></div>
-                <dl className="overview-annual-totals"><div><dt>Annual allocated</dt><dd>{formatCurrency(summary.totalBudgetAllocated)}</dd></div><div><dt>Annual utilized</dt><dd>{formatCurrency(summary.totalBudgetUsed)}</dd></div></dl>
-              </article>
-              <article className="overview-card overview-chart-card">
-                <h3>Where the budget went</h3>
-                <div className="overview-budget-categories">{['Client-focused', 'Organization-focused', 'Attributed programs'].map((label, i) => <div key={label}><div className="overview-category-label"><span>{label}</span><strong aria-label="Percentage unavailable">&mdash;</strong></div><div className={`overview-progress overview-progress-${i}`} aria-hidden="true" /></div>)}</div>
-                <p className="overview-data-note">Spending by category is not available.</p>
-              </article>
-            </div>
-
-            <div className="overview-chart-grid overview-reach-grid">
-              <article className="overview-card overview-chart-card">
-                <h3>Sex-disaggregated distribution</h3><p className="overview-data-note">{summary.totalBeneficiaries.toLocaleString()} constituents reached</p>
-                <div className="overview-participant-chart">{summary.totalBeneficiaries > 0 ? <ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={sexDistribution} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={45} outerRadius={70} paddingAngle={3}>{sexDistribution.map((entry, index) => <Cell key={`cell-${index}`} fill={entry.color} />)}</Pie><Tooltip formatter={(value: any) => [`${Number(value).toLocaleString()} citizens`, 'Participants']} /></PieChart></ResponsiveContainer> : <p>No participant data recorded for {selectedYear}</p>}</div>
-                <div className="overview-participant-totals"><span>Female <strong>{summary.totalFemale.toLocaleString()} ({summary.femalePercentage.toFixed(1)}%)</strong></span><span>Male <strong>{summary.totalMale.toLocaleString()} ({(100 - summary.femalePercentage).toFixed(1)}%)</strong></span></div>
-              </article>
-              <article className="overview-card overview-chart-card">
-                <div className="overview-chart-heading"><h3>Barangay reach (top 8)</h3><Link to="/demographics?view=programs">View all 25 &rarr;</Link></div><p className="overview-data-note">Constituents served across municipal barangays</p>
-                <div className="overview-barangay-chart">{topBarangays.length > 0 ? <ResponsiveContainer width="100%" height="100%"><BarChart data={topBarangays} margin={{ top: 10, right: 10, left: -20, bottom: 20 }}><XAxis dataKey="barangay" tick={{ fontSize: 11, fill: '#57496e' }} interval={0} angle={-20} textAnchor="end" /><YAxis tick={{ fontSize: 11, fill: '#57496e' }} /><Tooltip contentStyle={{ backgroundColor: '#fff', borderColor: '#e9e5f7', borderRadius: '8px', color: '#1f1235', fontSize: '12px' }} /><Bar dataKey="female" name="Female" fill="#6d28d9" stackId="a" /><Bar dataKey="male" name="Male" fill="#c4b5fd" stackId="a" /></BarChart></ResponsiveContainer> : <p>No barangay data available for {selectedYear}</p>}</div>
-                <div className="overview-legend"><span><i style={{ background: '#6d28d9' }} />Female</span><span><i style={{ background: '#c4b5fd' }} />Male</span></div>
-              </article>
-            </div>
-            <article className="overview-card overview-sector-card"><h3>Sectoral classification</h3><p className="overview-data-note">Target priority and vulnerable groups reached by GAD initiatives</p><div className="overview-sectors">{bySector.length > 0 ? bySector.map(sec => <div key={sec.sector}><p>{sec.sector}</p><strong>{sec.count.toLocaleString()}</strong></div>) : <p>No sectoral records found.</p>}</div></article>
-          </>}
-        </section>
-      </div>
-
-      <section className="overview-framework" aria-labelledby="framework-title"><div className="overview-container">
-        <div className="overview-section-header"><div><h2 id="framework-title">Statutory framework</h2><p>The mandates behind gender-responsive governance in Talibon.</p></div></div>
-        <div className="overview-framework-grid">
-          {[
-            { Icon: CircleDollarSign, title: '5% GAD allocation', body: 'Local governments set aside at least five percent of the annual budget for the GAD plan.' },
-            { Icon: Scale, title: 'Disaggregated reporting', body: 'Program records use sex-disaggregated indicators to show equitable impact.' },
-            { Icon: MapPin, title: 'All 25 barangays', body: 'Coverage reaches every mainland and island barangay in Talibon.' },
-          ].map(({ Icon, title, body }) => <article className="overview-card" key={title}><span className="overview-icon"><Icon size={19} strokeWidth={1.7} aria-hidden="true" /></span><h3>{title}</h3><p>{body}</p></article>)}
+      {/* Annual summary */}
+      <section className="gad-pub-section" aria-labelledby="annual-summary-heading">
+        <div className="gad-pub-section-head-row">
+          <h2 id="annual-summary-heading" className="gad-pub-h2-lg">
+            Annual summary
+          </h2>
+          <label className="gad-pub-pill gad-pub-pill-lavender" style={{ cursor: 'pointer' }}>
+            <span className="sr-only">Fiscal year</span>
+            <select
+              aria-label="Fiscal year"
+              value={selectedYear}
+              onChange={(e) => setSelectedYear(parseInt(e.target.value, 10))}
+              style={{
+                appearance: 'none',
+                WebkitAppearance: 'none',
+                background: 'transparent',
+                border: 0,
+                color: 'inherit',
+                font: 'inherit',
+                cursor: 'pointer',
+                outline: 'none',
+              }}
+            >
+              <option value={2026}>FY 2026</option>
+              <option value={2025}>FY 2025</option>
+              <option value={2024}>FY 2024</option>
+            </select>
+          </label>
         </div>
-      </div></section>
+
+        {loading && <PortalLoadingState standalone />}
+
+        {error && !loading && (
+          <PortalErrorState
+            standalone
+            onRetry={() => fetchDashboardData(selectedYear)}
+          />
+        )}
+
+        {!loading && !error && (
+          <div className="gad-pub-two-col">
+            {/* Quarterly budget and utilization */}
+            <article className="gad-pub-panel">
+              <div className="gad-pub-heading-group">
+                <h3 className="gad-pub-h2">Budget vs. utilized</h3>
+                <p className="gad-pub-sub">Quarterly comparison</p>
+              </div>
+
+              <div className="gad-pub-legend">
+                <span className="gad-pub-legend-item">
+                  <img
+                    src="/portal/swatch-budget.svg"
+                    alt=""
+                    width={9}
+                    height={9}
+                    aria-hidden="true"
+                  />
+                  Budget
+                </span>
+                <span className="gad-pub-legend-item">
+                  <img
+                    src="/portal/swatch-utilized.svg"
+                    alt=""
+                    width={9}
+                    height={9}
+                    aria-hidden="true"
+                  />
+                  Utilized
+                </span>
+              </div>
+
+              <div className="gad-pub-empty-plot">
+                <div className="gad-pub-plot-grid" aria-hidden="true">
+                  <div className="gad-pub-plot-line" />
+                  <div className="gad-pub-plot-space" />
+                  <div className="gad-pub-plot-line" />
+                  <div className="gad-pub-plot-space" />
+                  <div className="gad-pub-plot-line" />
+                  <div className="gad-pub-plot-space" />
+                  <div className="gad-pub-plot-line" />
+                </div>
+
+                <div className="gad-pub-plot-status">
+                  <p className="gad-pub-plot-status-title">No quarterly data available</p>
+                  <p className="gad-pub-plot-status-sub">
+                    Quarterly amounts have not been reported.
+                  </p>
+                </div>
+
+                <div className="gad-pub-plot-axis" aria-hidden="true">
+                  <span>Q1</span>
+                  <span>Q2</span>
+                  <span>Q3</span>
+                  <span>Q4</span>
+                </div>
+              </div>
+            </article>
+
+            {/* Where the budget went */}
+            <article className="gad-pub-panel">
+              <div className="gad-pub-heading-group">
+                <h3 className="gad-pub-h2">Where the budget went</h3>
+                <p className="gad-pub-sub">GAD budget by expenditure category.</p>
+              </div>
+
+              {EXPENDITURE_CATEGORIES.map((category) => (
+                <div key={category} className="gad-pub-category-row">
+                  <div className="gad-pub-category-head">
+                    <span className="gad-pub-category-name">{category}</span>
+                    <span className="gad-pub-category-meta">Not reported</span>
+                  </div>
+                  <div className="gad-pub-track" aria-hidden="true" />
+                </div>
+              ))}
+            </article>
+          </div>
+        )}
+      </section>
     </div>
   );
 };
