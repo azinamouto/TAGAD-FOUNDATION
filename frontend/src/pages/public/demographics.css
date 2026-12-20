@@ -1,19 +1,27 @@
+.demo-views { display: flex; flex-wrap: wrap; gap: 8px; }
+.demo-page .demo-filters { align-items: end; }
+.demo-filters h2 { flex: 1 1 270px; align-self: center; }
+.demo-page :is(button, summary) { cursor: pointer; }
+.demo-page :disabled { cursor: default; opacity: .65; }
+.demo-page .demo-sectors { padding: 0; }
+.demo-sectors[open] summary { margin-bottom: 16px; }
+.demo-page .demo-grid > section { gap: 14px; }
 .demo-coverage { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 13px; color: #57496e; }
 .demo-coverage strong { color: #4c1d95; font-weight: 600; }
 .demo-coverage progress { display: block; width: 100%; height: 6px; margin-top: 8px; border-radius: 8px; overflow: hidden; background: #ede9fe; accent-color: #6d28d9; }
 .demo-coverage progress::-webkit-progress-bar { background: #ede9fe; }
 .demo-coverage progress::-webkit-progress-value { background: #6d28d9; border-radius: 8px; }
-.public-page .demo-explainer { color: #57496e; font-size: 13px; margin-top: -6px; }
+.demo-page .demo-explainer { color: var(--pub-muted); font-size: 14px; }
 .demo-grid {
   scroll-margin-top: 74px;
-  --male: #c4b5fd; --female: #6d28d9;
+  --male: var(--pub-male); --female: var(--pub-female);
   display: grid; grid-template-columns: minmax(290px, 1fr) minmax(0, 2fr); gap: 16px; align-items: start;
 }
-.demo-grid > section, .demo-directory, .demo-sectors { padding: 20px 22px; }
+.demo-grid > section, .demo-directory { padding: 20px 22px; }
 .demo-male { background: var(--male); }
 .demo-female { background: var(--female); }
 .demo-reset { font-size: 12px; color: #6d28d9; text-decoration: underline; }
-.public-page .demo-context { margin-top: 16px; background: #f6f3ff; color: #57496e; font-size: 13px; border-radius: 10px; padding: 12px 14px; }
+.demo-context { background: #f6f3ff; color: #57496e; font-size: 13px; border-radius: 10px; padding: 12px 14px; }
 .demo-context strong { color: #5b21b6; font-weight: 600; }
 .demo-summary, .demo-shares { display: grid; grid-template-columns: 1fr 1fr; text-align: center; color: #57496e; font-size: 13px; }
 .demo-summary > div { display: grid; justify-items: center; gap: 3px; }
@@ -30,10 +38,9 @@
 .demo-switch { display: inline-flex; gap: 4px; background: #f3efff; border-radius: 9px; padding: 4px; }
 .demo-switch button { color: #57496e; display: flex; align-items: center; gap: 6px; padding: 7px 12px; font-size: 13px; border-radius: 6px; }
 .demo-switch [aria-pressed=true] { color: white; background: #6d28d9; }
-.demo-tools { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 16px; }
-.demo-tools .public-search { font-size: 13px; flex: 1; min-width: 160px; }
-.demo-tools .overview-data-note { margin: 0 !important; }
-.demo-table { margin-top: 12px; max-height: 356px; overflow: auto; scrollbar-color: #c4b5fd transparent; }
+.demo-tools { display: flex; align-items: end; gap: 12px; flex-wrap: wrap; }
+.demo-tools .gad-pub-sub { font-size: 13px; padding-bottom: 10px; }
+.demo-table { max-height: 356px; overflow: auto; scrollbar-color: #c4b5fd transparent; }
 .demo-table table { width: 100%; font-size: 13px; text-align: right; color: #57496e; font-variant-numeric: tabular-nums; }
 .demo-table thead { position: sticky; top: 0; background: #fff; z-index: 1; font-size: 12px; }
 .demo-table :is(th, td) { padding: 10px 6px; font-weight: 400; }
@@ -56,8 +63,6 @@
 .demo-track > span { display: block; border-radius: inherit; height: 100%; }
 .demo-table .share-ring { width: 32px; aspect-ratio: 1; border-radius: 50%; justify-self: center; mask: radial-gradient(circle, transparent 40%, #000 43%); }
 .demo-table p { padding-block: 22px; text-align: center; color: #57496e; }
-.demo-sectors summary { font-weight: 600; color: #3b0764; }
-.demo-sectors .overview-sectors { color: #57496e; font-size: 12px; }
 .demo-directory ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 6px 24px; margin-top: 18px; }
 .demo-directory li { padding-block: 8px; border-top: 1px solid #e9e5f7; color: #57496e; }
 @media (prefers-reduced-motion: no-preference) {
@@ -65,14 +70,18 @@
   .demo-track > span { transition: width .18s; }
 }
 @media (max-width: 970px) {
-  .demo-grid { grid-template-columns: minmax(0, 1fr); }
+  /* The wrapped navigation can cover the selected barangay summary on phones. */
+  .gad-public-shell:has(.demo-page) .gad-pub-header { position: static; }
+  .demo-grid { grid-template-columns: minmax(0, 1fr); scroll-margin-top: 12px; }
   .demo-summary { grid-template-columns: 1.4fr 1fr 1fr; align-items: center; margin-top: 12px; }
   .demo-summary .demo-total { grid-column: auto; grid-row: span 2; margin: 0; width: min(100%, 145px); }
   .demo-total::before { inset: 14px; }
   .demo-shares { padding-left: 41%; }
 }
 @media (max-width: 600px) {
-  .demo-grid > section, .demo-directory, .demo-sectors { padding: 16px; }
+  .demo-grid > section, .demo-directory { padding: 16px; }
+  .demo-views a { font-size: 14px; padding-inline: 12px; }
+  .demo-page .gad-pub-h3 { font-size: 20px; }
   .demo-summary { font-size: 12px; grid-template-columns: 1.6fr 1fr 1fr; }
   .demo-summary dd { font-size: 17px; }
   .demo-summary .demo-total { font-size: 10px; width: min(100%, 125px); }

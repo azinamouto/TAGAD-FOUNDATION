@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowUpDown } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -9,7 +10,9 @@ import {
   Tooltip,
 } from 'recharts';
 import { publicApi } from '../../api/publicApi';
-import { PublicDemographicsData, PublicBarangay } from '../../types/public.types';
+import type { PublicBarangay } from '../../types/public.types';
+import { PublicPopulation } from './PublicPopulation';
+import { usePublicData } from './PublicPage';
 import {
   MetricSummaryCard,
   PortalErrorState,
@@ -19,16 +22,41 @@ import {
   PublicPageHeader,
 } from './PublicPortalUI';
 
-const CANONICAL_SECTORS = [
-  { key: 'pwd', label: 'PWD', icon: '/portal/sector-access.svg', match: /pwd|disab/i },
-  { key: '4ps', label: '4Ps', icon: '/portal/sector-heart.svg', match: /4ps|pantawid/i },
-  { key: 'solo', label: 'Solo Parents', icon: '/portal/sector-users.svg', match: /solo\s*parent/i },
-  { key: 'senior', label: 'Senior Citizens', icon: '/portal/sector-clock.svg', match: /senior/i },
-  { key: 'youth', label: 'Youth', icon: '/portal/sector-sun.svg', match: /youth/i },
-  { key: 'ip', label: 'IP', icon: '/portal/sector-leaf.svg', match: /^ip$|indigenous/i },
+const SECTOR_ICONS = [
+  { icon: '/portal/sector-access.svg', match: /pwd|disab/i },
+  { icon: '/portal/sector-heart.svg', match: /4ps|pantawid/i },
+  { icon: '/portal/sector-clock.svg', match: /senior/i },
+  { icon: '/portal/sector-sun.svg', match: /youth/i },
+  { icon: '/portal/sector-leaf.svg', match: /^ip$|indigenous/i },
 ] as const;
 
 export const PublicDemographics: React.FC = () => {
+  const [params] = useSearchParams();
+  const participants = params.get('view') === 'programs';
+  return (
+    <div className="gad-pub-container demo-page">
+      <PublicPageHeader
+        kicker={participants ? '01 / BENEFICIARY REACH' : '01 / POPULATION'}
+        title="Demographics"
+        description={participants
+          ? 'Explore GAD registrations by year and barangay. These figures are separate from population counts.'
+          : 'Compare published male and female population counts across Talibon’s 25 barangays.'}
+      />
+      <nav aria-label="Demographic views" className="demo-views">
+        <Link to="/demographics" aria-current={!participants ? 'page' : undefined}
+          className={participants ? 'gad-pub-btn-outline' : 'gad-pub-btn-primary'}>Population</Link>
+        <Link to="/demographics?view=programs" aria-current={participants ? 'page' : undefined}
+          className={participants ? 'gad-pub-btn-primary' : 'gad-pub-btn-outline'}>GAD participants</Link>
+      </nav>
+      {participants ? <ProgramRegistry /> : <PublicPopulation />}
+    </div>
+  );
+};
+
+const loadParticipants = (year: number, barangayId: string) =>
+  publicApi.getDemographics({ year, barangayId: barangayId || undefined });
+
+function ProgramRegistry() {
   const currentYear = new Date().getFullYear();
   const [selectedYear, setSelectedYear] = useState<number>(currentYear);
   const [selectedBarangayId, setSelectedBarangayId] = useState<string>('');
@@ -36,10 +64,8 @@ export const PublicDemographics: React.FC = () => {
   const [sortField, setSortField] = useState<'total' | 'female' | 'male' | 'barangay'>('total');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
 
-  const [data, setData] = useState<PublicDemographicsData | null>(null);
   const [barangays, setBarangays] = useState<PublicBarangay[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
-  const [error, setError] = useState<string | null>(null);
+  const { data, failed, retry } = usePublicData(loadParticipants, selectedYear, selectedBarangayId);
 
   useEffect(() => {
     const fetchBarangays = async () => {
@@ -53,29 +79,6 @@ export const PublicDemographics: React.FC = () => {
     };
     fetchBarangays();
   }, []);
-
-  const loadDemographics = async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const res = await publicApi.getDemographics({
-        year: selectedYear,
-        barangayId: selectedBarangayId || undefined,
-      });
-      setData(res || null);
-    } catch (err: any) {
-      console.error('Failed to load demographics:', err);
-      setError(
-        err?.response?.data?.error?.message || 'Failed to retrieve demographic statistics.'
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    loadDemographics();
-  }, [selectedYear, selectedBarangayId]);
 
   const totals = data?.totals || null;
   const bySector = Array.isArray(data?.bySector) ? data.bySector : [];
@@ -102,25 +105,10 @@ export const PublicDemographics: React.FC = () => {
     }
   };
 
-  const sectorCards = CANONICAL_SECTORS.map((canonical) => {
-    const matched = bySector.find((s) => canonical.match.test(s.sector));
-    return {
-      label: canonical.label,
-      icon: canonical.icon,
-      count: matched ? matched.count : 0,
-    };
-  });
-
-  const hasReachData = filteredBarangays.some((b) => (b?.total || 0) > 0);
+  const hasReachData = rawBarangays.some((b) => b.total > 0);
 
   return (
-    <div className="gad-pub-container">
-      <PublicPageHeader
-        kicker="01 / BENEFICIARY REACH"
-        title="Demographics"
-        description="Explore who GAD initiatives reach across Talibon’s 25 barangays."
-      />
-
+    <>
       {/* Report filters */}
       <section className="gad-pub-filter-bar" aria-label="Demographic filters">
         <div className="gad-pub-filter-row">
@@ -131,9 +119,9 @@ export const PublicDemographics: React.FC = () => {
             onChange={(val) => setSelectedYear(parseInt(val, 10))}
             variant="grow"
           >
-            <option value={2026}>FY 2026</option>
-            <option value={2025}>FY 2025</option>
-            <option value={2024}>FY 2024</option>
+            {Array.from({ length: currentYear - 2023 }, (_, i) => currentYear - i).map(year =>
+              <option key={year} value={year}>{year}</option>
+            )}
           </PortalFieldSelect>
 
           <PortalFieldSelect
@@ -153,16 +141,16 @@ export const PublicDemographics: React.FC = () => {
         </div>
       </section>
 
-      {loading && <PortalLoadingState standalone />}
+      {!data && !failed && <PortalLoadingState standalone />}
 
-      {error && !loading && <PortalErrorState standalone onRetry={loadDemographics} />}
+      {failed && <PortalErrorState standalone onRetry={retry} />}
 
-      {!loading && !error && (
+      {data && (
         <>
           {/* Key indicators */}
-          <section aria-label="Key indicators" className="gad-pub-metrics-3">
+          <section aria-label="Participant summary" className="gad-pub-metrics-3">
             <MetricSummaryCard
-              label="Total reach"
+              label="Participants"
               value={(totals?.totalBeneficiaries ?? 0).toLocaleString()}
             />
             <MetricSummaryCard
@@ -175,23 +163,21 @@ export const PublicDemographics: React.FC = () => {
             />
           </section>
 
-          {/* Priority sectors */}
-          <section className="gad-pub-section" aria-labelledby="reach-by-sector-heading">
-            <h2 id="reach-by-sector-heading" className="gad-pub-h2">
-              Reach by sector
-            </h2>
+          {bySector.length > 0 && <details className="demo-sectors">
+            <summary className="gad-pub-h3">Participation by sector</summary>
             <div className="gad-pub-sectors-grid">
-              {sectorCards.map((sec) => (
-                <article key={sec.label} className="gad-pub-sector-card">
+              {bySector.map(({ sector, count }) => (
+                <article key={sector} className="gad-pub-sector-card">
                   <div className="gad-pub-icon-box-36" aria-hidden="true">
-                    <img src={sec.icon} alt="" width={18} height={18} />
+                    <img src={SECTOR_ICONS.find(item => item.match.test(sector))?.icon ?? '/portal/sector-users.svg'}
+                      alt="" width={18} height={18} />
                   </div>
-                  <p className="gad-pub-sector-name">{sec.label}</p>
-                  <p className="gad-pub-sector-value">{sec.count.toLocaleString()}</p>
+                  <p className="gad-pub-sector-name">{sector}</p>
+                  <p className="gad-pub-sector-value">{count.toLocaleString()}</p>
                 </article>
               ))}
             </div>
-          </section>
+          </details>}
 
           {/* Reach by barangay */}
           <section className="gad-pub-panel" aria-labelledby="reach-by-barangay-heading">
@@ -199,7 +185,7 @@ export const PublicDemographics: React.FC = () => {
               <h2 id="reach-by-barangay-heading" className="gad-pub-h2">
                 Reach by barangay
               </h2>
-              <p className="gad-pub-sub">Female and male reach across all 25 barangays.</p>
+              <p className="gad-pub-sub">Female and male participants registered in {selectedYear}.</p>
             </div>
 
             <div className="gad-pub-legend">
@@ -406,7 +392,7 @@ export const PublicDemographics: React.FC = () => {
                                   fontVariantNumeric: 'tabular-nums',
                                 }}
                               >
-                                {ratio.toFixed(1)}%
+                                {b.total > 0 ? ratio.toFixed(1) + '%' : '—'}
                               </td>
                             </tr>
                           );
@@ -414,6 +400,7 @@ export const PublicDemographics: React.FC = () => {
                       </tbody>
                     </table>
                   </div>
+                  {!filteredBarangays.length && <p role="status">No matching barangays.</p>}
                 </div>
               </>
             ) : (
@@ -445,6 +432,6 @@ export const PublicDemographics: React.FC = () => {
           </section>
         </>
       )}
-    </div>
+    </>
   );
-};
+}

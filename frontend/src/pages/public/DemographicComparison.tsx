@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
-import { ArrowDown, ArrowUp, ArrowUpDown, ChartBar, ChartPie, Search } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, ChartBar, ChartPie } from 'lucide-react';
+import { PortalFieldSearch } from './PublicPortalUI';
 import './demographics.css';
 
 type Counts = { male: number | null; female: number | null; total: number | null };
@@ -13,9 +14,9 @@ function Distribution({ counts, title, registry, reset, overall }: {
 }) {
   const { male, female, total } = counts ?? { male: null, female: null, total: null };
   const hasShare = total !== null && total > 0;
-  return <section className="overview-card demo-distribution" aria-live="polite">
-    <div className="overview-chart-heading">
-      <h3>{title}</h3>
+  return <section className="gad-pub-panel demo-distribution" aria-live="polite">
+    <div className="gad-pub-section-head-row">
+      <h3 className="gad-pub-h3">{title}</h3>
       {reset && <button className="demo-reset" onClick={reset}>Clear selection</button>}
     </div>
     <dl aria-label={registry ? 'Participant summary' : 'Recorded counts summary'} className="demo-summary">
@@ -28,7 +29,7 @@ function Distribution({ counts, title, registry, reset, overall }: {
     </dl>
     {hasShare ? <div className="demo-shares">
       <span>Male {share(male, total)}</span><span>Female {share(female, total)}</span>
-    </div> : <p className="overview-data-note">{total === 0
+    </div> : <p className="gad-pub-sub">{total === 0
       ? 'Percentages are unavailable because the recorded total is zero.'
       : 'No counts published for this barangay yet.'}</p>}
     {reset && hasShare && overall > 0 && <p className="demo-context">
@@ -66,24 +67,22 @@ export function DemographicComparison({ rows, totals, title, registry = false }:
   return <div className="demo-grid" ref={grid}>
     <Distribution counts={focus ?? totals} title={focus?.name ?? title} registry={registry} overall={totals?.total ?? null}
       reset={focus ? () => setSelected('') : undefined} />
-    <section className="overview-card demo-comparison" aria-label="Compare barangays">
-      <div className="overview-chart-heading">
-        <h3>{rows.length === 1 ? 'Barangay breakdown' : 'Compare barangays'}</h3>
+    <section className="gad-pub-panel demo-comparison" aria-label="Compare barangays">
+      <div className="gad-pub-section-head-row">
+        <h3 className="gad-pub-h3">{rows.length === 1 ? 'Barangay breakdown' : 'Compare barangays'}</h3>
         <div className="demo-switch" role="group" aria-label="Chart style">
           <button aria-pressed={!circles} onClick={() => switchChart(false)}><ChartBar size={16} aria-hidden />Bars</button>
           <button aria-pressed={circles} onClick={() => switchChart(true)}><ChartPie size={16} aria-hidden />Circles</button>
         </div>
       </div>
       {rows.length > 1 && <div className="demo-tools">
-        <span className="public-search"><Search size={16} aria-hidden />
-          <input type="search" aria-label="Find a barangay" placeholder="Find a barangay" value={query}
-            onChange={e => { setQuery(e.target.value); setSelected(''); }} />
-        </span>
-        <p className="overview-data-note">{query ? `${visible.length} of ${rows.length} barangays` : 'Choose a barangay to see its breakdown.'}</p>
+        <PortalFieldSearch id="comparison-search" label="Find a barangay" placeholder="Search by name" value={query}
+          onChange={value => { setQuery(value); setSelected(''); }} />
+        <p className="gad-pub-sub">{query ? `${visible.length} of ${rows.length} barangays` : 'Choose a barangay to see its breakdown.'}</p>
       </div>}
       <div className="demo-table" tabIndex={0} role="region" aria-label={registry ? 'Participant table' : 'Population table'}>
         <table>
-          <caption className="overview-sr-only">{registry ? 'GAD participants' : 'Published counts'} by barangay</caption>
+          <caption className="sr-only">{registry ? 'GAD participants' : 'Published counts'} by barangay</caption>
           <thead><tr>
             {(['name', 'female', 'male', 'total'] as const).map(key => {
               const Icon = sort.key !== key ? ArrowUpDown : sort.ascending ? ArrowUp : ArrowDown;

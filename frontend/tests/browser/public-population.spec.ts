@@ -36,6 +36,37 @@ test('unpublished population shows an explanation, never participant totals or p
   expect(requests.some(path => path.includes('provisional-gad'))).toBe(false);
 });
 
+test('direct population links select one published report without loading the registry', async ({ page }) => {
+  const requests = await visitor(page);
+  const earlier = { ...report, releaseId: 'earlier', period: '2025',
+    rows: report.rows.map(row => ({ ...row, male: 0, female: 0 })) };
+  await page.route('**/api/public/population', route => route.fulfill({ json: { data: [report, earlier] } }));
+  await page.goto('/demographics?release=earlier');
+  await expect(page.getByRole('link', { name: 'Population', exact: true })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByLabel('Reporting period')).toHaveValue('earlier');
+  await expect(page.getByLabel('Recorded counts summary')).toContainText('Total recorded0Male0Female0');
+  expect(requests).not.toContain('/api/public/demographics');
+  expect(requests).not.toContain('/api/public/barangays');
+});
+
+test('participant directory search can recover from no matches without loading population', async ({ page }) => {
+  const requests = await visitor(page);
+  await page.route('**/api/public/demographics?*', route => route.fulfill({ json: { data: {
+    totals: { totalBeneficiaries: 10, male: 4, female: 6 }, bySector: [{ sector: 'Education', count: 10 }],
+    byBarangay: [{ barangay: 'Bagacay', total: 10, male: 4, female: 6 }],
+  } } }));
+  await page.goto('/demographics?view=programs');
+  await page.getByText('Participation by sector').click();
+  await expect(page.getByRole('article').filter({ hasText: 'Education' })).toContainText('10');
+  const search = page.getByRole('searchbox');
+  await search.fill('unmatched');
+  await expect(page.getByText('No matching barangays.')).toBeVisible();
+  await expect(page.getByLabel('Participant summary')).toContainText('Participants10');
+  await search.clear();
+  await expect(page.getByRole('row', { name: /Bagacay/ })).toBeVisible();
+  expect(requests).not.toContain('/api/public/population');
+});
+
 test('public reports stay separate, preserve confirmed zeros and clear withdrawn or invalid data', async ({ page }) => {
   await visitor(page);
   let reports = [report, { ...report, period: '2025', releaseId: 'older', rows: report.rows.map(r => ({ ...r, male: 0, female: 0 })) }];
@@ -70,6 +101,11 @@ for (const width of [320, 1280]) test('public population layout at ' + width, as
   await page.getByRole('button', { name: 'Circles' }).click();
   await page.getByLabel('Barangay', { exact: true }).selectOption('0701243001');
   await expect(page.locator('figure')).toHaveCount(1);
+  const summary = page.getByLabel('Recorded counts summary');
+  await summary.scrollIntoViewIfNeeded();
+  await expect(summary).toBeInViewport();
+  const header = await page.getByRole('banner').boundingBox();
+  expect((await summary.boundingBox())!.y).toBeGreaterThanOrEqual(header!.y + header!.height);
   await page.screenshot({ path: 'test-results/public-counts-' + width + '.png', fullPage: true });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

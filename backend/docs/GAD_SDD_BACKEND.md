@@ -79,6 +79,10 @@ Only `GET /api/public/dashboard` shares results in server memory. The cache hold
 
 ### Public Demographics
 
+The public portal opens **Population** at `/demographics`. It requests only `GET /api/public/population` for this view and defaults to the newest published release. A link with `?release=<releaseId>` selects that exact snapshot.
+
+The separate **GAD participants** link at `/demographics?view=programs` loads `GET /api/public/demographics` and `GET /api/public/barangays` for registration year and barangay filters. Sector cards show the labels and counts returned by the registry. A directory search with no matches keeps the search field available and leaves the summary unchanged.
+
 Apply [the population releases migration](../supabase/migrations/20261218000001_population_releases.sql) through the normal SQL migration process before deploying the application. It creates an empty release table, a unique index for active releases and a restrictive Data API policy. Existing reports remain private.
 
 In **Barangay Statistics**, choose one report and one period with all barangays selected. Publication requires an active super admin assigned to the owning active office, without a single-barangay restriction. An unassigned global account cannot access office records. Choose **Review for publication**, check the submitted counts and coverage, confirm that public release has been approved, then choose **Publish counts**. A single submission is enough. Neither entering counts nor confirming the barangay list publishes anything.

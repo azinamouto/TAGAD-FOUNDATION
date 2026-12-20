@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { FileClock, RefreshCw } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import { publicApi, type PopulationRelease, type PublicPlace } from '../../api/publicApi';
 import { DemographicComparison } from './DemographicComparison';
-import { Notice, RequestStatus, SearchField } from './PublicPage';
+import { PortalEmptyState, PortalErrorState, PortalFieldSearch, PortalFieldSelect, PortalLoadingState } from './PublicPortalUI';
 
 const formatDate = (value: string) => new Date(value).toLocaleString('en-PH', {
   timeZone: 'Asia/Manila', dateStyle: 'medium', timeStyle: 'short',
@@ -64,38 +64,35 @@ export function PublicPopulation() {
   const matches = directory.filter(place => place.barangayName.toLowerCase().includes(query.trim().toLowerCase()));
 
   return <section aria-label="Published population counts" className="public-population-view">
-    <div className="overview-card public-filters">
-      <h2>Population by barangay</h2>
+    <div className="gad-pub-filter-bar gad-pub-filter-row demo-filters">
+      <h2 className="gad-pub-h3">Population by barangay</h2>
       {report && <>
-        <label>Reporting period
-          <select aria-label="Reporting period" value={report.releaseId}
-            onChange={e => { setCode(''); setParams({ release: e.target.value }); }}>
-            {reports.map(item => <option key={item.releaseId} value={item.releaseId}>{periodLabel(item)}</option>)}
-          </select>
-        </label>
-        <label>Barangay
-          <select aria-label="Barangay" value={code} onChange={e => setCode(e.target.value)}>
-            <option value="">All 25 barangays</option>
-            {report.rows.map(row => <option key={row.code} value={row.code}>{row.barangayName}</option>)}
-          </select>
-        </label>
+        <PortalFieldSelect id="population-period" label="Reporting period" variant="grow" value={report.releaseId}
+          onChange={release => { setCode(''); setParams({ release }); }}>
+          {reports.map(item => <option key={item.releaseId} value={item.releaseId}>{periodLabel(item)}</option>)}
+        </PortalFieldSelect>
+        <PortalFieldSelect id="population-barangay" label="Barangay" variant="grow" value={code} onChange={setCode}>
+          <option value="">All 25 barangays</option>
+          {report.rows.map(row => <option key={row.code} value={row.code}>{row.barangayName}</option>)}
+        </PortalFieldSelect>
       </>}
-      <button className="overview-button overview-button-secondary" disabled={!reports && !failed} onClick={refresh}>
+      <button className="gad-pub-btn-outline" disabled={!reports && !failed} onClick={refresh}>
         <RefreshCw size={16} aria-hidden />Refresh
       </button>
     </div>
-    {!reports ? <RequestStatus failed={failed} retry={refresh} label="published reports" /> :
+    {failed ? <PortalErrorState standalone title="We couldn’t load published reports." onRetry={refresh} /> :
+      !reports ? <PortalLoadingState standalone title="Loading published reports" /> :
       !report ? <>
-        <Notice icon={FileClock} title={selected ? 'This report is no longer available' : 'No population report published yet'}>
-          <p>{selected ? 'This link may point to an older report.' : directory.length
-            ? 'You can still look up your barangay below.' : 'Check back here for the first published counts.'}</p>
-          {selected && !!reports.length && <button className="overview-button public-primary"
-            onClick={() => { setCode(''); setParams({}); }}>View latest report</button>}
-        </Notice>
-        {!reports.length && directory.length > 0 && <section className="overview-card demo-directory">
-          <div className="overview-chart-heading">
-            <h3>All {directory.length} barangays</h3>
-            <SearchField label="Find a barangay" placeholder="Search by name" value={query} onChange={setQuery} />
+        <PortalEmptyState standalone
+          title={selected ? 'This report is no longer available' : 'No population report published yet'}
+          description={selected ? 'This link may point to an older report.' : directory.length
+            ? 'You can still look up your barangay below.' : 'Check back here for the first published counts.'}
+          resetLabel="View latest report"
+          onReset={selected && reports.length ? () => { setCode(''); setParams({}); } : undefined} />
+        {!reports.length && directory.length > 0 && <section className="gad-pub-panel demo-directory">
+          <div className="gad-pub-section-head-row">
+            <h3 className="gad-pub-h3">All {directory.length} barangays</h3>
+            <PortalFieldSearch id="population-search" label="Find a barangay" placeholder="Search by name" value={query} onChange={setQuery} />
           </div>
           <ul aria-label="Barangay directory">
             {matches.map(place => <li key={place.code}>{place.barangayName}</li>)}
