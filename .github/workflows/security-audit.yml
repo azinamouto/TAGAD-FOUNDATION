@@ -1,4 +1,4 @@
-name: TAGAD Security & CodeQL Analysis
+  name: TAGAD Security & CodeQL Analysis
 
 on:
   push:
