@@ -1,0 +1,10 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="95.5" height="108.25" viewBox="0 0 95.5 108.25" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="wheel-and-armrest">
+<path id="Vector" d="M47.75 105.5C72.6028 105.5 92.75 85.3528 92.75 60.5C92.75 35.6472 72.6028 15.5 47.75 15.5C22.8972 15.5 2.75 35.6472 2.75 60.5C2.75 85.3528 22.8972 105.5 47.75 105.5Z" fill="#EFE9FC" stroke-width="5.5" stroke-linecap="round" stroke="#2A1260"/>
+<path id="Vector_2" d="M47.75 98.5C68.7368 98.5 85.75 81.4868 85.75 60.5C85.75 39.5132 68.7368 22.5 47.75 22.5C26.7632 22.5 9.75 39.5132 9.75 60.5C9.75 81.4868 26.7632 98.5 47.75 98.5Z" fill="#A789EF" stroke-width="2" stroke-linecap="round" stroke="#2A1260"/>
+<path id="Vector_3" d="M47.75 22.5V98.5M9.75 60.5H85.75M20.75 33.5L74.75 87.5M20.75 87.5L74.75 33.5" stroke-width="2" stroke-linecap="round" stroke="#2A1260"/>
+<path id="Vector_4" d="M47.75 67.5C51.616 67.5 54.75 64.366 54.75 60.5C54.75 56.634 51.616 53.5 47.75 53.5C43.884 53.5 40.75 56.634 40.75 60.5C40.75 64.366 43.884 67.5 47.75 67.5Z" fill="#FFF6DE" stroke-width="2.5" stroke-linecap="round" stroke="#2A1260"/>
+<path id="Vector_5" d="M54.75 18.5L56.75 4.5H16.75" stroke-width="4" stroke-linecap="round" stroke="#2A1260"/>
+<path id="Vector_6" d="M16.75 3.5H46.75" stroke-width="7" stroke-linecap="round" stroke="#2A1260"/>
+</g>
+</svg>

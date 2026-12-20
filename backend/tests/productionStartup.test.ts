@@ -39,7 +39,7 @@ test('production startup enforces readiness, CORS allowlist, and Helmet response
       const denied = await fetch(url, { method, headers: { Origin: 'https://blocked.example', 'Access-Control-Request-Method': 'GET' } });
       assert.ok(denied.status >= 400, `unlisted origin must be rejected for ${method}`);
       assert.equal(denied.headers.get('access-control-allow-origin'), null);
-      assert.doesNotMatch(await denied.text(), /TAGAD - Talibon Analytics/);
+      assert.doesNotMatch(await denied.text(), /GAD-SDD/);
     }
     assert.match(output, /production/);
   } finally { child.kill(); await exited; }

@@ -1,0 +1,1330 @@
+/*
+ * GAD-SDD Public Transparency Portal Design System
+ * Implements the Figma desktop & component specifications (Bricolage Grotesque + Hanken Grotesk).
+ * Scoped to .gad-public-shell so the authenticated workspace (.portal-theme) is untouched.
+ */
+
+.gad-public-shell {
+  --pub-bg: #fbf9ff;
+  --pub-surface: #ffffff;
+  --pub-border: #e3ddf0;
+  --pub-control-border: #8e819f;
+  --pub-ink: #1c1033;
+  --pub-brand: #2a1260;
+  --pub-muted: #5f5875;
+  --pub-primary: #5a2fc2;
+  --pub-primary-hover: #4923a3;
+  --pub-lavender: #efe9fc;
+  --pub-lavender-line: #d3c1f4;
+  --pub-footer-muted: #e9deff;
+  --pub-footer-line: #6c539f;
+  --pub-hero-gold: #ffda82;
+  --pub-hero-outline: #d9c9fc;
+  --pub-active-bg: #e5f5ed;
+  --pub-active-ink: #155b36;
+  --pub-error-bg: #fdecf1;
+  --pub-error-ink: #9e2441;
+  --pub-female: #d92d63;
+  --pub-male: #2563eb;
+  --pub-budget: #5a2fc2;
+  --pub-utilized: #f59e0b;
+
+  --pub-font-display: 'Bricolage Grotesque', Inter, ui-sans-serif, system-ui, sans-serif;
+  --pub-font-body: 'Hanken Grotesk', Inter, ui-sans-serif, system-ui, sans-serif;
+
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--pub-bg);
+  color: var(--pub-ink);
+  font-family: var(--pub-font-body);
+  font-size: 15px;
+  line-height: 1.45;
+  color-scheme: light;
+}
+
+.gad-public-shell *,
+.gad-public-shell *::before,
+.gad-public-shell *::after {
+  box-sizing: border-box;
+}
+
+.gad-public-shell :is(h1, h2, h3, h4, p, dl, dt, dd) {
+  margin: 0;
+}
+
+.gad-font-display {
+  font-family: var(--pub-font-display);
+  font-weight: 800;
+  font-variation-settings: "opsz" 14, "wdth" 100;
+}
+
+/* Keyboard focus ring matching Figma 2:50 "Field / Keyboard focus" */
+.gad-public-shell :is(a, button):focus-visible {
+  outline: 3px solid var(--pub-primary);
+  outline-offset: 2px;
+}
+
+/* ---------- Header ---------- */
+.gad-pub-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: var(--pub-surface);
+  border-bottom: 1px solid var(--pub-border);
+}
+
+.gad-pub-header-inner {
+  max-width: 1440px;
+  margin-inline: auto;
+  padding: 14px 72px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.gad-pub-identity {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  flex-shrink: 0;
+}
+
+.gad-pub-seal {
+  width: 40px;
+  height: 40px;
+  border-radius: 20px;
+  object-fit: contain;
+  flex-shrink: 0;
+  display: block;
+}
+
+.gad-pub-identity-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  white-space: nowrap;
+}
+
+.gad-pub-identity-title {
+  font-family: var(--pub-font-display);
+  font-weight: 800;
+  font-variation-settings: "opsz" 14, "wdth" 100;
+  font-size: 18px;
+  line-height: 23px;
+  color: var(--pub-brand);
+}
+
+.gad-pub-identity-sub {
+  font-family: var(--pub-font-body);
+  font-weight: 700;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--pub-muted);
+}
+
+.gad-pub-nav {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.gad-pub-nav-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 12px;
+  border-radius: 999px;
+  font-family: var(--pub-font-body);
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--pub-muted);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.gad-pub-nav-link:hover {
+  color: var(--pub-brand);
+  background: var(--pub-bg);
+}
+
+.gad-pub-nav-link[aria-current="page"] {
+  background: var(--pub-lavender);
+  color: var(--pub-primary);
+}
+
+.gad-pub-personnel-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 13px 16px;
+  border-radius: 999px;
+  background: var(--pub-brand);
+  color: #ffffff;
+  font-family: var(--pub-font-body);
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 17px;
+  text-decoration: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease;
+}
+
+.gad-pub-personnel-btn:hover {
+  background: #3a1a82;
+}
+
+/* ---------- Main container ---------- */
+.gad-pub-main-wrap {
+  flex: 1;
+  width: 100%;
+}
+
+.gad-pub-container {
+  width: 100%;
+  max-width: 1440px;
+  margin-inline: auto;
+  padding: 42px 72px 56px;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+/* ---------- Footer ---------- */
+.gad-pub-footer {
+  background: var(--pub-brand);
+  color: #ffffff;
+  width: 100%;
+}
+
+.gad-pub-footer-inner {
+  max-width: 1440px;
+  margin-inline: auto;
+  padding: 34px 72px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.gad-pub-footer-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.gad-pub-footer-brand {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.gad-pub-footer-title {
+  font-family: var(--pub-font-display);
+  font-weight: 800;
+  font-variation-settings: "opsz" 14, "wdth" 100;
+  font-size: 24px;
+  line-height: 31px;
+  color: #ffffff;
+}
+
+.gad-pub-footer-sub {
+  font-size: 14px;
+  line-height: 18px;
+  color: var(--pub-footer-muted);
+}
+
+.gad-pub-footer-contact {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+  line-height: 18px;
+}
+
+.gad-pub-footer-address {
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.gad-pub-footer-email {
+  color: var(--pub-footer-muted);
+}
+
+.gad-pub-footer-divider {
+  height: 1px;
+  width: 100%;
+  background: var(--pub-footer-line);
+}
+
+.gad-pub-footer-legal {
+  font-weight: 700;
+  font-size: 11px;
+  line-height: 14px;
+  color: var(--pub-footer-muted);
+  letter-spacing: 0.02em;
+  white-space: pre-wrap;
+}
+
+/* ---------- Shared Page Introduction ---------- */
+.gad-pub-intro {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: flex-start;
+  width: 100%;
+}
+
+.gad-pub-section-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.gad-pub-section-marker {
+  width: 16px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--pub-primary);
+  flex-shrink: 0;
+}
+
+.gad-pub-section-kicker {
+  font-weight: 700;
+  font-size: 12px;
+  line-height: 17px;
+  color: var(--pub-primary);
+  text-transform: uppercase;
+}
+
+.gad-pub-page-title {
+  font-family: var(--pub-font-display);
+  font-weight: 800;
+  font-variation-settings: "opsz" 14, "wdth" 100;
+  font-size: 52px;
+  line-height: 56px;
+  color: var(--pub-ink);
+}
+
+.gad-pub-page-desc {
+  font-weight: 400;
+  font-size: 18px;
+  line-height: 25px;
+  color: var(--pub-muted);
+  max-width: 750px;
+}
+
+/* ---------- Shared Cards, Filters & Metrics ---------- */
+.gad-pub-card {
+  background: var(--pub-surface);
+  border: 1px solid var(--pub-border);
+  border-radius: 14px;
+  width: 100%;
+}
+
+.gad-pub-filter-bar {
+  background: var(--pub-surface);
+  border: 1px solid var(--pub-border);
+  border-radius: 14px;
+  padding: 16px;
+  width: 100%;
+}
+
+.gad-pub-filter-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  flex-wrap: wrap;
+}
+
+.gad-pub-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.gad-pub-field-fixed {
+  width: 182px;
+  flex-shrink: 0;
+}
+
+.gad-pub-field-grow {
+  flex: 1 1 220px;
+}
+
+.gad-pub-label {
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--pub-ink);
+}
+
+.gad-pub-select-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.gad-pub-select {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  min-height: 44px;
+  background: var(--pub-surface);
+  border: 1px solid var(--pub-control-border);
+  border-radius: 8px;
+  padding: 10px 36px 10px 12px;
+  font-family: var(--pub-font-body);
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--pub-ink);
+  cursor: pointer;
+}
+
+.gad-pub-select-placeholder {
+  font-weight: 400;
+  color: var(--pub-muted);
+}
+
+.gad-pub-select-chevron {
+  position: absolute;
+  right: 12px;
+  pointer-events: none;
+  display: block;
+  flex-shrink: 0;
+}
+
+.gad-pub-search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.gad-pub-search-icon {
+  position: absolute;
+  left: 12px;
+  pointer-events: none;
+  display: block;
+  flex-shrink: 0;
+}
+
+.gad-pub-input,
+.gad-pub-textarea {
+  width: 100%;
+  background: var(--pub-surface);
+  border: 1px solid var(--pub-control-border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-family: var(--pub-font-body);
+  font-weight: 400;
+  font-size: 15px;
+  line-height: 21px;
+  color: var(--pub-ink);
+}
+
+.gad-pub-input {
+  min-height: 44px;
+}
+
+.gad-pub-input-search {
+  padding-left: 37px;
+}
+
+.gad-pub-input::placeholder,
+.gad-pub-textarea::placeholder {
+  color: var(--pub-muted);
+  opacity: 1;
+}
+
+.gad-pub-select:focus-visible,
+.gad-pub-input:focus-visible,
+.gad-pub-textarea:focus-visible {
+  outline: none;
+  border-color: var(--pub-primary);
+  box-shadow: inset 0 0 0 2px var(--pub-primary);
+}
+
+.gad-pub-input-invalid {
+  border-color: var(--pub-error-ink);
+}
+
+.gad-pub-field-error {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--pub-error-ink);
+}
+
+/* ---------- Buttons & Badges ---------- */
+.gad-pub-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 12px 18px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: var(--pub-primary);
+  color: #ffffff;
+  font-family: var(--pub-font-body);
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 20px;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.gad-pub-btn-primary:hover:not(:disabled) {
+  background: var(--pub-primary-hover);
+}
+
+.gad-pub-btn-primary:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.gad-pub-btn-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 12px 18px;
+  border-radius: 999px;
+  border: 1px solid var(--pub-primary);
+  background: var(--pub-surface);
+  color: var(--pub-primary);
+  font-family: var(--pub-font-body);
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 20px;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.gad-pub-btn-outline:hover {
+  background: var(--pub-lavender);
+}
+
+.gad-pub-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 99px;
+  font-weight: 700;
+  font-size: 12px;
+  line-height: 17px;
+  white-space: nowrap;
+}
+
+.gad-pub-pill-lavender {
+  background: var(--pub-lavender);
+  color: var(--pub-primary);
+}
+
+.gad-pub-pill-neutral {
+  background: var(--pub-bg);
+  color: var(--pub-muted);
+}
+
+.gad-pub-pill-active {
+  background: var(--pub-active-bg);
+  color: var(--pub-active-ink);
+}
+
+/* ---------- Metric Summary Grid ---------- */
+.gad-pub-metrics-4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+}
+
+.gad-pub-metrics-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+}
+
+.gad-pub-metric-card {
+  background: var(--pub-surface);
+  border: 1px solid var(--pub-border);
+  border-radius: 14px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.gad-pub-metric-label {
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 18px;
+  color: var(--pub-muted);
+}
+
+.gad-pub-metric-value {
+  font-family: var(--pub-font-display);
+  font-weight: 800;
+  font-variation-settings: "opsz" 14, "wdth" 100;
+  font-size: 28px;
+  line-height: 36px;
+  color: var(--pub-brand);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Overview Hero ---------- */
+.gad-pub-hero {
+  background: var(--pub-primary);
+  border-radius: 14px;
+  padding: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+  width: 100%;
+  overflow: hidden;
+}
+
+.gad-pub-hero-copy {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  align-items: flex-start;
+}
+
+.gad-pub-hero-eyebrow {
+  font-weight: 700;
+  font-size: 12px;
+  line-height: 13px;
+  color: var(--pub-hero-gold);
+  white-space: pre-wrap;
+}
+
+.gad-pub-hero-title {
+  font-family: var(--pub-font-display);
+  font-weight: 800;
+  font-variation-settings: "opsz" 14, "wdth" 100;
+  font-size: 62px;
+  line-height: 62px;
+  color: #ffffff;
+}
+
+.gad-pub-hero-desc {
+  font-size: 19px;
+  line-height: 27px;
+  color: #ffffff;
+  max-width: 520px;
+}
+
+.gad-pub-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.gad-pub-hero-btn-white {
+  display: inline-flex;
+  align-items: center;
+  padding: 13px 20px;
+  border-radius: 100px;
+  background: #ffffff;
+  color: var(--pub-brand);
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 17px;
+  text-decoration: none;
+  white-space: pre;
+  transition: background-color 0.15s ease;
+}
+
+.gad-pub-hero-btn-white:hover {
+  background: var(--pub-lavender);
+}
+
+.gad-pub-hero-btn-outline {
+  display: inline-flex;
+  align-items: center;
+  padding: 13px 20px;
+  border-radius: 100px;
+  background: var(--pub-primary);
+  border: 1px solid var(--pub-hero-outline);
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 17px;
+  text-decoration: none;
+  transition: background-color 0.15s ease;
+}
+
+.gad-pub-hero-btn-outline:hover {
+  background: var(--pub-primary-hover);
+}
+
+/* Exact 496x300 hero illustration frame preserving intrinsic SVG dimensions */
+.gad-pub-hero-art-slot {
+  width: 496px;
+  height: 300px;
+  flex-shrink: 0;
+  position: relative;
+  overflow: hidden;
+}
+
+.gad-pub-hero-art-frame {
+  position: relative;
+  width: 496px;
+  height: 300px;
+}
+
+.gad-pub-hero-layer {
+  position: absolute;
+  pointer-events: none;
+}
+
+.gad-pub-hero-layer img {
+  display: block;
+  max-width: none;
+}
+
+/* ---------- Section Headings & Cards ---------- */
+.gad-pub-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+}
+
+.gad-pub-section-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  flex-wrap: wrap;
+}
+
+.gad-pub-h2-lg {
+  font-family: var(--pub-font-display);
+  font-weight: 800;
+  font-variation-settings: "opsz" 14, "wdth" 100;
+  font-size: 32px;
+  line-height: 34px;
+  color: var(--pub-ink);
+}
+
+.gad-pub-h2 {
+  font-family: var(--pub-font-display);
+  font-weight: 800;
+  font-variation-settings: "opsz" 14, "wdth" 100;
+  font-size: 28px;
+  line-height: 30px;
+  color: var(--pub-ink);
+}
+
+.gad-pub-h3 {
+  font-family: var(--pub-font-display);
+  font-weight: 800;
+  font-variation-settings: "opsz" 14, "wdth" 100;
+  font-size: 24px;
+  line-height: 26px;
+  color: var(--pub-ink);
+}
+
+.gad-pub-sub {
+  font-size: 15px;
+  line-height: 21px;
+  color: var(--pub-muted);
+}
+
+.gad-pub-two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  width: 100%;
+}
+
+.gad-pub-panel {
+  background: var(--pub-surface);
+  border: 1px solid var(--pub-border);
+  border-radius: 14px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  min-width: 0;
+}
+
+.gad-pub-heading-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.gad-pub-legend {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.gad-pub-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--pub-muted);
+}
+
+/* Empty chart plot (Overview quarterly & Demographics barangay reach) */
+.gad-pub-empty-plot {
+  position: relative;
+  background: var(--pub-bg);
+  border: 1px solid var(--pub-border);
+  border-radius: 10px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+
+.gad-pub-plot-grid {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.gad-pub-plot-line {
+  height: 1px;
+  width: 100%;
+  background: var(--pub-border);
+}
+
+.gad-pub-plot-space {
+  height: 42px;
+  width: 100%;
+}
+
+.gad-pub-plot-status {
+  position: absolute;
+  left: 50%;
+  top: calc(50% - 16px);
+  transform: translate(-50%, -50%);
+  background: var(--pub-bg);
+  padding: 6px 12px;
+  border-radius: 10px;
+  text-align: center;
+  max-width: calc(100% - 32px);
+  width: 380px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.gad-pub-plot-status-title {
+  font-weight: 700;
+  font-size: 18px;
+  line-height: 25px;
+  color: var(--pub-ink);
+}
+
+.gad-pub-plot-status-sub {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--pub-muted);
+}
+
+.gad-pub-plot-axis {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 700;
+  font-size: 12px;
+  line-height: 17px;
+  color: var(--pub-muted);
+}
+
+/* Progress tracks */
+.gad-pub-track {
+  width: 100%;
+  height: 8px;
+  border-radius: 99px;
+  background: var(--pub-lavender);
+  overflow: hidden;
+}
+
+.gad-pub-track-fill {
+  height: 100%;
+  border-radius: 99px;
+  background: var(--pub-primary);
+  transition: width 0.25s ease;
+}
+
+.gad-pub-category-row {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  width: 100%;
+}
+
+.gad-pub-category-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.gad-pub-category-name {
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--pub-ink);
+}
+
+.gad-pub-category-meta {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--pub-muted);
+}
+
+/* ---------- Demographics Sectors ---------- */
+.gad-pub-sectors-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+}
+
+.gad-pub-sector-card {
+  background: var(--pub-surface);
+  border: 1px solid var(--pub-border);
+  border-radius: 14px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.gad-pub-icon-box-36 {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  background: var(--pub-lavender);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.gad-pub-icon-box-36-white {
+  background: #ffffff;
+}
+
+.gad-pub-sector-name {
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--pub-ink);
+}
+
+.gad-pub-sector-value {
+  font-family: var(--pub-font-display);
+  font-weight: 800;
+  font-variation-settings: "opsz" 14, "wdth" 100;
+  font-size: 24px;
+  line-height: 26px;
+  color: var(--pub-brand);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Programs Initiative Card ---------- */
+.gad-pub-program-card {
+  background: var(--pub-surface);
+  border: 1px solid var(--pub-border);
+  border-radius: 14px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+}
+
+.gad-pub-tags {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.gad-pub-divider {
+  height: 1px;
+  width: 100%;
+  background: var(--pub-border);
+}
+
+.gad-pub-program-split {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  width: 100%;
+}
+
+.gad-pub-program-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.gad-pub-col-title {
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 22px;
+  color: var(--pub-ink);
+}
+
+.gad-pub-funding-pair {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.gad-pub-funding-amt {
+  font-family: var(--pub-font-display);
+  font-weight: 800;
+  font-variation-settings: "opsz" 14, "wdth" 100;
+  font-size: 24px;
+  line-height: 26px;
+  color: var(--pub-brand);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Data States (Loading / Empty / Error from Figma 2:50) ---------- */
+.gad-pub-state-box {
+  background: var(--pub-bg);
+  border-radius: 10px;
+  padding: 38px 24px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-align: center;
+}
+
+.gad-pub-state-card {
+  background: var(--pub-surface);
+  border: 1px solid var(--pub-border);
+  border-radius: 14px;
+  padding: 38px 24px;
+}
+
+.gad-pub-icon-box-48 {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: var(--pub-lavender);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.gad-pub-icon-box-48-error {
+  background: var(--pub-error-bg);
+}
+
+.gad-pub-state-desc {
+  font-size: 15px;
+  line-height: 21px;
+  color: var(--pub-muted);
+  max-width: 440px;
+}
+
+.gad-pub-skeleton-stack {
+  width: 100%;
+  max-width: 380px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 10px;
+}
+
+@keyframes gad-pub-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.gad-pub-spin {
+  animation: gad-pub-spin 1.1s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gad-pub-spin {
+    animation: none;
+  }
+}
+
+/* ---------- Feedback Layout ---------- */
+.gad-pub-feedback-layout {
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+  width: 100%;
+}
+
+.gad-pub-focal-card {
+  width: 380px;
+  flex-shrink: 0;
+  background: var(--pub-lavender);
+  border: 1px solid var(--pub-border);
+  border-radius: 14px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.gad-pub-focal-divider {
+  height: 1px;
+  width: 100%;
+  background: var(--pub-lavender-line);
+}
+
+.gad-pub-contact-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.gad-pub-contact-label {
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--pub-muted);
+}
+
+.gad-pub-contact-val {
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 22px;
+  color: var(--pub-brand);
+  overflow-wrap: anywhere;
+}
+
+.gad-pub-feedback-form-card {
+  flex: 1 1 0;
+  min-width: 0;
+  background: var(--pub-surface);
+  border: 1px solid var(--pub-border);
+  border-radius: 14px;
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.gad-pub-form-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  width: 100%;
+}
+
+.gad-pub-alert-success {
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: var(--pub-active-bg);
+  color: var(--pub-active-ink);
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.gad-pub-alert-error {
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: var(--pub-error-bg);
+  color: var(--pub-error-ink);
+  font-weight: 700;
+  font-size: 14px;
+}
+
+/* ---------- Data Tables (Plans & Barangay Directory) ---------- */
+.gad-pub-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--pub-border);
+  border-radius: 10px;
+  background: var(--pub-surface);
+}
+
+.gad-pub-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 14px;
+}
+
+.gad-pub-table th {
+  background: var(--pub-bg);
+  color: var(--pub-muted);
+  font-weight: 700;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--pub-border);
+  white-space: nowrap;
+}
+
+.gad-pub-table td {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--pub-border);
+  color: var(--pub-ink);
+  vertical-align: top;
+}
+
+.gad-pub-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.gad-pub-table tbody tr:hover {
+  background: var(--pub-bg);
+}
+
+/* ---------- Responsive Adaptation ---------- */
+@media (max-width: 1180px) {
+  .gad-pub-header-inner,
+  .gad-pub-container,
+  .gad-pub-footer-inner {
+    padding-inline: 32px;
+  }
+
+  .gad-pub-hero {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 36px;
+  }
+
+  .gad-pub-hero-art-slot {
+    align-self: center;
+  }
+
+  .gad-pub-sectors-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 960px) {
+  .gad-pub-header-inner {
+    flex-wrap: wrap;
+    padding: 14px 20px;
+    gap: 12px;
+  }
+
+  .gad-pub-nav {
+    order: 3;
+    width: 100%;
+    justify-content: space-around;
+    padding-top: 4px;
+  }
+
+  .gad-pub-container {
+    padding: 28px 20px 44px;
+    gap: 24px;
+  }
+
+  .gad-pub-footer-inner {
+    padding: 28px 20px;
+  }
+
+  .gad-pub-metrics-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .gad-pub-two-col,
+  .gad-pub-program-split,
+  .gad-pub-form-grid-2 {
+    grid-template-columns: 1fr;
+  }
+
+  .gad-pub-feedback-layout {
+    flex-direction: column;
+  }
+
+  .gad-pub-focal-card {
+    width: 100%;
+  }
+
+  .gad-pub-hero-title {
+    font-size: 42px;
+    line-height: 44px;
+  }
+
+  .gad-pub-page-title {
+    font-size: 38px;
+    line-height: 42px;
+  }
+}
+
+@media (max-width: 600px) {
+  .gad-pub-metrics-3,
+  .gad-pub-sectors-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .gad-pub-field-fixed {
+    width: calc(50% - 6px);
+  }
+
+  .gad-pub-field-grow {
+    flex-basis: 100%;
+  }
+
+  .gad-pub-hero {
+    padding: 24px 20px;
+  }
+
+  .gad-pub-hero-art-slot {
+    width: 100%;
+    height: 210px;
+    display: flex;
+    justify-content: center;
+  }
+
+  .gad-pub-hero-art-frame {
+    transform: scale(0.68);
+    transform-origin: top center;
+  }
+}

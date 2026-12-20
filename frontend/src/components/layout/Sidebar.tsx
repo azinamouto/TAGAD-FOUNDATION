@@ -35,7 +35,7 @@ export const Sidebar: React.FC<{ onNavigate?: () => void; collapsed?: boolean; o
     <aside className="workspace-sidebar">
       <Link to="/dashboard" onClick={onNavigate} className="workspace-brand">
         <span className="brand-icon"><Landmark size={26} aria-hidden="true" /></span>
-        <span><strong>TAGAD</strong>{' '}<small>Municipality of Talibon</small></span>
+        <span><strong>GAD-SDD</strong>{' '}<small>Municipality of Talibon</small></span>
       </Link>
       <nav id={onToggle ? "desktop-menu" : undefined} aria-label="GAD workspace" className="workspace-navigation">
         {groups.map(group => (

@@ -46,7 +46,7 @@ export function configureCors(): cors.CorsOptions {
         callback(null, true);
       } else {
         logger.warn('CORS_ORIGIN_BLOCKED', { origin, allowedOrigins });
-        callback(new Error(`CORS Error: Origin ${origin} not permitted by TAGAD security policy`));
+        callback(new Error(`CORS Error: Origin ${origin} not permitted by GAD-SDD security policy`));
       }
     },
     credentials: true,
