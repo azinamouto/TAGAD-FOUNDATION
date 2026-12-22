@@ -1,3 +1,7 @@
+.public-population-view { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+@media (max-width: 640px) {
+  .public-population-view { gap: 16px; }
+}
 .demo-views { display: flex; flex-wrap: wrap; gap: 8px; }
 .demo-page .demo-filters { align-items: end; }
 .demo-filters h2 { flex: 1 1 270px; align-self: center; }

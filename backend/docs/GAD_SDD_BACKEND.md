@@ -77,6 +77,16 @@ JSON and URL-encoded bodies are limited to 128 KiB for authentication and public
 
 Only `GET /api/public/dashboard` shares results in server memory. The cache holds up to 16 fiscal years for 10 seconds from the start of each read. Concurrent requests for the same year share a query batch. Failed reads are removed and a known database outage bypasses cached results. Successful staff writes clear the local cache. Other instances can show the previous summary until expiry. Both dashboards reuse grouped registry counts and sum budgets in PostgreSQL with their existing filters. Authenticated responses, public population releases and publication status remain uncached.
 
+### Page loading and database reads
+
+Run `npm --prefix frontend run build` for production. The build selects production React even when a local environment file specifies development. The public layout and personnel login request the portal fonts without blocking application startup. Population charts work independently of the participant chart library, which loads when there are participant rows with positive totals.
+
+Changing public filters or leaving the page cancels the previous summary or list request in the browser. The population view requests a fresh release on entry, focus, manual refresh and restoration from the browser's back/forward cache. The initial page display event does not trigger a second read.
+
+The participant endpoint computes totals from the same filtered barangay and sex groups used for the directory breakdown. It includes historical IDs and keeps registry figures separate from population. The reporting period list groups periods in PostgreSQL within the authorized series. Statistics reads active references and historical identities in parallel after checking series ownership, then validates the selection before reading counts. Import history looks up file names and creators for all batches on the visible page in one query under the existing filters and transaction.
+
+The API loads ExcelJS and PDFKit on the first request that needs each format. Plain JSON and CSV requests do not initialize those libraries. The first spreadsheet or PDF operation can take longer on a new server instance.
+
 ### Public Demographics
 
 The public portal opens **Population** at `/demographics`. It requests only `GET /api/public/population` for this view and defaults to the newest published release. A link with `?release=<releaseId>` selects that exact snapshot.

@@ -4,6 +4,7 @@ import prisma, { isDatabaseConnected } from '../lib/prisma';
 import { Sex, Role, type Prisma } from '@prisma/client';
 import { AppError } from '../lib/errors';
 import { requireReadScope } from '../lib/readScope';
+import { registryTotals } from '../lib/registryTotals';
 
 async function budgetSummary(programs: Prisma.ProgramWhereInput, accomplishments: Prisma.GADAccomplishmentWhereInput) {
   const [planned, actual] = await Promise.all([
@@ -17,17 +18,6 @@ async function budgetSummary(programs: Prisma.ProgramWhereInput, accomplishments
     totalPrograms: planned._count, totalBudgetAllocated, totalBudgetUsed,
     budgetUtilizationRate: Math.round(rate * 100) / 100,
   };
-}
-
-// Reuse all registry groups before directory filtering, including historical IDs.
-function registryTotals(groups: { sex: Sex; _count: { id: number } }[]) {
-  let totalMale = 0;
-  let totalFemale = 0;
-  for (const group of groups) {
-    if (group.sex === Sex.MALE) totalMale += group._count.id;
-    else totalFemale += group._count.id;
-  }
-  return { totalBeneficiaries: totalMale + totalFemale, totalMale, totalFemale };
 }
 
 export class DashboardService {

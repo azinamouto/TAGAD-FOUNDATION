@@ -20,7 +20,6 @@
   position: relative; margin-top: -42px; padding-bottom: 56px;
   display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px;
 }
-.public-population-view { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
 .public-filters, .public-feedback > .overview-card { box-shadow: 0 5px 20px rgba(46,16,101,.045); }
 .public-filters {
   display: flex; align-items: end; gap: 16px; padding: 18px 22px;
@@ -115,7 +114,7 @@
   .public-page .overview-container { padding-inline: 16px; }
   .public-page h1 { font-size: clamp(26px, 7.8vw, 32px); line-height: 1.3; margin-bottom: 12px; }
   .public-page .overview-intro { font-size: 14px; }
-  .public-content, .public-population-view { gap: 16px; }
+  .public-content { gap: 16px; }
   .public-page .overview-actions { margin-top: 18px; }
   .public-page .overview-actions a { gap: 5px; padding-inline: 9px; font-size: 12px; }
   .public-filters { padding: 16px; }

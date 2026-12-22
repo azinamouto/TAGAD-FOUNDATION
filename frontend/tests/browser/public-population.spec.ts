@@ -22,6 +22,35 @@ async function visitor(page: Page) {
   return requests;
 }
 
+test('population renders without waiting for external fonts or loading the participant chart', async ({ page }) => {
+  const requests = await visitor(page);
+  const scripts: string[] = [];
+  page.on('request', request => {
+    if (request.resourceType() === 'script') scripts.push(new URL(request.url()).pathname);
+  });
+  let release!: () => void;
+  const pending = new Promise<void>(resolve => { release = resolve; });
+  await page.route('https://fonts.googleapis.com/**', async route => {
+    await pending;
+    await route.abort();
+  });
+  try {
+    await page.goto('/demographics', { waitUntil: 'commit' });
+    await expect(page.getByText('No population report published yet')).toBeVisible();
+    expect(scripts.some(path => /ParticipantChart|BarChart|recharts/i.test(path))).toBe(false);
+  } finally {
+    release();
+  }
+  await page.waitForLoadState('load');
+  const before = requests.length;
+  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: false })));
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  expect(requests).toHaveLength(before);
+  const refreshed = page.waitForRequest('**/api/public/population');
+  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+  await refreshed;
+});
+
 test('unpublished population shows an explanation, never participant totals or provisional requests', async ({ page }) => {
   const requests = await visitor(page);
   await page.goto('/demographics');
@@ -56,6 +85,7 @@ test('participant directory search can recover from no matches without loading p
     byBarangay: [{ barangay: 'Bagacay', total: 10, male: 4, female: 6 }],
   } } }));
   await page.goto('/demographics?view=programs');
+  await expect(page.locator('.recharts-wrapper')).toBeVisible();
   await page.getByText('Participation by sector').click();
   await expect(page.getByRole('article').filter({ hasText: 'Education' })).toContainText('10');
   const search = page.getByRole('searchbox');

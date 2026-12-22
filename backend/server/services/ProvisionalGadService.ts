@@ -1,6 +1,5 @@
 import { createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { inflateRawSync } from 'node:zlib';
-import ExcelJS from 'exceljs';
 import { z } from 'zod';
 import type { PrismaClient, Prisma } from '@prisma/client';
 import type { Request } from 'express';
@@ -79,6 +78,7 @@ export async function parseEntryFile(file: { originalname: string; buffer: Buffe
   } else if (extension === 'xlsx') {
     if (file.buffer[0] !== 0x50 || file.buffer[1] !== 0x4b) throw new ValidationError('Invalid XLSX file.');
     validateXlsxArchive(file.buffer);
+    const { default: ExcelJS } = await import('exceljs');
     const workbook = new ExcelJS.Workbook();
     await workbook.xlsx.load(file.buffer as any);
     if (workbook.worksheets.length !== 1) throw new ValidationError('Use exactly one worksheet.');
@@ -297,13 +297,15 @@ export class ProvisionalGadService {
     const actor = await this.actor(this.db, actorId);
     const series = await this.series(this.db, seriesId, actor);
     const selection = validateBarangayIds(barangayIds);
-    const authorizedReferences = await this.references(this.db, actor);
     // Discover only authorized identities, including retained historical records.
     // Validate every requested ID before querying counts; never widen entryScope.
-    const historical = await this.db.provisionalGadEntry.findMany({
-      where: { ...this.entryScope(actor, seriesId), period },
-      select: { barangayId: true, barangay: { select: { code: true, name: true } } },
-    });
+    const [authorizedReferences, historical] = await Promise.all([
+      this.references(this.db, actor),
+      this.db.provisionalGadEntry.findMany({
+        where: { ...this.entryScope(actor, seriesId), period },
+        select: { barangayId: true, barangay: { select: { code: true, name: true } } },
+      }),
+    ]);
     const options = new Map(authorizedReferences.map(r => [r.barangayId, { barangayId: r.barangayId, ...r.barangay, eligible: true }]));
     for (const row of historical) if (!options.has(row.barangayId)) options.set(row.barangayId, { barangayId: row.barangayId, id: row.barangayId, ...row.barangay, eligible: false });
     if (selection?.some(id => !options.has(id))) throw new ForbiddenError('One or more selected barangays are unavailable in your authorized source and period.');
@@ -390,12 +392,21 @@ export class ProvisionalGadService {
         orderBy: [{ _max: { createdAt: 'desc' } }, { batchId: 'asc' }], skip: (filter.page - 1) * filter.limit, take: filter.limit,
       });
       const counts = await tx.provisionalGadEntry.groupBy({ by: ['batchId'], where: scoped });
-      const rows = await Promise.all(groups.map(async group => {
-        const provenance = await tx.provisionalGadEntry.findMany({ where: { ...scoped, batchId: group.batchId },
-          distinct: ['sourceFileName', 'creatorId'], select: { sourceFileName: true, creatorId: true },
-        });
-        return { batchId: group.batchId, status: 'Persisted' as const, visibleRecords: group._count._all,
-          firstCreatedAt: group._min.createdAt, lastCreatedAt: group._max.createdAt, provenance };
+      // Keep every filter in force when looking up the files on this page.
+      const files = groups.length ? await tx.provisionalGadEntry.groupBy({
+        by: ['batchId', 'sourceFileName', 'creatorId'],
+        where: { AND: [scoped, { batchId: { in: groups.map(group => group.batchId) } }] },
+      }) : [];
+      const byBatch = new Map<string, { sourceFileName: string | null; creatorId: string }[]>();
+      for (const { batchId, sourceFileName, creatorId } of files) {
+        const provenance = byBatch.get(batchId) ?? [];
+        provenance.push({ sourceFileName, creatorId });
+        byBatch.set(batchId, provenance);
+      }
+      const rows = groups.map(group => ({
+        batchId: group.batchId, status: 'Persisted' as const, visibleRecords: group._count._all,
+        firstCreatedAt: group._min.createdAt, lastCreatedAt: group._max.createdAt,
+        provenance: byBatch.get(group.batchId) ?? [],
       }));
       return { series, availableBarangays, rows, pagination: { page: filter.page, limit: filter.limit, total: counts.length, totalPages: Math.ceil(counts.length / filter.limit) } };
     }, { isolationLevel: 'RepeatableRead' });
@@ -498,7 +509,9 @@ export class ProvisionalGadService {
   async periods(actorId: string, seriesId: string) {
     const actor = await this.actor(this.db, actorId);
     await this.series(this.db, seriesId, actor);
-    const rows = await this.db.provisionalGadEntry.findMany({ where: this.entryScope(actor, seriesId), select: { period: true }, distinct: ['period'], orderBy: { period: 'desc' } });
+    const rows = await this.db.provisionalGadEntry.groupBy({
+      by: ['period'], where: this.entryScope(actor, seriesId), orderBy: { period: 'desc' },
+    });
     return rows.map(row => row.period);
   }
   async exportCsv(actorId: string, seriesId: string, period: string, req?: Request, barangayIds?: string[]) {

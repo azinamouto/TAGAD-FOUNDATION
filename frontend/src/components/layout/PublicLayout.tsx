@@ -1,3 +1,4 @@
+import { PortalFonts } from '../common/PortalFonts';
 import React from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import { Logo } from '../common/Logo';
@@ -15,6 +16,7 @@ const NAV_LINKS = [
 export const PublicLayout: React.FC = () => {
   return (
     <div className="gad-public-shell">
+      <PortalFonts />
       <header className="gad-pub-header">
         <div className="gad-pub-header-inner">
           <Link to="/" aria-label="GAD-SDD Municipality of Talibon home">

@@ -21,9 +21,12 @@ test('canonical coverage keeps recorded zero, missing and inactive references di
       assert.equal(where.barangayId, 'assigned');
       return [{ barangayId: 'zero', barangay: { code: 'Z', name: 'Zero' } }, { barangayId: 'missing', barangay: { code: 'M', name: 'Missing' } }];
     } },
-    provisionalGadEntry: { findMany: async ({ where, distinct }: any) => {
+    provisionalGadEntry: { groupBy: async ({ where, by, orderBy }: any) => {
+      assert.deepEqual(by, ['period']); assert.deepEqual(orderBy, { period: 'desc' });
       assert.equal(where.owningOfficeId, 'office'); assert.equal(where.barangayId, 'assigned'); assert.equal(where.seriesId, seriesId);
-      if (distinct) return [{ period: '2026' }];
+      return [{ period: '2026' }];
+    }, findMany: async ({ where }: any) => {
+      assert.equal(where.owningOfficeId, 'office'); assert.equal(where.barangayId, 'assigned'); assert.equal(where.seriesId, seriesId);
       assert.equal(where.period, '2026');
       return [{ barangayId: 'zero', male: 0, female: 0, barangay: { code: 'Z', name: 'Zero' } }, { barangayId: 'inactive', male: 2, female: 3, barangay: { code: 'I', name: 'Inactive' } }];
     } },

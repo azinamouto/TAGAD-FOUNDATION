@@ -1,5 +1,5 @@
 ﻿import { Response } from 'express';
-import ExcelJS from 'exceljs';
+import type ExcelJS from 'exceljs';
 import { ObservationService } from '../../services/ObservationService';
 import { sendSuccess, sendError } from '../../lib/response';
 import { AuthenticatedRequest } from '../../middleware/authMiddleware';
@@ -136,6 +136,7 @@ export const exportObservations = async (req: AuthenticatedRequest, res: Respons
     let workbook: ExcelJS.stream.xlsx.WorkbookWriter | undefined;
     let sheet: ExcelJS.Worksheet | undefined;
     if (format === 'xlsx') {
+      const { default: ExcelJS } = await import('exceljs');
       res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
       workbook = new ExcelJS.stream.xlsx.WorkbookWriter({ stream: res });
       sheet = workbook.addWorksheet('Observations');

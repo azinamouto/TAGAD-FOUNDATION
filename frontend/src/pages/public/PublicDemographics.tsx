@@ -1,18 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowUpDown } from 'lucide-react';
-import {
-  ResponsiveContainer,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  Tooltip,
-} from 'recharts';
 import { publicApi } from '../../api/publicApi';
 import type { PublicBarangay } from '../../types/public.types';
 import { PublicPopulation } from './PublicPopulation';
-import { usePublicData } from './PublicPage';
+import { usePublicData } from './usePublicData';
 import {
   MetricSummaryCard,
   PortalErrorState,
@@ -21,6 +13,8 @@ import {
   PortalLoadingState,
   PublicPageHeader,
 } from './PublicPortalUI';
+
+const ParticipantChart = lazy(() => import('./ParticipantChart'));
 
 const SECTOR_ICONS = [
   { icon: '/portal/sector-access.svg', match: /pwd|disab/i },
@@ -53,8 +47,8 @@ export const PublicDemographics: React.FC = () => {
   );
 };
 
-const loadParticipants = (year: number, barangayId: string) =>
-  publicApi.getDemographics({ year, barangayId: barangayId || undefined });
+const loadParticipants = (year: number, barangayId: string, signal: AbortSignal) =>
+  publicApi.getDemographics({ year, barangayId: barangayId || undefined }, signal);
 
 function ProgramRegistry() {
   const currentYear = new Date().getFullYear();
@@ -223,38 +217,9 @@ function ProgramRegistry() {
                     padding: '16px 12px 8px',
                   }}
                 >
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart
-                      data={filteredBarangays}
-                      margin={{ top: 10, right: 12, left: -12, bottom: 44 }}
-                    >
-                      <XAxis
-                        dataKey="barangay"
-                        tick={{ fontSize: 11, fill: '#5f5875', fontWeight: 700 }}
-                        interval={0}
-                        angle={-35}
-                        textAnchor="end"
-                      />
-                      <YAxis tick={{ fontSize: 11, fill: '#5f5875' }} />
-                      <Tooltip
-                        contentStyle={{
-                          backgroundColor: '#ffffff',
-                          borderColor: '#e3ddf0',
-                          borderRadius: '10px',
-                          color: '#1c1033',
-                          fontSize: '13px',
-                        }}
-                      />
-                      <Bar dataKey="female" name="Female" fill="#d92d63" stackId="a" />
-                      <Bar
-                        dataKey="male"
-                        name="Male"
-                        fill="#2563eb"
-                        stackId="a"
-                        radius={[4, 4, 0, 0]}
-                      />
-                    </BarChart>
-                  </ResponsiveContainer>
+                  <Suspense fallback={<p role="status">Loading chart…</p>}>
+                    <ParticipantChart rows={filteredBarangays} />
+                  </Suspense>
                 </div>
 
                 {/* Preserved searchable & sortable directory when reach data is present */}

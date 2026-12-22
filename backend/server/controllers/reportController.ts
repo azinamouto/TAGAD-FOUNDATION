@@ -4,8 +4,6 @@ import { requireReadScope } from '../lib/readScope';
 import { sendError } from '../lib/response';
 import { AuthenticatedRequest } from '../middleware/authMiddleware';
 import { Response } from 'express';
-import ExcelJS from 'exceljs';
-import PDFDocument from 'pdfkit';
 import { GADPlanService } from '../services/GADPlanService';
 import { AccomplishmentService } from '../services/AccomplishmentService';
 import { BeneficiaryService } from '../services/BeneficiaryService';
@@ -30,6 +28,7 @@ export const getGPBExcel = async (req: AuthenticatedRequest, res: Response) => {
     }, req.user, { strict: true });
     const plans = planResult.plans || [];
 
+    const { default: ExcelJS } = await import('exceljs');
     const workbook = new ExcelJS.Workbook();
     const worksheet = workbook.addWorksheet('GPB');
 
@@ -109,6 +108,7 @@ export const getGARExcel = async (req: AuthenticatedRequest, res: Response) => {
       officeId: office as string,
     }, req.user, { strict: true });
 
+    const { default: ExcelJS } = await import('exceljs');
     const workbook = new ExcelJS.Workbook();
     const worksheet = workbook.addWorksheet('GAR');
 
@@ -167,6 +167,7 @@ export const getBeneficiariesExcel = async (req: AuthenticatedRequest, res: Resp
     const result = await BeneficiaryService.getBeneficiaries({ limit: 1000 }, req.user, { strict: true });
     const beneficiaries = result.data || [];
 
+    const { default: ExcelJS } = await import('exceljs');
     const workbook = new ExcelJS.Workbook();
     const worksheet = workbook.addWorksheet('Beneficiaries');
 
@@ -211,6 +212,7 @@ export const getBeneficiariesPDF = async (req: AuthenticatedRequest, res: Respon
     const result = await BeneficiaryService.getBeneficiaries({ limit: 100 }, req.user, { strict: true });
     const beneficiaries = result.data || [];
 
+    const { default: PDFDocument } = await import('pdfkit');
     const doc = new PDFDocument({ margin: 40 });
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename=Beneficiaries_Report.pdf`);

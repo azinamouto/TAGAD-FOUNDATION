@@ -96,7 +96,8 @@ export async function verifyRender(base, token, seriesId, draftYear, publisherTo
     await expect(publisher.getByText('2 of 25 barangays published.')).toBeVisible();
     await visitor.reload();
     await expect(visitor.getByText(/Partial report · 2 of 25/)).toBeVisible();
-    await expect(visitor.locator('figure').filter({ hasText: 'Total 0' })).toHaveCount(1);
+    await expect(visitor.getByRole('row').filter({ hasText: 'No report' })).toHaveCount(23);
+    await expect(visitor.locator('.demo-table tbody td strong').filter({ hasText: /^0$/ })).toHaveCount(1);
     await publisher.getByRole('button', { name: 'Unpublish', exact: true }).click();
     await dialog.getByRole('button', { name: 'Confirm unpublish' }).click();
     await expect(publisher.getByText('Private report', { exact: true })).toBeVisible();

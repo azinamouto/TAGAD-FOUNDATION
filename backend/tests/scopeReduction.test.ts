@@ -252,18 +252,56 @@ test('production barangay outage never returns a fabricated roster or counts', a
   } finally { if (previous === undefined) delete process.env.NODE_ENV; else process.env.NODE_ENV = previous; }
 });
 
+test('participant totals reuse filtered registry groups, including historical IDs and empty results', async () => {
+  setDatabaseConnected(true);
+  mock.method(prisma.beneficiary, 'count', async () => assert.fail('Unexpected extra count'));
+  mock.method(prisma.barangay, 'findMany', async () => [{ id: 'current', name: 'Current' }]);
+  const reads: any[] = [];
+  mock.method(prisma.beneficiary, 'groupBy', async ({ where, by }: any) => {
+    reads.push({ where, by });
+    if (where.barangayId) return [];
+    if (by.includes('sector')) return [{ sector: 'Youth', _count: { id: 2 } }, { sector: 'Other', _count: { id: 3 } }];
+    return [
+      { barangayId: 'current', sex: 'MALE', _count: { id: 1 } },
+      { barangayId: 'current', sex: 'FEMALE', _count: { id: 3 } },
+      { barangayId: 'old', sex: 'MALE', _count: { id: 1 } },
+    ];
+  });
+  const result = await BeneficiaryService.getDemographicsAggregates();
+  assert.deepEqual(result.totals, { totalBeneficiaries: 5, male: 2, female: 3, malePercentage: 40, femalePercentage: 60 });
+  assert.equal(result.bySector[0].percentage, 40);
+  assert.deepEqual(result.byBarangay.map(row => row.total), [4, 1]);
+  const empty = await BeneficiaryService.getDemographicsAggregates({ year: 2026, barangayId: 'current' });
+  assert.deepEqual(empty.totals, { totalBeneficiaries: 0, male: 0, female: 0, malePercentage: 0, femalePercentage: 0 });
+  const filters = { isArchived: false, barangayId: 'current',
+    createdAt: { gte: new Date('2026-01-01'), lte: new Date('2026-12-31T23:59:59.999Z') } };
+  assert.deepEqual(reads, [{ isArchived: false }, filters].flatMap(where =>
+    [['sector'], ['barangayId', 'sex']].map(by => ({ where, by }))));
+});
+
 test('review: public demographics outage cannot produce sample statistical totals', async () => {
   const app = express(); app.use('/public', publicRoutes);
   await serve(app, async url => {
     for (const connected of [false, true]) {
       setDatabaseConnected(connected);
-      mock.method(prisma.beneficiary, 'count', async () => { throw new Error('Synthetic outage'); });
-      mock.method(prisma.beneficiary, 'groupBy', async () => []);
+      mock.method(prisma.beneficiary, 'groupBy', async () => { throw new Error('Synthetic outage'); });
       mock.method(prisma.barangay, 'findMany', async () => []);
       const response = await fetch(url + '/public/demographics?year=2026');
       assert.equal(response.status, 503);
       assert.equal((await response.json()).data, undefined);
     }
+  });
+});
+
+test('registry PDF still renders on demand after a successful scoped read', async () => {
+  mock.method(BeneficiaryService, 'getBeneficiaries', async () => ({ data: [] }));
+  const app = express();
+  app.get('/pdf', getBeneficiariesPDF);
+  await serve(app, async url => {
+    const response = await fetch(url + '/pdf');
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('content-type'), 'application/pdf');
+    assert.equal(Buffer.from(await response.arrayBuffer()).subarray(0, 5).toString(), '%PDF-');
   });
 });
 

@@ -5,6 +5,41 @@ import { COLUMNS, parseEntryFile, validateEntryRows, ProvisionalGadService } fro
 
 const seriesId = '10000000-0000-4000-8000-000000000001';
 const actorId = '10000000-0000-4000-8000-000000000002';
+test('import history reads file origins once per nonempty page within the same scope', async () => {
+  let fileReads = 0;
+  const db: any = {
+    user: { findUnique: async () => ({ id: actorId, isActive: true, role: 'VIEWER', officeId: 'office', office: { isActive: true }, barangayId: 'assigned' }) },
+    provisionalGadSeries: { findUnique: async () => ({ id: seriesId, owningOfficeId: 'office' }) },
+    provisionalGadReference: { findMany: async () => [] },
+    provisionalGadEntry: {
+      findMany: async ({ distinct }: any) => { assert.deepEqual(distinct, ['barangayId']); return []; },
+      groupBy: async ({ where, by, take, skip }: any) => {
+        if (by.includes('creatorId')) {
+          fileReads++;
+          assert.deepEqual(by, ['batchId', 'sourceFileName', 'creatorId']);
+          const [scope, page] = where.AND;
+          assert.equal(scope.seriesId, seriesId);
+          assert.equal(scope.owningOfficeId, 'office');
+          assert.equal(scope.barangayId, 'assigned');
+          assert.equal(scope.period, '2026');
+          assert.deepEqual(scope.sourceFileName, { not: null });
+          assert.deepEqual(page.batchId.in, ['a', 'b']);
+          return ['b', 'a'].map(batchId => ({ batchId, sourceFileName: 'same.csv', creatorId: batchId }));
+        }
+        const batches = ['a', 'b'].map(batchId => ({ batchId, _count: { _all: 2 }, _min: {}, _max: {} }));
+        return take ? batches.slice(skip, skip + take) : batches;
+      },
+    },
+  };
+  db.$transaction = (fn: any) => fn(db);
+  const service = new ProvisionalGadService(db);
+  const filters = { seriesId, period: '2026' };
+  const result = await service.importHistory(actorId, filters);
+  assert.deepEqual(result.rows.map(row => row.provenance), ['a', 'b'].map(creatorId => [{ sourceFileName: 'same.csv', creatorId }]));
+  assert.deepEqual((await service.importHistory(actorId, { ...filters, page: '2' })).rows, []);
+  assert.equal(fileReads, 1);
+});
+
 test('management filters reject ambiguous, unbounded and malformed input', () => {
   assert.deepEqual(managementFilters({ seriesId }), { seriesId, page: 1, limit: 20 });
   for (const patch of [{ seriesId: [seriesId] }, { period: '2026\n' }, { period: '2026-Q5' }, { period: ['2026'] },

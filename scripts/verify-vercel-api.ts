@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { createServer, Server } from 'node:http';
-import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { readFileSync, readdirSync } from 'node:fs';
 
 process.env.NODE_ENV = 'production';
 process.env.DEMO_MODE = 'false';
@@ -17,9 +18,18 @@ assert.equal(config.routes[0].dest, '/api/index');
 assert.equal(config.routes[1].handle, 'filesystem');
 assert.equal(config.routes[2].dest, '/index.html');
 
+const assets = new URL('../frontend/dist/assets/', import.meta.url);
+for (const file of readdirSync(assets).filter(name => name.endsWith('.js'))) {
+  const script = readFileSync(new URL(file, assets), 'utf8');
+  if (/react(?:-dom-client|-jsx(?:-dev)?-runtime)?\.development\.js/.test(script)) {
+    throw new Error('Development React found in production asset ' + file);
+  }
+}
+
 const listen = Server.prototype.listen;
 Server.prototype.listen = (() => { throw new Error('Function must not start a listener'); }) as typeof listen;
 const { default: handler } = await import('../api/index.js');
+const backendRequire = createRequire(new URL('../backend/dist/vercel.mjs', import.meta.url));
 const server = createServer((req, res) => {
   handler(req, res).catch(error => { console.error(error); res.statusCode = 500; res.end(); });
 });
@@ -41,6 +51,9 @@ try {
     assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
     console.log(`${path}: ${status} JSON`);
   }));
+  for (const name of ['exceljs', 'pdfkit']) {
+    assert.ok(!backendRequire.cache[backendRequire.resolve(name)], name + ' loaded on ordinary API requests');
+  }
 } finally {
   server.close();
   Server.prototype.listen = listen;

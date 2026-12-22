@@ -1,6 +1,5 @@
 import { Router } from 'express';
 import multer from 'multer';
-import ExcelJS from 'exceljs';
 import rateLimit from 'express-rate-limit';
 import { requireAuth, type AuthenticatedRequest } from '../middleware/authMiddleware';
 import { sendSuccess, sendError } from '../lib/response';
@@ -39,6 +38,7 @@ router.post('/series', async (req: AuthenticatedRequest, res) => {
 router.get('/template', async (req, res) => {
   try {
     if (req.query.format === 'xlsx') {
+      const { default: ExcelJS } = await import('exceljs');
       const workbook = new ExcelJS.Workbook();
       const sheet = workbook.addWorksheet('GAD-SDD');
       sheet.addRow(COLUMNS);

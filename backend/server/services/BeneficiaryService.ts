@@ -1,5 +1,6 @@
 import { requireTestFixtures } from '../lib/prisma';
 import { currentDirectory } from '../lib/talibonRoster';
+import { registryTotals } from '../lib/registryTotals';
 import prisma, { usePersistentStorage } from '../lib/prisma';
 import { Sex, Role } from '@prisma/client';
 import { AppError, NotFoundError, OfficeScopeError, ForbiddenError, ValidationError } from '../lib/errors';
@@ -521,11 +522,8 @@ export class BeneficiaryService {
         where.barangayId = params.barangayId;
       }
 
-      const [totalBeneficiaries, maleCount, femaleCount, bySectorData, byBarangayData, barangays] =
+      const [bySectorData, byBarangayData, barangays] =
         await Promise.all([
-          prisma.beneficiary.count({ where }),
-          prisma.beneficiary.count({ where: { ...where, sex: Sex.MALE } }),
-          prisma.beneficiary.count({ where: { ...where, sex: Sex.FEMALE } }),
           prisma.beneficiary.groupBy({
             by: ['sector'],
             where,
@@ -539,6 +537,7 @@ export class BeneficiaryService {
           prisma.barangay.findMany({ select: { id: true, name: true, code: true } }),
         ]);
 
+      const { totalBeneficiaries, totalMale: maleCount, totalFemale: femaleCount } = registryTotals(byBarangayData);
       const brgyMap = new Map(barangays.map((b) => [b.id, b.name]));
       const byBarangayMap: Record<string, { barangay: string; male: number; female: number; total: number }> = {};
 

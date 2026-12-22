@@ -1,7 +1,8 @@
+import { usePublicData } from './usePublicData';
 import React, { useEffect, useState } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { publicApi } from '../../api/publicApi';
-import { PublicGADPlan, PublicOffice } from '../../types/public.types';
+import { PublicOffice } from '../../types/public.types';
 import {
   PortalEmptyState,
   PortalErrorState,
@@ -11,6 +12,9 @@ import {
   PublicPageHeader,
 } from './PublicPortalUI';
 
+const loadRecords = (year: number, filter: string, signal: AbortSignal) =>
+  publicApi.getGADPlans({ year, officeId: filter || undefined }, signal);
+
 export const PublicGADPlans: React.FC = () => {
   const currentYear = new Date().getFullYear();
   const [selectedYear, setSelectedYear] = useState<number>(currentYear);
@@ -18,10 +22,7 @@ export const PublicGADPlans: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [expandedPlans, setExpandedPlans] = useState<Record<string, boolean>>({});
 
-  const [plans, setPlans] = useState<PublicGADPlan[]>([]);
   const [offices, setOffices] = useState<PublicOffice[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
-  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchOffices = async () => {
@@ -35,39 +36,15 @@ export const PublicGADPlans: React.FC = () => {
     fetchOffices();
   }, []);
 
-  const loadPlans = async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const res = await publicApi.getGADPlans({
-        year: selectedYear,
-        officeId: selectedOfficeId || undefined,
-      });
-      const safePlans = Array.isArray(res) ? res : [];
-      setPlans(safePlans);
-      const initialExpanded: Record<string, boolean> = {};
-      safePlans.forEach((p) => {
-        initialExpanded[p.id] = true;
-      });
-      setExpandedPlans(initialExpanded);
-    } catch (err: any) {
-      console.error('Failed to load GAD plans:', err);
-      setError(
-        err?.response?.data?.error?.message || 'Failed to retrieve approved GAD plans.'
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    loadPlans();
-  }, [selectedYear, selectedOfficeId]);
+  const { data, failed: error, retry } = usePublicData(loadRecords, selectedYear, selectedOfficeId);
+  const loading = !error && data === null;
+  const plans = Array.isArray(data) ? data : [];
+  useEffect(() => { setExpandedPlans({}); }, [data]);
 
   const toggleExpand = (id: string) => {
     setExpandedPlans((prev) => ({
       ...prev,
-      [id]: !prev[id],
+      [id]: prev[id] === false,
     }));
   };
 
@@ -158,7 +135,7 @@ export const PublicGADPlans: React.FC = () => {
 
         {loading && <PortalLoadingState />}
 
-        {error && !loading && <PortalErrorState onRetry={loadPlans} />}
+        {error && !loading && <PortalErrorState onRetry={retry} />}
 
         {!loading && !error && filteredPlans.length === 0 && (
           <PortalEmptyState

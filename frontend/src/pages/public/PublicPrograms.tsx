@@ -1,6 +1,6 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import { usePublicData } from './usePublicData';
+import React, { useMemo, useState } from 'react';
 import { publicApi } from '../../api/publicApi';
-import { PublicProgram } from '../../types/public.types';
 import {
   MetricSummaryCard,
   PortalEmptyState,
@@ -21,38 +21,18 @@ const BASE_SECTORS = [
   { value: 'Governance', label: 'Governance & Gender Mainstreaming' },
 ];
 
+const loadRecords = (year: number, filter: string, signal: AbortSignal) =>
+  publicApi.getPrograms({ year, sector: filter || undefined }, signal);
+
 export const PublicPrograms: React.FC = () => {
   const currentYear = new Date().getFullYear();
   const [selectedYear, setSelectedYear] = useState<number>(currentYear);
   const [selectedSector, setSelectedSector] = useState<string>('');
   const [searchTerm, setSearchTerm] = useState<string>('');
 
-  const [programs, setPrograms] = useState<PublicProgram[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const loadPrograms = async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const res = await publicApi.getPrograms({
-        year: selectedYear,
-        sector: selectedSector || undefined,
-      });
-      setPrograms(Array.isArray(res) ? res : []);
-    } catch (err: any) {
-      console.error('Failed to load public programs:', err);
-      setError(
-        err?.response?.data?.error?.message || 'Failed to retrieve public GAD programs.'
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    loadPrograms();
-  }, [selectedYear, selectedSector]);
+  const { data, failed: error, retry } = usePublicData(loadRecords, selectedYear, selectedSector);
+  const loading = !error && data === null;
+  const programs = Array.isArray(data) ? data : [];
 
   const sectorOptions = useMemo(() => {
     const map = new Map<string, string>();
@@ -173,7 +153,7 @@ export const PublicPrograms: React.FC = () => {
 
         {loading && <PortalLoadingState standalone />}
 
-        {error && !loading && <PortalErrorState standalone onRetry={loadPrograms} />}
+        {error && !loading && <PortalErrorState standalone onRetry={retry} />}
 
         {!loading && !error && filteredPrograms.length === 0 && (
           <PortalEmptyState

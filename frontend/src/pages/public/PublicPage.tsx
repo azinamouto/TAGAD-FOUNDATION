@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { CircleAlert, Search, type LucideIcon } from 'lucide-react';
 import './public.css';
 
@@ -62,19 +62,4 @@ export function RequestStatus({ failed, retry, label }: { failed: boolean; retry
   </div>;
 }
 
-// Ignore late responses when visitors change the year or filter in quick succession.
-export function usePublicData<T>(load: (year: number, filter: string) => Promise<T>, year: number, filter: string) {
-  const [revision, setRevision] = useState(0);
-  const [data, setData] = useState<T | null>(null);
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    let current = true;
-    setData(null);
-    setFailed(false);
-    load(year, filter).then(result => {
-      if (current) setData(result);
-    }).catch(() => { if (current) setFailed(true); });
-    return () => { current = false; };
-  }, [load, year, filter, revision]);
-  return { data, failed, retry: () => setRevision(n => n + 1) };
-}
+export { usePublicData } from './usePublicData';

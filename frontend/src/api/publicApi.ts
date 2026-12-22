@@ -51,41 +51,41 @@ export const publicApi = {
   /**
    * Fetch executive public dashboard metrics (summary, sector, barangay)
    */
-  async getDashboard(year?: number): Promise<PublicDashboardData> {
+  async getDashboard(year?: number, signal?: AbortSignal): Promise<PublicDashboardData> {
     const params = year ? { year } : {};
-    const res = await api.get<ApiResponse<PublicDashboardData>>('/public/dashboard', { params });
+    const res = await api.get<ApiResponse<PublicDashboardData>>('/public/dashboard', { params, signal });
     return res.data.data;
   },
 
   /**
    * Fetch aggregated demographic metrics (zero PII)
    */
-  async getDemographics(params?: { year?: number; barangayId?: string }): Promise<PublicDemographicsData> {
-    const res = await api.get<ApiResponse<PublicDemographicsData>>('/public/demographics', { params });
+  async getDemographics(params?: { year?: number; barangayId?: string }, signal?: AbortSignal): Promise<PublicDemographicsData> {
+    const res = await api.get<ApiResponse<PublicDemographicsData>>('/public/demographics', { params, signal });
     return res.data.data;
   },
 
   /**
    * Fetch public GAD programs (ACTIVE or COMPLETED)
    */
-  async getPrograms(params?: { year?: number; sector?: string }): Promise<PublicProgram[]> {
-    const res = await api.get<ApiResponse<PublicProgram[]>>('/public/programs', { params });
+  async getPrograms(params?: { year?: number; sector?: string }, signal?: AbortSignal): Promise<PublicProgram[]> {
+    const res = await api.get<ApiResponse<PublicProgram[]>>('/public/programs', { params, signal });
     return res.data.data;
   },
 
   /**
    * Fetch public GAD accomplishments feed
    */
-  async getAccomplishments(params?: { year?: number; quarter?: number }): Promise<PublicAccomplishment[]> {
-    const res = await api.get<ApiResponse<PublicAccomplishment[]>>('/public/accomplishments', { params });
+  async getAccomplishments(params?: { year?: number; quarter?: number }, signal?: AbortSignal): Promise<PublicAccomplishment[]> {
+    const res = await api.get<ApiResponse<PublicAccomplishment[]>>('/public/accomplishments', { params, signal });
     return res.data.data;
   },
 
   /**
    * Fetch public approved GAD plans with line items
    */
-  async getGADPlans(params?: { year?: number; officeId?: string }): Promise<PublicGADPlan[]> {
-    const res = await api.get<ApiResponse<PublicGADPlan[]>>('/public/gad-plans', { params });
+  async getGADPlans(params?: { year?: number; officeId?: string }, signal?: AbortSignal): Promise<PublicGADPlan[]> {
+    const res = await api.get<ApiResponse<PublicGADPlan[]>>('/public/gad-plans', { params, signal });
     return res.data.data;
   },
 

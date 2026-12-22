@@ -1,3 +1,4 @@
+import { PortalFonts } from '../../components/common/PortalFonts';
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useAuth } from '../../modules/auth/AuthContext';
@@ -103,6 +104,7 @@ export const LoginPage: React.FC = () => {
 
   return (
     <main className="pl-page" ref={rootRef}>
+      <PortalFonts />
       <div className="pl-backdrop" aria-hidden="true">
         <span className="pl-orb pl-orb--violet" />
         <span className="pl-orb pl-orb--marigold" />

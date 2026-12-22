@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import { usePublicData } from './usePublicData';
+import React, { useState } from 'react';
 import { publicApi } from '../../api/publicApi';
-import { PublicAccomplishment } from '../../types/public.types';
 import {
   PortalEmptyState,
   PortalErrorState,
@@ -10,38 +10,18 @@ import {
   PublicPageHeader,
 } from './PublicPortalUI';
 
+const loadRecords = (year: number, filter: string, signal: AbortSignal) =>
+  publicApi.getAccomplishments({ year, quarter: Number(filter) || undefined }, signal);
+
 export const PublicAccomplishments: React.FC = () => {
   const currentYear = new Date().getFullYear();
   const [selectedYear, setSelectedYear] = useState<number>(currentYear);
   const [selectedQuarter, setSelectedQuarter] = useState<string>('');
   const [searchTerm, setSearchTerm] = useState<string>('');
 
-  const [accomplishments, setAccomplishments] = useState<PublicAccomplishment[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const loadAccomplishments = async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const res = await publicApi.getAccomplishments({
-        year: selectedYear,
-        quarter: selectedQuarter ? parseInt(selectedQuarter, 10) : undefined,
-      });
-      setAccomplishments(Array.isArray(res) ? res : []);
-    } catch (err: any) {
-      console.error('Failed to load accomplishments:', err);
-      setError(
-        err?.response?.data?.error?.message || 'Failed to retrieve GAD accomplishments.'
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    loadAccomplishments();
-  }, [selectedYear, selectedQuarter]);
+  const { data, failed: error, retry } = usePublicData(loadRecords, selectedYear, selectedQuarter);
+  const loading = !error && data === null;
+  const accomplishments = Array.isArray(data) ? data : [];
 
   const formatCurrency = (val: number) =>
     new Intl.NumberFormat('en-PH', {
@@ -127,7 +107,7 @@ export const PublicAccomplishments: React.FC = () => {
 
         {loading && <PortalLoadingState />}
 
-        {error && !loading && <PortalErrorState onRetry={loadAccomplishments} />}
+        {error && !loading && <PortalErrorState onRetry={retry} />}
 
         {!loading && !error && filteredAccomplishments.length === 0 && (
           <PortalEmptyState

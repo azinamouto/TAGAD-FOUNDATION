@@ -1,7 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { publicApi } from '../../api/publicApi';
-import { PublicDashboardData } from '../../types/public.types';
+import { usePublicData } from './usePublicData';
 import {
   MetricSummaryCard,
   PortalErrorState,
@@ -26,33 +26,14 @@ const EXPENDITURE_CATEGORIES = [
   'Attributed',
 ] as const;
 
+const loadDashboard = (year: number, _filter: string, signal: AbortSignal) =>
+  publicApi.getDashboard(year, signal);
+
 export const LandingPage: React.FC = () => {
   const currentYear = new Date().getFullYear();
   const [selectedYear, setSelectedYear] = useState<number>(currentYear);
-  const [data, setData] = useState<PublicDashboardData | null>(null);
-  const [loading, setLoading] = useState<boolean>(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const fetchDashboardData = async (year: number) => {
-    try {
-      setLoading(true);
-      setError(null);
-      const res = await publicApi.getDashboard(year);
-      setData(res);
-    } catch (err: any) {
-      console.error('Failed to load public dashboard:', err);
-      setError(
-        err?.response?.data?.error?.message ||
-          'Unable to connect to municipal GAD server. Please try again.'
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchDashboardData(selectedYear);
-  }, [selectedYear]);
+  const { data, failed: error, retry } = usePublicData(loadDashboard, selectedYear);
+  const loading = !error && data === null;
 
   const formatFullCurrency = (val: number) =>
     new Intl.NumberFormat('en-PH', {
@@ -181,7 +162,7 @@ export const LandingPage: React.FC = () => {
         {error && !loading && (
           <PortalErrorState
             standalone
-            onRetry={() => fetchDashboardData(selectedYear)}
+            onRetry={retry}
           />
         )}
 

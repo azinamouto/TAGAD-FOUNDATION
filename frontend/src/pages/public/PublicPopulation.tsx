@@ -37,9 +37,11 @@ export function PublicPopulation() {
 
   useEffect(() => {
     const refresh = () => setRevision(n => n + 1);
+    // Initial navigation already fetched the release. Revalidate on back/forward cache restores.
+    const restore = (event: PageTransitionEvent) => { if (event.persisted) refresh(); };
     window.addEventListener('focus', refresh);
-    window.addEventListener('pageshow', refresh);
-    return () => { window.removeEventListener('focus', refresh); window.removeEventListener('pageshow', refresh); };
+    window.addEventListener('pageshow', restore);
+    return () => { window.removeEventListener('focus', refresh); window.removeEventListener('pageshow', restore); };
   }, []);
 
   const selected = params.get('release');

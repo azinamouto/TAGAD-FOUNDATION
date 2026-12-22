@@ -58,6 +58,32 @@ test('explore shares, search and sort within a release, and view participants se
   await expect(summary).toHaveCount(0);
 });
 
+test('changing the overview year cancels the pending summary and shows the latest result', async ({ page }) => {
+  await page.goto('/');
+  const metrics = page.getByLabel('Key indicators');
+  await expect(metrics).toHaveAttribute('aria-busy', 'false');
+  const delayed = '**/api/public/dashboard?year=2024';
+  let release!: () => void;
+  const pending = new Promise<void>(resolve => { release = resolve; });
+  await page.route(delayed, async route => {
+    await pending;
+    await route.fulfill({ status: 503, json: {} });
+  });
+  try {
+    const requested = page.waitForRequest(delayed);
+    await page.getByLabel('Fiscal year').selectOption('2024');
+    const first = await requested;
+    const canceled = page.waitForEvent('requestfailed', request => request === first);
+    await page.getByLabel('Fiscal year').selectOption('2025');
+    await canceled;
+    await expect(metrics).toHaveAttribute('aria-busy', 'false');
+    await expect(metrics).toContainText('Programs0');
+    await expect(page.getByRole('alert')).toHaveCount(0);
+  } finally {
+    release();
+  }
+});
+
 test('program totals follow search and disclosure preserves details', async ({ page }) => {
   await page.goto('/public-programs');
   await expect(page.getByText('Showing 6 of 8')).toBeVisible();
